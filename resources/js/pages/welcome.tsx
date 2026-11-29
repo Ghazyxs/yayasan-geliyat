@@ -1,22 +1,68 @@
 import { Head, Link } from '@inertiajs/react';
-import { ArrowRight, Calendar, Newspaper } from 'lucide-react';
+import {
+    ArrowRight,
+    Calendar,
+    ChevronLeft,
+    ChevronRight,
+    Newspaper,
+} from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
 import PublicLayout from '@/layouts/public-layout';
 import { useLanguage } from '@/hooks/use-language';
 import { BidangIconBadge } from '@/components/bidang-icon';
 import { type BidangItem } from './public/bidang';
 import { type KegiatanData } from './public/kegiatan';
 
+interface HeroSlideItem {
+    key: string;
+    tipe: 'kegiatan' | 'berita';
+    judul: string;
+    tanggal: string;
+    ringkasan: string;
+    gambar: string | null;
+    href: string;
+}
+
 interface WelcomeProps {
     bidangList?: BidangItem[];
     kegiatanTerbaru?: KegiatanData[];
+    heroSlides?: HeroSlideItem[];
 }
 
 export default function Welcome({
     bidangList = [],
     kegiatanTerbaru = [],
+    heroSlides = [],
 }: WelcomeProps) {
     const { t, translateBidang, translateCategory } = useLanguage();
-    const latestActivity = kegiatanTerbaru[0] ?? null;
+    const [activeSlide, setActiveSlide] = useState(0);
+    const [isPaused, setIsPaused] = useState(false);
+    const touchStartXRef = useRef<number | null>(null);
+
+    const slideCount = heroSlides.length;
+    const currentSlide = slideCount > 0 ? activeSlide % slideCount : 0;
+
+    const goToPrev = () => {
+        if (slideCount <= 1) return;
+        setActiveSlide((prev) => (prev - 1 + slideCount) % slideCount);
+    };
+
+    const goToNext = () => {
+        if (slideCount <= 1) return;
+        setActiveSlide((prev) => (prev + 1) % slideCount);
+    };
+
+    useEffect(() => {
+        if (slideCount <= 1 || isPaused) {
+            return;
+        }
+
+        const timer = window.setInterval(() => {
+            setActiveSlide((prev) => (prev + 1) % slideCount);
+        }, 5000);
+
+        return () => window.clearInterval(timer);
+    }, [slideCount, isPaused]);
 
     return (
         <PublicLayout>
@@ -112,58 +158,175 @@ export default function Welcome({
                             </div>
                         </div>
 
-                        {/* Right Visual Card: Banner Kegiatan Terbaru */}
+                        {/* Right Visual Card: Slider Kegiatan & Berita Terbaru */}
                         <div className="flex justify-center lg:col-span-5">
-                            <div className="relative w-full max-w-md">
+                            <div
+                                className="relative w-full max-w-md"
+                                onMouseEnter={() => setIsPaused(true)}
+                                onMouseLeave={() => setIsPaused(false)}
+                                onFocusCapture={() => setIsPaused(true)}
+                                onBlurCapture={() => setIsPaused(false)}
+                                onTouchStart={(e) => {
+                                    touchStartXRef.current =
+                                        e.touches[0]?.clientX ?? null;
+                                }}
+                                onTouchEnd={(e) => {
+                                    const startX = touchStartXRef.current;
+                                    touchStartXRef.current = null;
+                                    const endX =
+                                        e.changedTouches[0]?.clientX ?? null;
+                                    if (startX === null || endX === null) {
+                                        return;
+                                    }
+                                    const delta = startX - endX;
+                                    if (Math.abs(delta) > 40) {
+                                        if (delta > 0) {
+                                            goToNext();
+                                        } else {
+                                            goToPrev();
+                                        }
+                                    }
+                                }}
+                            >
                                 <div className="absolute -inset-1 rounded-3xl bg-gradient-to-r from-[#14bace] to-[#186972] opacity-20 blur-xl"></div>
                                 <div className="relative overflow-hidden rounded-2xl border border-[#e4eaec] bg-white shadow-xl">
-                                    {latestActivity ? (
+                                    {slideCount > 0 ? (
                                         <>
-                                            <div className="aspect-[16/10] w-full overflow-hidden bg-gray-100">
-                                                <img
-                                                    src={latestActivity.gambar}
-                                                    alt={latestActivity.judul}
-                                                    fetchPriority="high"
-                                                    decoding="async"
-                                                    className="h-full w-full object-cover"
-                                                />
+                                            <div
+                                                className="flex transition-transform duration-500 ease-out"
+                                                style={{
+                                                    transform: `translateX(-${currentSlide * 100}%)`,
+                                                }}
+                                            >
+                                                {heroSlides.map(
+                                                    (slide, index) => (
+                                                        <div
+                                                            key={slide.key}
+                                                            className="w-full shrink-0"
+                                                        >
+                                                            <div className="aspect-[16/10] w-full overflow-hidden bg-gray-100">
+                                                                {slide.gambar ? (
+                                                                    <img
+                                                                        src={
+                                                                            slide.gambar
+                                                                        }
+                                                                        alt={
+                                                                            slide.judul
+                                                                        }
+                                                                        fetchPriority={
+                                                                            index ===
+                                                                            0
+                                                                                ? 'high'
+                                                                                : undefined
+                                                                        }
+                                                                        loading={
+                                                                            index ===
+                                                                            0
+                                                                                ? undefined
+                                                                                : 'lazy'
+                                                                        }
+                                                                        decoding="async"
+                                                                        className="h-full w-full object-cover"
+                                                                    />
+                                                                ) : (
+                                                                    <div className="flex h-full w-full items-center justify-center bg-gradient-to-br from-[#e8f8fa] via-[#f2fbfc] to-[#d9f3f7] text-[#186972]">
+                                                                        <Newspaper className="size-12 opacity-70" />
+                                                                    </div>
+                                                                )}
+                                                            </div>
+                                                            <div className="p-6">
+                                                                <div className="flex items-center justify-between gap-2">
+                                                                    <p className="font-poppins text-xs font-semibold tracking-wider text-[#186972] uppercase">
+                                                                        {slide.tipe ===
+                                                                        'berita'
+                                                                            ? t(
+                                                                                  'Berita Terbaru',
+                                                                                  'Latest News',
+                                                                              )
+                                                                            : t(
+                                                                                  'Kegiatan Terbaru',
+                                                                                  'Latest Activity',
+                                                                              )}
+                                                                    </p>
+                                                                    {slideCount >
+                                                                        1 && (
+                                                                        <span className="font-poppins text-[11px] font-medium text-gray-400">
+                                                                            {index +
+                                                                                1}{' '}
+                                                                            /{' '}
+                                                                            {
+                                                                                slideCount
+                                                                            }
+                                                                        </span>
+                                                                    )}
+                                                                </div>
+                                                                <h3 className="mt-1.5 line-clamp-2 min-h-[3.1rem] font-poppins text-lg leading-snug font-bold text-[#1d2b2d]">
+                                                                    {
+                                                                        slide.judul
+                                                                    }
+                                                                </h3>
+                                                                <div className="mt-2.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-gray-500">
+                                                                    <span className="inline-flex items-center gap-1.5">
+                                                                        <Calendar className="size-3.5 text-[#14bace]" />
+                                                                        {
+                                                                            slide.tanggal
+                                                                        }
+                                                                    </span>
+                                                                </div>
+                                                                <p className="mt-3 line-clamp-3 min-h-[4.25rem] text-sm leading-relaxed text-gray-600">
+                                                                    {
+                                                                        slide.ringkasan
+                                                                    }
+                                                                </p>
+                                                                <Link
+                                                                    href={
+                                                                        slide.href
+                                                                    }
+                                                                    prefetch={
+                                                                        false
+                                                                    }
+                                                                    className="mt-5 flex w-full items-center justify-center gap-2 rounded-xl bg-[#14bace] py-3 font-poppins text-sm font-semibold text-white transition hover:bg-[#087f8c]"
+                                                                >
+                                                                    <span>
+                                                                        {t(
+                                                                            'Lihat Selengkapnya',
+                                                                            'Read More',
+                                                                        )}
+                                                                    </span>
+                                                                    <ArrowRight className="size-4" />
+                                                                </Link>
+                                                            </div>
+                                                        </div>
+                                                    ),
+                                                )}
                                             </div>
-                                            <div className="p-6">
-                                                <p className="font-poppins text-xs font-semibold tracking-wider text-[#186972] uppercase">
-                                                    {t(
-                                                        'Kegiatan Terbaru',
-                                                        'Latest Activity',
-                                                    )}
-                                                </p>
-                                                <h3 className="mt-1.5 font-poppins text-lg leading-snug font-bold text-[#1d2b2d]">
-                                                    {latestActivity.judul}
-                                                </h3>
-                                                <div className="mt-2.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-gray-500">
-                                                    <span className="inline-flex items-center gap-1.5">
-                                                        <Calendar className="size-3.5 text-[#14bace]" />
-                                                        {
-                                                            latestActivity.tanggal_kegiatan
-                                                        }
-                                                    </span>
-                                                </div>
-                                                <p className="mt-3 line-clamp-3 text-sm leading-relaxed text-gray-600">
-                                                    {latestActivity.ringkasan ||
-                                                        latestActivity.deskripsi}
-                                                </p>
-                                                <Link
-                                                    href={`/kegiatan/${latestActivity.id}`}
-                                                    prefetch={false}
-                                                    className="mt-5 flex w-full items-center justify-center gap-2 rounded-xl bg-[#14bace] py-3 font-poppins text-sm font-semibold text-white transition hover:bg-[#087f8c]"
-                                                >
-                                                    <span>
-                                                        {t(
-                                                            'Lihat Selengkapnya',
-                                                            'Read More',
+
+                                            {slideCount > 1 && (
+                                                <>
+                                                    <button
+                                                        type="button"
+                                                        onClick={goToPrev}
+                                                        aria-label={t(
+                                                            'Slide sebelumnya',
+                                                            'Previous slide',
                                                         )}
-                                                    </span>
-                                                    <ArrowRight className="size-4" />
-                                                </Link>
-                                            </div>
+                                                        className="absolute top-[23%] left-3 z-10 flex size-8 -translate-y-1/2 items-center justify-center rounded-full bg-white/85 text-[#1d2b2d] shadow-md backdrop-blur-xs transition hover:bg-white hover:text-[#087f8c]"
+                                                    >
+                                                        <ChevronLeft className="size-4" />
+                                                    </button>
+                                                    <button
+                                                        type="button"
+                                                        onClick={goToNext}
+                                                        aria-label={t(
+                                                            'Slide berikutnya',
+                                                            'Next slide',
+                                                        )}
+                                                        className="absolute top-[23%] right-3 z-10 flex size-8 -translate-y-1/2 items-center justify-center rounded-full bg-white/85 text-[#1d2b2d] shadow-md backdrop-blur-xs transition hover:bg-white hover:text-[#087f8c]"
+                                                    >
+                                                        <ChevronRight className="size-4" />
+                                                    </button>
+                                                </>
+                                            )}
                                         </>
                                     ) : (
                                         <div className="p-8 text-center">
@@ -204,6 +367,31 @@ export default function Welcome({
                                         </div>
                                     )}
                                 </div>
+
+                                {slideCount > 1 && (
+                                    <div className="relative mt-4 flex items-center justify-center gap-2">
+                                        {heroSlides.map((slide, index) => (
+                                            <button
+                                                key={slide.key}
+                                                type="button"
+                                                onClick={() =>
+                                                    setActiveSlide(index)
+                                                }
+                                                aria-label={`${t('Pilih slide', 'Select slide')} ${index + 1}`}
+                                                aria-current={
+                                                    currentSlide === index
+                                                        ? 'true'
+                                                        : undefined
+                                                }
+                                                className={`h-2 rounded-full transition-all duration-300 ${
+                                                    currentSlide === index
+                                                        ? 'w-6 bg-[#14bace]'
+                                                        : 'w-2 bg-[#14bace]/30 hover:bg-[#14bace]/60'
+                                                }`}
+                                            />
+                                        ))}
+                                    </div>
+                                )}
                             </div>
                         </div>
                     </div>

@@ -83,6 +83,12 @@ class AnakYatimController extends Controller
             'smp' => (clone $baseQuery)->where('jenjang', 'SMP')->count(),
             'sma' => (clone $baseQuery)->whereIn('jenjang', ['SMA/SMK', 'SMA'])->count(),
             'perguruan_tinggi' => (clone $baseQuery)->whereIn('jenjang', ['Perguruan Tinggi', 'Kuliah'])->count(),
+            'lainnya' => (clone $baseQuery)
+                ->where(function (Builder $q): void {
+                    $q->whereNull('jenjang')
+                        ->orWhereNotIn('jenjang', ['SD', 'SMP', 'SMA/SMK', 'SMA', 'Perguruan Tinggi', 'Kuliah']);
+                })
+                ->count(),
         ];
 
         $query = clone $baseQuery;

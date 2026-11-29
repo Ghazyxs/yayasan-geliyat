@@ -183,7 +183,6 @@ export default function DonasiAdmin({
     donasi = DEFAULT_PAGINATION,
     stats = DEFAULT_STATS,
     filters = DEFAULT_FILTERS,
-    anakYatimList = [],
     permissions = {
         is_super_admin: false,
         can_create: false,
@@ -422,49 +421,33 @@ export default function DonasiAdmin({
                     </div>
                 </div>
 
-                {/* Stat Cards (Tanpa Donasi Ditolak) */}
-                <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+                {/* Stat Cards: Total Nominal & Total Transaksi */}
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                     <div className="rounded-xl border border-t-4 border-[#e4eaec] border-t-[#14bace] bg-white p-4 shadow-2xs">
                         <span className="text-xs font-medium text-slate-500">
-                            Total Donasi Terverifikasi
+                            Total Donasi
                         </span>
                         <p className="mt-2 text-xl font-bold text-slate-800">
                             {formatRupiah(stats.total_nominal_terverifikasi)}
                         </p>
                         <p className="mt-1 text-[11px] text-emerald-700">
-                            {stats.terverifikasi} transaksi sah tercatat di kas
+                            Akumulasi nominal donasi terverifikasi masuk kas
                         </p>
                     </div>
 
-                    <div className="rounded-xl border border-t-4 border-[#e4eaec] border-t-amber-400 bg-white p-4 shadow-2xs">
+                    <div className="rounded-xl border border-t-4 border-[#e4eaec] border-t-[#087f8c] bg-white p-4 shadow-2xs">
                         <span className="text-xs font-medium text-slate-500">
-                            Menunggu Pembayaran / Verifikasi
+                            Total Transaksi
                         </span>
                         <p className="mt-2 text-xl font-bold text-slate-800">
-                            {stats.menunggu}{' '}
+                            {stats.total}{' '}
                             <span className="text-sm font-medium text-slate-500">
                                 Transaksi
                             </span>
                         </p>
-                        <p className="mt-1 text-[11px] text-amber-700">
-                            Senilai {formatRupiah(stats.nominal_menunggu)}{' '}
-                            (belum masuk kas)
-                        </p>
-                    </div>
-
-                    <div className="rounded-xl border border-t-4 border-[#e4eaec] border-t-slate-400 bg-white p-4 shadow-2xs">
-                        <span className="text-xs font-medium text-slate-500">
-                            Dibatalkan / Void
-                        </span>
-                        <p className="mt-2 text-xl font-bold text-slate-800">
-                            {stats.dibatalkan}{' '}
-                            <span className="text-sm font-medium text-slate-500">
-                                Riwayat
-                            </span>
-                        </p>
-                        <p className="mt-1 text-[11px] text-slate-400">
-                            Transaksi kas terkait berstatus VOID atau
-                            kedaluwarsa
+                        <p className="mt-1 text-[11px] text-slate-500">
+                            {stats.terverifikasi} transaksi terverifikasi masuk
+                            kas
                         </p>
                     </div>
                 </div>

@@ -341,3 +341,222 @@ test('transactions linked to donation are intrinsically classified as donation a
         // Dan TIDAK terhitung ke total belum terklasifikasi
         ->and(TransaksiKeuangan::totalBelumTerklasifikasi())->toBe(0);
 });
+
+test('super admin dashboard provides 6-month trend charts and 5-kelurahan distribution', function () {
+    // Tambah anak nonaktif dan anak di luar 5 kelurahan utama
+    $anakPasirjati = AnakYatim::create([
+        'nik' => '3273111122220101',
+        'nama_lengkap' => 'Siti Aisyah',
+        'anak_ke' => 1,
+        'jenis_kelamin' => 'P',
+        'status_santunan' => AnakYatim::STATUS_SANTUNAN_MENERIMA,
+        'tempat_lahir' => 'Bandung',
+        'tanggal_lahir' => '2015-03-10',
+        'jenjang' => 'SD',
+        'kelurahan' => 'Pasirjati',
+        'alamat_detail' => 'Jl. Pasirjati',
+        'nama_ibu_kandung' => 'Ibu Siti',
+        'nama_wali' => 'Ibu Siti',
+        'status_binaan' => 'aktif',
+        'created_by' => $this->superAdmin->id,
+    ]);
+    $anakPasirjati->bidang()->attach($this->bidangPendidikan->id);
+
+    AnakYatim::create([
+        'nik' => '3273111122220102',
+        'nama_lengkap' => 'Rafi Pratama',
+        'anak_ke' => 2,
+        'jenis_kelamin' => 'L',
+        'status_santunan' => AnakYatim::STATUS_SANTUNAN_MENERIMA,
+        'tempat_lahir' => 'Bandung',
+        'tanggal_lahir' => '2013-07-20',
+        'jenjang' => 'SMP',
+        'kelurahan' => 'Antapani',
+        'alamat_detail' => 'Jl. Antapani',
+        'nama_ibu_kandung' => 'Ibu Rina',
+        'nama_wali' => 'Ibu Rina',
+        'status_binaan' => 'aktif',
+        'created_by' => $this->superAdmin->id,
+    ]);
+
+    AnakYatim::create([
+        'nik' => '3273111122220103',
+        'nama_lengkap' => 'Alumni Nonaktif',
+        'anak_ke' => 1,
+        'jenis_kelamin' => 'L',
+        'status_santunan' => AnakYatim::STATUS_SANTUNAN_MENERIMA,
+        'tempat_lahir' => 'Bandung',
+        'tanggal_lahir' => '2010-01-01',
+        'jenjang' => 'SMA/SMK',
+        'kelurahan' => 'Cigending',
+        'alamat_detail' => 'Jl. Cigending',
+        'nama_ibu_kandung' => 'Ibu Dewi',
+        'nama_wali' => 'Ibu Dewi',
+        'status_binaan' => 'nonaktif',
+        'created_by' => $this->superAdmin->id,
+    ]);
+
+    // Transaksi donasi valid vs void, serta operasional pemasukan vs pengeluaran bulan ini
+    TransaksiKeuangan::create([
+        'kode_transaksi' => 'TRX-TREND-DON-VALID',
+        'tipe' => TransaksiKeuangan::TIPE_PEMASUKAN,
+        'sumber_dana' => TransaksiKeuangan::SUMBER_DONASI,
+        'kategori' => 'Donasi Umum',
+        'nominal' => 750000,
+        'tanggal_transaksi' => now()->toDateString(),
+        'status_transaksi' => TransaksiKeuangan::STATUS_VALID,
+        'keterangan' => 'Donasi masuk bulan ini',
+        'created_by' => $this->superAdmin->id,
+    ]);
+    TransaksiKeuangan::create([
+        'kode_transaksi' => 'TRX-TREND-DON-VOID',
+        'tipe' => TransaksiKeuangan::TIPE_PEMASUKAN,
+        'sumber_dana' => TransaksiKeuangan::SUMBER_DONASI,
+        'kategori' => 'Donasi Void',
+        'nominal' => 900000,
+        'tanggal_transaksi' => now()->toDateString(),
+        'status_transaksi' => TransaksiKeuangan::STATUS_VOID,
+        'keterangan' => 'Dibatalkan',
+        'created_by' => $this->superAdmin->id,
+    ]);
+    TransaksiKeuangan::create([
+        'kode_transaksi' => 'TRX-TREND-OPS-IN',
+        'tipe' => TransaksiKeuangan::TIPE_PEMASUKAN,
+        'sumber_dana' => TransaksiKeuangan::SUMBER_OPERASIONAL,
+        'kategori' => 'Unit Usaha',
+        'nominal' => 1200000,
+        'tanggal_transaksi' => now()->toDateString(),
+        'status_transaksi' => TransaksiKeuangan::STATUS_VALID,
+        'keterangan' => 'Pemasukan operasional',
+        'created_by' => $this->superAdmin->id,
+    ]);
+    TransaksiKeuangan::create([
+        'kode_transaksi' => 'TRX-TREND-OPS-OUT',
+        'tipe' => TransaksiKeuangan::TIPE_PENGELUARAN,
+        'sumber_dana' => TransaksiKeuangan::SUMBER_OPERASIONAL,
+        'kategori' => 'Operasional Kantor',
+        'nominal' => 400000,
+        'tanggal_transaksi' => now()->toDateString(),
+        'status_transaksi' => TransaksiKeuangan::STATUS_VALID,
+        'keterangan' => 'Pengeluaran operasional',
+        'created_by' => $this->superAdmin->id,
+    ]);
+
+    $bulanIniKey = now()->format('Y-m');
+
+    $this->actingAs($this->superAdmin)
+        ->get(route('dashboard'))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('dashboard')
+            ->has('trenAnakYatim', 6)
+            ->where('trenAnakYatim.5.bulan', $bulanIniKey)
+            ->where('trenAnakYatim.5.total', 3)
+            ->has('trenDonasiMasuk', 6)
+            ->where('trenDonasiMasuk.5.bulan', $bulanIniKey)
+            ->where('trenDonasiMasuk.5.total', 750000)
+            ->has('trenKeuanganOperasional', 6)
+            ->where('trenKeuanganOperasional.5.bulan', $bulanIniKey)
+            ->where('trenKeuanganOperasional.5.pemasukan', 1200000)
+            ->where('trenKeuanganOperasional.5.pengeluaran', 400000)
+            ->has('sebaranKelurahan.items', 5)
+            ->where('sebaranKelurahan.items.0.kelurahan', 'Cigending')
+            ->where('sebaranKelurahan.items.0.count', 1)
+            ->where('sebaranKelurahan.items.3.kelurahan', 'Pasirjati')
+            ->where('sebaranKelurahan.items.3.count', 1)
+            ->where('sebaranKelurahan.lainnya', 1)
+            ->where('sebaranKelurahan.total', 3)
+        );
+});
+
+test('regular admin dashboard scopes kelurahan, child trends, and donation trends per bidang without leaking operational finance', function () {
+    $adminPendidikan = User::create([
+        'name' => 'Admin Pendidikan',
+        'email' => 'admin.pendidikan.dash@geliyat.or.id',
+        'password' => 'secret123',
+        'role' => 'admin',
+        'bidang_id' => $this->bidangPendidikan->id,
+        'is_active' => true,
+    ]);
+
+    // Anak milik bidang pendidikan
+    $anakPendidikan = AnakYatim::create([
+        'nik' => '3273111122220104',
+        'nama_lengkap' => 'Anak Pendidikan',
+        'anak_ke' => 1,
+        'jenis_kelamin' => 'P',
+        'status_santunan' => AnakYatim::STATUS_SANTUNAN_MENERIMA,
+        'tempat_lahir' => 'Bandung',
+        'tanggal_lahir' => '2016-02-11',
+        'jenjang' => 'SD',
+        'kelurahan' => 'Pasirwangi',
+        'alamat_detail' => 'Jl. Pasirwangi',
+        'nama_ibu_kandung' => 'Ibu Ani',
+        'nama_wali' => 'Ibu Ani',
+        'status_binaan' => 'aktif',
+        'created_by' => $this->superAdmin->id,
+    ]);
+    $anakPendidikan->bidang()->attach($this->bidangPendidikan->id);
+
+    // Donasi terverifikasi untuk anak bidang pendidikan -> HARUS masuk hitungan admin pendidikan
+    Donasi::create([
+        'kode_donasi' => 'DON-PENDIDIKAN-01',
+        'nama_donatur' => 'Donatur Pendidikan',
+        'no_whatsapp' => '081234567895',
+        'jenis_donasi' => Donasi::JENIS_BIMBEL_SINAR,
+        'anak_yatim_id' => $anakPendidikan->id,
+        'rekening_tujuan' => 'BSI - 7256194821',
+        'nominal' => 350000,
+        'status_verifikasi' => Donasi::STATUS_TERVERIFIKASI,
+        'verified_at' => now(),
+    ]);
+
+    // Donasi terverifikasi khusus untuk anak bidang kemanusiaan -> TIDAK boleh masuk hitungan admin pendidikan
+    Donasi::create([
+        'kode_donasi' => 'DON-KEMANUSIAAN-01',
+        'nama_donatur' => 'Donatur Kemanusiaan',
+        'no_whatsapp' => '081234567896',
+        'jenis_donasi' => Donasi::JENIS_SANTUNAN_RUTIN,
+        'anak_yatim_id' => $this->anakKemanusiaan->id,
+        'rekening_tujuan' => 'BSI - 7256194821',
+        'nominal' => 500000,
+        'status_verifikasi' => Donasi::STATUS_TERVERIFIKASI,
+        'verified_at' => now(),
+    ]);
+
+    // Donasi masih menunggu untuk anak bidang pendidikan -> BELUM masuk totalDonasiMasuk
+    Donasi::create([
+        'kode_donasi' => 'DON-PENDIDIKAN-WAIT',
+        'nama_donatur' => 'Donatur Menunggu',
+        'no_whatsapp' => '081234567897',
+        'jenis_donasi' => Donasi::JENIS_BIMBEL_SINAR,
+        'anak_yatim_id' => $anakPendidikan->id,
+        'rekening_tujuan' => 'BSI - 7256194821',
+        'nominal' => 200000,
+        'status_verifikasi' => Donasi::STATUS_MENUNGGU,
+    ]);
+
+    $bulanIniKey = now()->format('Y-m');
+
+    $this->actingAs($adminPendidikan)
+        ->get(route('dashboard'))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('dashboard')
+            ->where('isSuperAdmin', false)
+            ->where('namaBidang', $this->bidangPendidikan->nama)
+            ->where('ringkasanKeuangan', null)
+            ->where('trenKeuanganOperasional', [])
+            ->where('totalDonasiMasuk', 350000)
+            ->has('trenDonasiMasuk', 6)
+            ->where('trenDonasiMasuk.5.bulan', $bulanIniKey)
+            ->where('trenDonasiMasuk.5.total', 350000)
+            ->has('trenAnakYatim', 6)
+            ->where('trenAnakYatim.5.total', 1)
+            ->where('sebaranKelurahan.total', 1)
+            ->where('sebaranKelurahan.items.0.kelurahan', 'Cigending')
+            ->where('sebaranKelurahan.items.0.count', 0)
+            ->where('sebaranKelurahan.items.4.kelurahan', 'Pasirwangi')
+            ->where('sebaranKelurahan.items.4.count', 1)
+        );
+});

@@ -10,12 +10,6 @@ export function UserInfo({
     showEmail?: boolean;
 }) {
     const getInitials = useInitials();
-    const bidangLabel =
-        typeof user.bidang === 'object' && user.bidang !== null
-            ? ((user.bidang as { nama?: string; kode?: string }).nama ?? '')
-            : typeof user.bidang === 'string'
-              ? user.bidang
-              : '';
 
     return (
         <>
@@ -36,8 +30,8 @@ export function UserInfo({
                 ) : (
                     <span className="truncate text-[11px] font-semibold text-[#087f8c]">
                         {user.role === 'super_admin'
-                            ? 'Super Admin (Ketua)'
-                            : `Admin ${bidangLabel ? `• ${bidangLabel}` : ''}`}
+                            ? 'Super Admin'
+                            : 'Admin Bidang'}
                     </span>
                 )}
             </div>

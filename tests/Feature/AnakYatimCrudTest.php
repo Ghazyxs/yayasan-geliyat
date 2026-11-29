@@ -132,6 +132,7 @@ test('super admin can perform full crud with private document uploads and encryp
             ->has('anakYatim.data', 1)
             ->where('anakYatim.data.0.nama_lengkap', 'Rizky Ramadhan')
             ->where('stats.sd', 1)
+            ->where('stats.lainnya', 0)
             ->missing('anakYatim.data.0.nik')
             ->missing('anakYatim.data.0.no_kk')
             ->missing('anakYatim.data.0.alamat_detail')
@@ -373,4 +374,21 @@ test('deletion is blocked when child has donation history to preserve financial 
 
     expect(AnakYatim::find($anak->id))->not->toBeNull();
     expect(Donasi::where('anak_yatim_id', $anak->id)->count())->toBe(1);
+});
+
+test('anak yatim index counts jenjang lainnya in stats', function () {
+    $anak = AnakYatim::create(array_merge(payloadAnakValid([
+        'nama_lengkap' => 'Nadia Kecil',
+        'jenjang' => 'Lainnya',
+    ]), ['created_by' => $this->superAdmin->id]));
+    $anak->bidang()->attach($this->bidangKemanusiaan->id);
+
+    $this->actingAs($this->superAdmin)
+        ->get(route('admin.anak-yatim'))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('admin/anak-yatim/index')
+            ->where('stats.sd', 0)
+            ->where('stats.lainnya', 1)
+        );
 });

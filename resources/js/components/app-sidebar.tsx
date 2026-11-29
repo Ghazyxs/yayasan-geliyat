@@ -1,15 +1,15 @@
 import { Link, usePage } from '@inertiajs/react';
+import { LogOut } from 'lucide-react';
 import {
-    LayoutDashboard,
-    UsersRound,
-    HeartHandshake,
-    CalendarDays,
-    Wallet,
-    ChartNoAxesCombined,
-    ShieldCheck,
-    Globe,
-    LogOut,
-} from 'lucide-react';
+    AnakYatimNavIcon,
+    DashboardNavIcon,
+    DonasiNavIcon,
+    KegiatanNavIcon,
+    KeuanganNavIcon,
+    LaporanNavIcon,
+    PenggunaNavIcon,
+    WebsiteNavIcon,
+} from '@/components/admin-nav-icons';
 import AppLogo from '@/components/app-logo';
 import { NavMain } from '@/components/nav-main';
 import { NavUser } from '@/components/nav-user';
@@ -21,7 +21,6 @@ import {
     SidebarMenu,
     SidebarMenuButton,
     SidebarMenuItem,
-    useSidebar,
 } from '@/components/ui/sidebar';
 import { dashboard } from '@/routes';
 import type { NavItem } from '@/types';
@@ -30,50 +29,49 @@ export function AppSidebar() {
     const { auth } = usePage().props as unknown as {
         auth?: { user?: { name: string; email: string; role?: string } };
     };
-    const { state } = useSidebar();
     const isSuperAdmin = auth?.user?.role === 'super_admin';
 
     const mainNavItems: NavItem[] = [
         {
             title: 'Dashboard',
             href: dashboard(),
-            icon: LayoutDashboard,
+            icon: DashboardNavIcon,
         },
         {
             title: 'Pengelolaan Anak Yatim',
             href: '/admin/anak-yatim',
-            icon: UsersRound,
+            icon: AnakYatimNavIcon,
         },
         {
             title: 'Pengelolaan Donasi',
             href: '/admin/donasi',
-            icon: HeartHandshake,
+            icon: DonasiNavIcon,
         },
         {
             title: 'Pengelolaan Kegiatan',
             href: '/admin/kegiatan',
-            icon: CalendarDays,
+            icon: KegiatanNavIcon,
         },
         ...(isSuperAdmin
             ? [
                   {
                       title: 'Keuangan',
                       href: '/admin/keuangan',
-                      icon: Wallet,
+                      icon: KeuanganNavIcon,
                   },
               ]
             : []),
         {
             title: 'Laporan',
             href: '/admin/laporan',
-            icon: ChartNoAxesCombined,
+            icon: LaporanNavIcon,
         },
         ...(isSuperAdmin
             ? [
                   {
                       title: 'Manajemen Pengguna',
                       href: '/admin/pengguna',
-                      icon: ShieldCheck,
+                      icon: PenggunaNavIcon,
                   },
               ]
             : []),
@@ -83,7 +81,7 @@ export function AppSidebar() {
         {
             title: 'Kunjungi Website Publik',
             href: '/',
-            icon: Globe,
+            icon: WebsiteNavIcon,
         },
     ];
 
