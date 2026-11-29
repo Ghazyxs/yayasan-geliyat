@@ -87,6 +87,7 @@ interface PageProps {
         smp: number;
         sma: number;
         perguruan_tinggi: number;
+        lainnya: number;
     };
     filters: {
         search: string;
@@ -578,7 +579,7 @@ export default function AnakYatimAdmin() {
                 )}
 
                 {/* Summary Cards berdasarkan Jenjang Pendidikan */}
-                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-5">
                     <div className="rounded-xl border border-t-4 border-[#e4eaec] border-t-[#14bace] bg-white p-5 shadow-2xs">
                         <span className="text-xs font-semibold tracking-wide text-slate-500 uppercase">
                             Anak SD
@@ -586,9 +587,6 @@ export default function AnakYatimAdmin() {
                         <p className="mt-2 text-2xl font-bold text-slate-800">
                             {stats.sd}
                         </p>
-                        <span className="text-[11px] text-slate-400">
-                            Sekolah Dasar terdata di database
-                        </span>
                     </div>
 
                     <div className="rounded-xl border border-t-4 border-[#e4eaec] border-t-[#087f8c] bg-white p-5 shadow-2xs">
@@ -598,9 +596,6 @@ export default function AnakYatimAdmin() {
                         <p className="mt-2 text-2xl font-bold text-slate-800">
                             {stats.smp}
                         </p>
-                        <span className="text-[11px] text-slate-400">
-                            Sekolah Menengah Pertama terdata
-                        </span>
                     </div>
 
                     <div className="rounded-xl border border-t-4 border-[#e4eaec] border-t-indigo-500 bg-white p-5 shadow-2xs">
@@ -610,9 +605,6 @@ export default function AnakYatimAdmin() {
                         <p className="mt-2 text-2xl font-bold text-slate-800">
                             {stats.sma}
                         </p>
-                        <span className="text-[11px] text-slate-400">
-                            Jenjang SMA / SMK binaan
-                        </span>
                     </div>
 
                     <div className="rounded-xl border border-t-4 border-[#e4eaec] border-t-cyan-700 bg-white p-5 shadow-2xs">
@@ -622,9 +614,15 @@ export default function AnakYatimAdmin() {
                         <p className="mt-2 text-2xl font-bold text-slate-800">
                             {stats.perguruan_tinggi}
                         </p>
-                        <span className="text-[11px] text-slate-400">
-                            Mahasiswa / Pendidikan Tinggi
+                    </div>
+
+                    <div className="rounded-xl border border-t-4 border-[#e4eaec] border-t-slate-400 bg-white p-5 shadow-2xs">
+                        <span className="text-xs font-semibold tracking-wide text-slate-500 uppercase">
+                            Lainnya
                         </span>
+                        <p className="mt-2 text-2xl font-bold text-slate-800">
+                            {stats.lainnya}
+                        </p>
                     </div>
                 </div>
 
@@ -1272,25 +1270,17 @@ export default function AnakYatimAdmin() {
                                         Kelurahan Domisili{' '}
                                         <span className="text-rose-500">*</span>
                                     </Label>
-                                    <Input
+                                    <BrandSelect
                                         id="kelurahan"
-                                        list="kelurahan-datalist"
                                         value={form.data.kelurahan}
-                                        onChange={(e) =>
-                                            form.setData(
-                                                'kelurahan',
-                                                e.target.value,
-                                            )
+                                        onValueChange={(val) =>
+                                            form.setData('kelurahan', val)
                                         }
-                                        placeholder="Pilih / ketik kelurahan"
-                                        className="border-[#e4eaec] bg-white text-slate-800 shadow-none placeholder:text-slate-400 focus-visible:border-[#14bace] focus-visible:ring-2 focus-visible:ring-[#14bace]/20"
-                                        required
+                                        options={kelurahanList.map((k) => ({
+                                            value: k,
+                                            label: k,
+                                        }))}
                                     />
-                                    <datalist id="kelurahan-datalist">
-                                        {kelurahanList.map((k) => (
-                                            <option key={k} value={k} />
-                                        ))}
-                                    </datalist>
                                     <InputError
                                         message={form.errors.kelurahan}
                                     />

@@ -298,7 +298,7 @@ export default function Login({
                                     className="flex items-center gap-1.5 rounded-md border border-amber-200 bg-white px-2.5 py-1.5 text-[11px] font-medium text-[#1b2929] transition-colors hover:border-[#14bace] hover:text-[#087f8c]"
                                 >
                                     <span className="size-1.5 rounded-full bg-teal-500" />
-                                    Admin (Bidang Kemanusiaan)
+                                    Admin Bidang
                                 </button>
                             </div>
                         </div>

@@ -24,21 +24,31 @@ export function NavMain({
                 {label}
             </SidebarGroupLabel>
             <SidebarMenu className="gap-1.5">
-                {items.map((item) => (
-                    <SidebarMenuItem key={item.title}>
-                        <SidebarMenuButton
-                            asChild
-                            isActive={isCurrentUrl(item.href)}
-                            tooltip={{ children: item.title }}
-                            className="font-poppins text-xs font-medium text-slate-700 hover:bg-[#e8f8fa] hover:text-[#087f8c] data-[active=true]:bg-[#e8f8fa] data-[active=true]:font-semibold data-[active=true]:text-[#087f8c]"
-                        >
-                            <Link href={item.href} prefetch>
-                                {item.icon && <item.icon />}
-                                <span>{item.title}</span>
-                            </Link>
-                        </SidebarMenuButton>
-                    </SidebarMenuItem>
-                ))}
+                {items.map((item) => {
+                    const active = isCurrentUrl(item.href);
+
+                    return (
+                        <SidebarMenuItem key={item.title}>
+                            <SidebarMenuButton
+                                asChild
+                                isActive={active}
+                                tooltip={{ children: item.title }}
+                                className="group/nav relative font-poppins text-xs font-medium text-slate-700 transition-all duration-200 hover:bg-[#e8f8fa]/80 hover:text-[#087f8c] data-[active=true]:bg-[#e8f8fa] data-[active=true]:font-semibold data-[active=true]:text-[#087f8c] [&>svg]:size-[18px]"
+                            >
+                                <Link href={item.href} prefetch>
+                                    {active && (
+                                        <span
+                                            aria-hidden="true"
+                                            className="absolute top-1/2 left-0 h-5 w-[3px] -translate-y-1/2 rounded-r-full bg-[#14bace] group-data-[collapsible=icon]:hidden"
+                                        />
+                                    )}
+                                    {item.icon && <item.icon />}
+                                    <span>{item.title}</span>
+                                </Link>
+                            </SidebarMenuButton>
+                        </SidebarMenuItem>
+                    );
+                })}
             </SidebarMenu>
         </SidebarGroup>
     );
