@@ -13,12 +13,6 @@ interface NavItem {
 const navItems: NavItem[] = [
     { labelId: 'Beranda', labelEn: 'Home', href: '/', match: '/' },
     {
-        labelId: 'Bidang',
-        labelEn: 'Divisions',
-        href: '/bidang',
-        match: '/bidang',
-    },
-    {
         labelId: 'Kegiatan',
         labelEn: 'Activities',
         href: '/kegiatan',

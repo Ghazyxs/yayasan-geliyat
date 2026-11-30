@@ -9,8 +9,7 @@ import {
 import { useEffect, useRef, useState } from 'react';
 import PublicLayout from '@/layouts/public-layout';
 import { useLanguage } from '@/hooks/use-language';
-import { BidangIconBadge } from '@/components/bidang-icon';
-import { type BidangItem } from './public/bidang';
+import { getBidangImagePosition, type BidangItem } from './public/bidang';
 import { type KegiatanData } from './public/kegiatan';
 
 interface HeroSlideItem {
@@ -74,20 +73,29 @@ export default function Welcome({
             />
 
             {/* Hero Section */}
-            <section className="relative overflow-hidden border-b border-[#e4eaec] bg-gradient-to-b from-[#eef9fa] via-[#f7fcfd] to-[#fbfdfd] py-16 sm:py-24">
-                <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+            <section className="relative overflow-hidden border-b border-[#e4eaec] bg-[#0d2a2e] py-16 sm:py-24">
+                {/* Full-bleed Cover Background */}
+                <img
+                    src="/images/hero-cover.jpg"
+                    alt="Keluarga Besar Yayasan Geliyat Mahdiesa Nahate"
+                    fetchPriority="high"
+                    className="absolute inset-0 size-full object-cover object-[center_62%]"
+                />
+                <div className="absolute inset-0 bg-gradient-to-r from-[#0b2327]/90 via-[#0d2a2e]/75 to-[#0d2a2e]/45" />
+
+                <div className="relative z-10 mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
                     <div className="grid grid-cols-1 items-center gap-12 lg:grid-cols-12">
                         {/* Text Content */}
                         <div className="flex flex-col items-start lg:col-span-7">
-                            <h1 className="font-poppins text-3xl leading-[1.15] font-bold tracking-tight text-[#1d2b2d] sm:text-5xl lg:text-6xl">
+                            <h1 className="font-poppins text-3xl leading-[1.15] font-bold tracking-tight text-white drop-shadow-sm sm:text-5xl lg:text-6xl">
                                 {t('Bersama untuk', 'Together for')} <br />
-                                <span className="text-[#14bace]">
+                                <span className="text-[#3ce0f0]">
                                     {t('Masa Depan', 'Their Future')}
                                 </span>{' '}
                                 {t('Mereka', '')}
                             </h1>
 
-                            <p className="mt-6 max-w-xl font-sans text-base leading-relaxed text-gray-600 sm:text-lg">
+                            <p className="mt-6 max-w-xl font-sans text-base leading-relaxed text-white/90 sm:text-lg">
                                 {t(
                                     'Yayasan Geliyat Mahdiesa Nahate hadir sebagai gerakan kepedulian untuk membina dan memberdayakan anak yatim serta ibu yatim secara amanah, profesional, dan berkelanjutan di Kota Bandung.',
                                     'Yayasan Geliyat Mahdiesa Nahate is a caring movement dedicated to mentoring and empowering orphans and mothers of orphans in a trustworthy, professional, and sustainable manner in Bandung City.',
@@ -98,7 +106,7 @@ export default function Welcome({
                                 <Link
                                     href="/donasi"
                                     prefetch={false}
-                                    className="flex items-center gap-2.5 rounded-xl bg-[#14bace] px-6 py-3.5 font-poppins text-base font-semibold text-white shadow-md shadow-[#14bace]/20 transition-all duration-150 hover:bg-[#087f8c] active:scale-95"
+                                    className="flex items-center gap-2.5 rounded-xl bg-[#14bace] px-6 py-3.5 font-poppins text-base font-semibold text-white shadow-lg shadow-black/20 transition-all duration-150 hover:bg-[#0fa4b7] active:scale-95"
                                 >
                                     <span>
                                         {t('Donasi Sekarang', 'Donate Now')}
@@ -109,7 +117,7 @@ export default function Welcome({
                                 <Link
                                     href="/profil"
                                     prefetch={false}
-                                    className="rounded-xl border border-[#e4eaec] bg-white px-6 py-3.5 font-poppins text-base font-medium text-[#1d2b2d] shadow-sm transition-colors duration-150 hover:bg-gray-50"
+                                    className="rounded-xl border border-white/30 bg-white/95 px-6 py-3.5 font-poppins text-base font-medium text-[#1d2b2d] shadow-md transition-colors duration-150 hover:bg-white"
                                 >
                                     <span>
                                         {t(
@@ -118,43 +126,6 @@ export default function Welcome({
                                         )}
                                     </span>
                                 </Link>
-                            </div>
-
-                            {/* Values & Pillars Indicator */}
-                            <div className="mt-12 grid w-full grid-cols-3 gap-6 border-t border-[#e4eaec]/60 pt-8">
-                                <div>
-                                    <p className="font-poppins text-2xl font-bold text-[#14bace] sm:text-3xl">
-                                        4
-                                    </p>
-                                    <p className="mt-0.5 font-sans text-xs text-gray-500">
-                                        {t(
-                                            'Bidang Program Utama',
-                                            'Core Program Divisions',
-                                        )}
-                                    </p>
-                                </div>
-                                <div>
-                                    <p className="font-poppins text-xl font-bold text-[#186972] sm:text-2xl">
-                                        {t('Amanah', 'Trustworthy')}
-                                    </p>
-                                    <p className="mt-0.5 font-sans text-xs text-gray-500">
-                                        {t(
-                                            'Profesional & Berkelanjutan',
-                                            'Professional & Sustainable',
-                                        )}
-                                    </p>
-                                </div>
-                                <div>
-                                    <p className="font-poppins text-xl font-bold text-[#1d2b2d] sm:text-2xl">
-                                        Bandung
-                                    </p>
-                                    <p className="mt-0.5 font-sans text-xs text-gray-500">
-                                        {t(
-                                            'Kec. Ujungberung',
-                                            'Ujungberung District',
-                                        )}
-                                    </p>
-                                </div>
                             </div>
                         </div>
 
@@ -385,8 +356,8 @@ export default function Welcome({
                                                 }
                                                 className={`h-2 rounded-full transition-all duration-300 ${
                                                     currentSlide === index
-                                                        ? 'w-6 bg-[#14bace]'
-                                                        : 'w-2 bg-[#14bace]/30 hover:bg-[#14bace]/60'
+                                                        ? 'w-6 bg-[#3ce0f0]'
+                                                        : 'w-2 bg-white/55 hover:bg-white/85'
                                                 }`}
                                             />
                                         ))}
@@ -398,64 +369,129 @@ export default function Welcome({
                 </div>
             </section>
 
-            {/* Program Utama Section */}
-            <section className="border-b border-[#e4eaec] bg-[#d1f6fa]/30 py-16 sm:py-20">
+            {/* Bidang Yayasan Section */}
+            <section
+                id="bidang"
+                className="border-b border-[#e4eaec] bg-white py-16 sm:py-20"
+            >
                 <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-                    <div className="mx-auto max-w-2xl text-center">
+                    <div className="mx-auto mb-14 max-w-2xl text-center">
                         <h2 className="font-poppins text-3xl font-bold text-[#1d2b2d]">
                             {t(
                                 'Empat Bidang di Geliyat',
                                 'Four Divisions at Geliyat',
                             )}
                         </h2>
-                        <p className="mt-3 font-sans text-sm text-gray-600">
-                            {t(
-                                'Empat bidang program untuk mendukung tumbuh kembang anak yatim secara holistik dan berkelanjutan.',
-                                'Four core program divisions supporting the holistic and sustainable growth of orphans.',
-                            )}
-                        </p>
+                        <div className="mx-auto mt-3 h-1 w-16 rounded-full bg-[#14bace]"></div>
                     </div>
 
-                    <div className="mt-12 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
-                        {bidangList.map((rawBidang) => {
-                            const bidang = translateBidang(rawBidang);
-                            return (
-                                <Link
-                                    key={bidang.id}
-                                    href={`/bidang/${bidang.kode}`}
-                                    prefetch={false}
-                                    className="group flex flex-col justify-between rounded-2xl border border-[#e4eaec] bg-white p-6 shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:border-[#14bace]/40 hover:shadow-lg"
+                    <div className="space-y-16">
+                    {bidangList.map((rawBidang, idx) => {
+                        const bidang = translateBidang(rawBidang);
+                        const detailHref = `/bidang/${bidang.kode}`;
+
+                        return (
+                            <div
+                                key={bidang.id}
+                                className="grid grid-cols-1 items-center gap-10 rounded-3xl border border-transparent p-2 transition-colors lg:grid-cols-12"
+                            >
+                                {/* Image side */}
+                                <div
+                                    className={`lg:col-span-5 ${idx % 2 === 1 ? 'lg:order-2' : ''}`}
                                 >
-                                    <div>
-                                        <BidangIconBadge
-                                            kode={bidang.kode}
-                                            size="md"
+                                    <Link
+                                        href={detailHref}
+                                        prefetch={false}
+                                        className="group relative block overflow-hidden rounded-3xl border border-[#e4eaec] shadow-md focus:ring-2 focus:ring-[#14bace] focus:outline-hidden"
+                                    >
+                                        <img
+                                            src={bidang.gambar}
+                                            alt={bidang.nama}
+                                            loading="lazy"
+                                            decoding="async"
+                                            className={`aspect-[4/3] w-full object-cover transition-transform duration-300 group-hover:scale-105 sm:h-80 ${getBidangImagePosition(bidang.kode)}`}
                                         />
-                                        <h3 className="mt-5 font-poppins text-lg font-bold text-[#1d2b2d] transition-colors group-hover:text-[#14bace]">
+                                        <div className="absolute inset-0 bg-gradient-to-t from-[#1d2b2d]/40 via-transparent to-transparent opacity-0 transition-opacity duration-300 group-hover:opacity-100" />
+                                        <div className="absolute right-4 bottom-4 inline-flex items-center gap-1.5 rounded-full bg-white/95 px-3.5 py-1.5 font-poppins text-xs font-semibold text-[#1d2b2d] opacity-0 shadow-sm transition-all duration-300 group-hover:opacity-100">
+                                            <span>
+                                                {t(
+                                                    'Lihat Detail',
+                                                    'View Details',
+                                                )}
+                                            </span>
+                                            <ArrowRight className="size-3.5 text-[#14bace]" />
+                                        </div>
+                                    </Link>
+                                </div>
+
+                                {/* Details side */}
+                                <div
+                                    className={`flex flex-col items-start lg:col-span-7 ${idx % 2 === 1 ? 'lg:order-1' : ''}`}
+                                >
+                                    <Link
+                                        href={detailHref}
+                                        prefetch={false}
+                                        className="group"
+                                    >
+                                        <h2 className="font-poppins text-2xl font-bold text-[#1d2b2d] transition-colors group-hover:text-[#14bace] sm:text-3xl">
                                             {bidang.nama}
-                                        </h3>
-                                        <p className="mt-2 font-sans text-xs leading-relaxed text-gray-600">
-                                            {bidang.deskripsi}
-                                        </p>
+                                        </h2>
+                                    </Link>
+
+                                    <p className="mt-1 font-poppins text-xs font-semibold text-[#186972] sm:text-sm">
+                                        {bidang.subjudul}
+                                    </p>
+                                    <p className="mt-3 font-sans text-sm leading-relaxed text-gray-600">
+                                        {bidang.deskripsi_lengkap ||
+                                            bidang.deskripsi}
+                                    </p>
+
+                                    {/* Programs sub-list */}
+                                    {bidang.program_kerja.length > 0 && (
+                                        <div className="mt-6 w-full border-t border-gray-100 pt-4">
+                                            <p className="font-poppins text-xs font-bold tracking-wider text-gray-400 uppercase">
+                                                {t(
+                                                    'Program Kerja Utama:',
+                                                    'Key Work Programs:',
+                                                )}
+                                            </p>
+                                            <ol className="mt-2.5 list-decimal space-y-1.5 pl-4 font-sans text-xs text-gray-700 sm:text-sm">
+                                                {bidang.program_kerja.map(
+                                                    (prog) => (
+                                                        <li key={prog.nama}>
+                                                            {prog.nama}
+                                                        </li>
+                                                    ),
+                                                )}
+                                            </ol>
+                                        </div>
+                                    )}
+
+                                    <div className="mt-8 flex flex-wrap items-center gap-3">
+                                        <Link
+                                            href={detailHref}
+                                            prefetch={false}
+                                            className="inline-flex items-center gap-2 rounded-xl bg-[#14bace] px-5 py-2.5 font-poppins text-xs font-semibold text-white shadow-sm transition hover:bg-[#087f8c] sm:text-sm"
+                                        >
+                                            <span>
+                                                {t(
+                                                    'Lihat Detail Bidang',
+                                                    'View Division Details',
+                                                )}
+                                            </span>
+                                            <ArrowRight className="size-3.5" />
+                                        </Link>
                                     </div>
-                                    <span className="mt-4 inline-flex items-center gap-1.5 text-xs font-semibold text-[#14bace] group-hover:text-[#087f8c]">
-                                        <span>
-                                            {t(
-                                                'Lihat Selengkapnya',
-                                                'Learn More',
-                                            )}
-                                        </span>
-                                        <ArrowRight className="size-3" />
-                                    </span>
-                                </Link>
-                            );
-                        })}
+                                </div>
+                            </div>
+                        );
+                    })}
                     </div>
                 </div>
             </section>
 
             {/* Kegiatan Terbaru Section */}
-            <section className="bg-white py-16 sm:py-24">
+            <section className="bg-[#fbfdfd] py-16 sm:py-24">
                 <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
                     <div className="mb-12 flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
                         <div>

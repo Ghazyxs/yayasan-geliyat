@@ -117,7 +117,7 @@ export default function PublicFooter() {
                             </li>
                             <li>
                                 <Link
-                                    href="/bidang"
+                                    href="/#bidang"
                                     className="transition-colors hover:text-white hover:underline"
                                 >
                                     {t('Empat Bidang', 'Four Divisions')}
