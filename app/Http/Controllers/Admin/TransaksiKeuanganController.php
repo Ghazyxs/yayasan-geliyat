@@ -27,26 +27,40 @@ class TransaksiKeuanganController extends Controller
 
         $search = trim((string) $request->input('search', ''));
         $tipe = (string) $request->input('tipe', '');
-        $sumberDana = (string) $request->input('sumber_dana', '');
         $tanggal = (string) $request->input('tanggal', '');
         $tanggalDari = (string) $request->input('tanggal_dari', '');
         $tanggalSampai = (string) $request->input('tanggal_sampai', '');
 
-        $ringkasan = TransaksiKeuangan::ringkasanKeuangan();
+        $statsRow = TransaksiKeuangan::query()->sumberOperasional()
+            ->valid()
+            ->toBase()
+            ->selectRaw(
+                'COALESCE(SUM(CASE WHEN tipe = ? THEN nominal ELSE 0 END), 0) as total_pemasukan,
+                COALESCE(SUM(CASE WHEN tipe = ? THEN nominal ELSE 0 END), 0) as total_pengeluaran,
+                SUM(CASE WHEN tipe = ? THEN 1 ELSE 0 END) as jumlah_pemasukan,
+                SUM(CASE WHEN tipe = ? THEN 1 ELSE 0 END) as jumlah_pengeluaran',
+                [
+                    TransaksiKeuangan::TIPE_PEMASUKAN,
+                    TransaksiKeuangan::TIPE_PENGELUARAN,
+                    TransaksiKeuangan::TIPE_PEMASUKAN,
+                    TransaksiKeuangan::TIPE_PENGELUARAN,
+                ]
+            )
+            ->first();
 
-        $totalPemasukan = (int) TransaksiKeuangan::query()->valid()->pemasukan()->sum('nominal');
-        $totalPengeluaran = (int) TransaksiKeuangan::query()->valid()->pengeluaran()->sum('nominal');
+        $totalPemasukan = (int) ($statsRow->total_pemasukan ?? 0);
+        $totalPengeluaran = (int) ($statsRow->total_pengeluaran ?? 0);
 
         $stats = [
             'total_pemasukan' => $totalPemasukan,
             'total_pengeluaran' => $totalPengeluaran,
             'saldo_kas' => $totalPemasukan - $totalPengeluaran,
-            'jumlah_pemasukan' => TransaksiKeuangan::query()->valid()->pemasukan()->count(),
-            'jumlah_pengeluaran' => TransaksiKeuangan::query()->valid()->pengeluaran()->count(),
+            'jumlah_pemasukan' => (int) ($statsRow->jumlah_pemasukan ?? 0),
+            'jumlah_pengeluaran' => (int) ($statsRow->jumlah_pengeluaran ?? 0),
         ];
 
-        $query = TransaksiKeuangan::query()
-            ->with(['pencatat:id,name', 'donasi:id,kode_donasi,nama_donatur']);
+        $query = TransaksiKeuangan::query()->sumberOperasional()
+            ->with('pencatat:id,name');
 
         if ($search !== '') {
             $like = "%{$search}%";
@@ -54,10 +68,6 @@ class TransaksiKeuanganController extends Controller
                 $q->where('kode_transaksi', 'like', $like)
                     ->orWhere('kategori', 'like', $like)
                     ->orWhere('keterangan', 'like', $like)
-                    ->orWhereHas('donasi', function (Builder $sub) use ($like) {
-                        $sub->where('kode_donasi', 'like', $like)
-                            ->orWhere('nama_donatur', 'like', $like);
-                    })
                     ->orWhereHas('pencatat', function (Builder $sub) use ($like) {
                         $sub->where('name', 'like', $like);
                     });
@@ -66,10 +76,6 @@ class TransaksiKeuanganController extends Controller
 
         if ($tipe !== '' && in_array($tipe, [TransaksiKeuangan::TIPE_PEMASUKAN, TransaksiKeuangan::TIPE_PENGELUARAN], true)) {
             $query->where('tipe', $tipe);
-        }
-
-        if ($sumberDana !== '' && in_array($sumberDana, TransaksiKeuangan::SUMBER_DANA_LIST, true)) {
-            $query->where('sumber_dana', $sumberDana);
         }
 
         if ($tanggal !== '') {
@@ -92,13 +98,11 @@ class TransaksiKeuanganController extends Controller
             ->through(fn (TransaksiKeuangan $item) => $this->formatTransaksiItem($item));
 
         return Inertia::render('admin/keuangan/index', [
-            'ringkasan' => $ringkasan,
             'stats' => $stats,
             'transaksiList' => $transaksiList,
             'filters' => [
                 'search' => $search,
                 'tipe' => $tipe,
-                'sumber_dana' => $sumberDana,
                 'tanggal_dari' => $tanggalDari,
                 'tanggal_sampai' => $tanggalSampai,
                 'tanggal' => $tanggal,
@@ -112,8 +116,9 @@ class TransaksiKeuanganController extends Controller
     public function show(TransaksiKeuangan $transaksi): JsonResponse
     {
         Gate::authorize('view', $transaksi);
+        abort_unless($transaksi->donasi_id === null && $transaksi->sumber_dana === TransaksiKeuangan::SUMBER_OPERASIONAL, 404);
 
-        $transaksi->load(['pencatat:id,name', 'donasi:id,kode_donasi,nama_donatur']);
+        $transaksi->load('pencatat:id,name');
 
         return response()->json([
             'status' => 'success',
@@ -127,6 +132,7 @@ class TransaksiKeuanganController extends Controller
     public function buktiNota(TransaksiKeuangan $transaksi): StreamedResponse
     {
         Gate::authorize('view', $transaksi);
+        abort_unless($transaksi->donasi_id === null && $transaksi->sumber_dana === TransaksiKeuangan::SUMBER_OPERASIONAL, 404);
 
         if (
             $transaksi->bukti_nota === null
@@ -147,7 +153,7 @@ class TransaksiKeuanganController extends Controller
     }
 
     /**
-     * Catat transaksi keuangan manual (pemasukan operasional atau pengeluaran donasi/operasional).
+     * Catat transaksi keuangan manual (pemasukan atau pengeluaran kas internal).
      */
     public function store(StoreTransaksiRequest $request): RedirectResponse
     {
@@ -172,7 +178,7 @@ class TransaksiKeuanganController extends Controller
         $transaksi = TransaksiKeuangan::create([
             'kode_transaksi' => $kodeTransaksi,
             'tipe' => $validated['tipe'],
-            'sumber_dana' => $validated['sumber_dana'],
+            'sumber_dana' => TransaksiKeuangan::SUMBER_OPERASIONAL,
             'kategori' => trim($validated['kategori']),
             'nominal' => (int) $validated['nominal'],
             'tanggal_transaksi' => $validated['tanggal_transaksi'],
@@ -202,9 +208,6 @@ class TransaksiKeuanganController extends Controller
             'kode_transaksi' => $item->kode_transaksi,
             'tipe' => $item->tipe,
             'sumber_dana' => $item->sumber_dana,
-            'sumber_dana_label' => ($item->sumber_dana === TransaksiKeuangan::SUMBER_DONASI || $item->donasi_id !== null)
-                ? 'Dana Donasi'
-                : 'Dana Operasional',
             'kategori' => $item->kategori,
             'nominal' => (int) $item->nominal,
             'tanggal_transaksi' => $item->tanggal_transaksi->format('Y-m-d'),
@@ -217,11 +220,6 @@ class TransaksiKeuanganController extends Controller
             'pencatat' => $item->relationLoaded('pencatat') && $item->pencatat ? [
                 'id' => $item->pencatat->id,
                 'name' => $item->pencatat->name,
-            ] : null,
-            'donasi' => $item->relationLoaded('donasi') && $item->donasi ? [
-                'id' => $item->donasi->id,
-                'kode_donasi' => $item->donasi->kode_donasi,
-                'nama_donatur' => $item->donasi->nama_donatur,
             ] : null,
             'created_at_formatted' => $item->created_at?->format('d M Y, H:i'),
         ];

@@ -1,4 +1,6 @@
+import { KegiatanNavIcon } from '@/components/admin-nav-icons';
 import { useState } from 'react';
+import { DateInput } from '@/components/admin/date-input';
 import { Head, useForm, usePage } from '@inertiajs/react';
 import {
     ChartNoAxesCombined,
@@ -6,7 +8,6 @@ import {
     Download,
     Eye,
     Edit3,
-    Calendar,
     Building2,
     CheckCircle2,
     Save,
@@ -154,7 +155,7 @@ export default function LaporanAdmin({ laporanList }: LaporanAdminProps) {
                                         </h3>
                                         <div className="flex flex-wrap items-center gap-4 text-xs text-slate-500">
                                             <div className="flex items-center gap-1">
-                                                <Calendar className="size-3.5 text-slate-400" />
+                                                <KegiatanNavIcon className="size-3.5 text-[#087f8c]" />
                                                 <span>
                                                     Penerbitan:{' '}
                                                     {doc.tanggal_formatted}
@@ -267,11 +268,11 @@ export default function LaporanAdmin({ laporanList }: LaporanAdminProps) {
                             </div>
 
                             <div>
-                                <label className="font-semibold text-slate-700">
+                                <label htmlFor="tanggal_penerbitan" className="font-semibold text-slate-700">
                                     Tanggal Pengesahan/Penerbitan
                                 </label>
-                                <input
-                                    type="date"
+                                <DateInput
+                                    pickerLabel="Pilih tanggal penerbitan" containerClassName="mt-1" id="tanggal_penerbitan"
                                     value={editForm.data.tanggal_penerbitan}
                                     onChange={(e) =>
                                         editForm.setData(
@@ -279,7 +280,7 @@ export default function LaporanAdmin({ laporanList }: LaporanAdminProps) {
                                             e.target.value,
                                         )
                                     }
-                                    className="mt-1 w-full rounded-lg border border-[#e4eaec] p-2 text-xs outline-hidden focus:border-[#14bace]"
+                                    className="w-full rounded-lg border border-[#e4eaec] p-2 text-xs outline-hidden focus:border-[#14bace]"
                                 />
                             </div>
 

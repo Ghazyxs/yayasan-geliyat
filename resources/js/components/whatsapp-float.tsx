@@ -54,7 +54,8 @@ const FAQ_ITEMS: FaqItem[] = [
     },
     {
         id: 4,
-        questionId: 'Bagaimana cara berkolaborasi atau menyalurkan santunan langsung?',
+        questionId:
+            'Bagaimana cara berkolaborasi atau menyalurkan santunan langsung?',
         questionEn: 'How can I collaborate or deliver aid directly?',
         answerId:
             'Anda dapat menghubungi pengurus langsung melalui WhatsApp untuk menjadwalkan kunjungan, kolaborasi program, maupun penyaluran santunan barang/dana.',
@@ -220,7 +221,10 @@ export default function WhatsAppFloat() {
                                                     : 'text-[#1d2b2d]'
                                             }`}
                                         >
-                                            {t(item.questionId, item.questionEn)}
+                                            {t(
+                                                item.questionId,
+                                                item.questionEn,
+                                            )}
                                         </span>
                                         <ChevronDown
                                             className={`mt-0.5 size-4 shrink-0 text-[#14bace] transition-transform duration-200 ${

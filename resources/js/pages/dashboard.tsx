@@ -38,7 +38,6 @@ interface DashboardProps {
     trenKeuanganOperasional?: MonthlyFinancePoint[];
     sebaranKelurahan?: SebaranKelurahanData;
     namaBidang?: string;
-    appEnv?: string;
 }
 
 const DEFAULT_KELURAHAN_DATA: SebaranKelurahanData = {
@@ -62,16 +61,14 @@ export default function Dashboard({
     trenDonasiMasuk = [],
     trenKeuanganOperasional = [],
     sebaranKelurahan = DEFAULT_KELURAHAN_DATA,
-    appEnv: serverAppEnv,
 }: DashboardProps) {
-    const { auth, appEnv: sharedAppEnv } = usePage().props as unknown as {
+    const { auth, appEnv } = usePage().props as unknown as {
         auth: { user: User };
         appEnv?: string;
     };
     const user = auth?.user;
     const isSuperAdmin = serverIsSuperAdmin ?? user?.role === 'super_admin';
-    const currentAppEnv = serverAppEnv ?? sharedAppEnv ?? 'production';
-    const isLocalEnv = currentAppEnv === 'local';
+    const isLocalEnv = (appEnv ?? 'production') === 'local';
 
     const formatRupiah = (val: number) => {
         const prefix = val < 0 ? '-Rp' : 'Rp';
@@ -213,7 +210,7 @@ export default function Dashboard({
                                             )}
                                         </span>
                                         <span className="text-xs font-medium text-emerald-600">
-                                            Terverifikasi masuk kas
+                                            Donasi terverifikasi
                                         </span>
                                     </div>
                                 </div>
@@ -406,7 +403,7 @@ export default function Dashboard({
                                             {formatRupiah(totalDonasiMasuk)}
                                         </span>
                                         <span className="text-xs font-medium text-emerald-600">
-                                            Terverifikasi masuk kas
+                                            Donasi terverifikasi
                                         </span>
                                     </div>
                                 </div>

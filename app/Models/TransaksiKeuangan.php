@@ -56,11 +56,6 @@ class TransaksiKeuangan extends Model
 
     public const SUMBER_OPERASIONAL = 'operasional';
 
-    public const SUMBER_DANA_LIST = [
-        self::SUMBER_DONASI,
-        self::SUMBER_OPERASIONAL,
-    ];
-
     protected function casts(): array
     {
         return [
@@ -104,19 +99,9 @@ class TransaksiKeuangan extends Model
 
     /** @param  Builder<TransaksiKeuangan>  $query */
     #[Scope]
-    protected function sumberDonasi(Builder $query): void
-    {
-        $query->where(function (Builder $q) {
-            $q->where('sumber_dana', self::SUMBER_DONASI)
-                ->orWhereNotNull('donasi_id');
-        });
-    }
-
-    /** @param  Builder<TransaksiKeuangan>  $query */
-    #[Scope]
     protected function sumberOperasional(Builder $query): void
     {
-        $query->where('sumber_dana', self::SUMBER_OPERASIONAL);
+        $query->whereNull('donasi_id')->where('sumber_dana', self::SUMBER_OPERASIONAL);
     }
 
     /** @param  Builder<TransaksiKeuangan>  $query */
@@ -127,16 +112,14 @@ class TransaksiKeuangan extends Model
             ->whereNull('sumber_dana');
     }
 
-    /** Total donasi terverifikasi yang masuk ke buku kas. */
+    /** Total donasi terverifikasi dan penerimaan donasi lama tanpa relasi. */
     public static function totalDonasiMasuk(): int
     {
-        return (int) self::query()
+        return Donasi::totalTerverifikasi() + (int) self::query()
             ->valid()
             ->pemasukan()
-            ->where(function (Builder $q) {
-                $q->where('sumber_dana', self::SUMBER_DONASI)
-                    ->orWhereNotNull('donasi_id');
-            })
+            ->whereNull('donasi_id')
+            ->where('sumber_dana', self::SUMBER_DONASI)
             ->sum('nominal');
     }
 
@@ -162,8 +145,7 @@ class TransaksiKeuangan extends Model
         return (int) self::query()
             ->valid()
             ->pemasukan()
-            ->where('sumber_dana', self::SUMBER_OPERASIONAL)
-            ->whereNull('donasi_id')
+            ->sumberOperasional()
             ->sum('nominal');
     }
 
@@ -173,7 +155,7 @@ class TransaksiKeuangan extends Model
         return (int) self::query()
             ->valid()
             ->pengeluaran()
-            ->where('sumber_dana', self::SUMBER_OPERASIONAL)
+            ->sumberOperasional()
             ->sum('nominal');
     }
 
@@ -206,22 +188,53 @@ class TransaksiKeuangan extends Model
      */
     public static function ringkasanKeuangan(): array
     {
+        $row = self::query()
+            ->valid()
+            ->toBase()
+            ->selectRaw(
+                'COALESCE(SUM(CASE WHEN tipe = ? AND sumber_dana = ? AND donasi_id IS NULL THEN nominal ELSE 0 END), 0) as donasi_masuk,
+                COALESCE(SUM(CASE WHEN tipe = ? AND sumber_dana = ? THEN nominal ELSE 0 END), 0) as donasi_keluar,
+                COALESCE(SUM(CASE WHEN tipe = ? AND sumber_dana = ? AND donasi_id IS NULL THEN nominal ELSE 0 END), 0) as ops_masuk,
+                COALESCE(SUM(CASE WHEN tipe = ? AND sumber_dana = ? AND donasi_id IS NULL THEN nominal ELSE 0 END), 0) as ops_keluar,
+                COALESCE(SUM(CASE WHEN donasi_id IS NULL AND sumber_dana IS NULL THEN nominal ELSE 0 END), 0) as belum_terklasifikasi',
+                [
+                    self::TIPE_PEMASUKAN,
+                    self::SUMBER_DONASI,
+                    self::TIPE_PENGELUARAN,
+                    self::SUMBER_DONASI,
+                    self::TIPE_PEMASUKAN,
+                    self::SUMBER_OPERASIONAL,
+                    self::TIPE_PENGELUARAN,
+                    self::SUMBER_OPERASIONAL,
+                ]
+            )
+            ->first();
+
+        $donasiMasuk = Donasi::totalTerverifikasi() + (int) ($row->donasi_masuk ?? 0);
+        $donasiKeluar = (int) ($row->donasi_keluar ?? 0);
+        $opsMasuk = (int) ($row->ops_masuk ?? 0);
+        $opsKeluar = (int) ($row->ops_keluar ?? 0);
+        $belumTerklasifikasi = (int) ($row->belum_terklasifikasi ?? 0);
+
+        $saldoDonasi = $donasiMasuk - $donasiKeluar;
+        $saldoOps = $opsMasuk - $opsKeluar;
+
         return [
             'donasi' => [
-                'masuk' => self::totalDonasiMasuk(),
-                'keluar' => self::totalPengeluaranDonasi(),
-                'saldo' => self::saldoDonasi(),
+                'masuk' => $donasiMasuk,
+                'keluar' => $donasiKeluar,
+                'saldo' => $saldoDonasi,
             ],
             'operasional' => [
-                'masuk' => self::totalPemasukanOperasional(),
-                'keluar' => self::totalPengeluaranOperasional(),
-                'saldo' => self::saldoOperasional(),
+                'masuk' => $opsMasuk,
+                'keluar' => $opsKeluar,
+                'saldo' => $saldoOps,
             ],
             'konsolidasi' => [
-                'total_pemasukan' => self::totalDonasiMasuk() + self::totalPemasukanOperasional(),
-                'total_pengeluaran' => self::totalPengeluaranDonasi() + self::totalPengeluaranOperasional(),
-                'saldo_bersih' => self::saldoKonsolidasi(),
-                'belum_terklasifikasi' => self::totalBelumTerklasifikasi(),
+                'total_pemasukan' => $donasiMasuk + $opsMasuk,
+                'total_pengeluaran' => $donasiKeluar + $opsKeluar,
+                'saldo_bersih' => $saldoDonasi + $saldoOps,
+                'belum_terklasifikasi' => $belumTerklasifikasi,
             ],
         ];
     }
@@ -229,9 +242,16 @@ class TransaksiKeuangan extends Model
     /** Saldo kas bersih: pemasukan valid - pengeluaran valid. */
     public static function saldo(): int
     {
-        $pemasukan = (int) self::query()->valid()->pemasukan()->sum('nominal');
-        $pengeluaran = (int) self::query()->valid()->pengeluaran()->sum('nominal');
+        $row = self::query()->sumberOperasional()
+            ->valid()
+            ->toBase()
+            ->selectRaw(
+                'COALESCE(SUM(CASE WHEN tipe = ? THEN nominal ELSE 0 END), 0) as pemasukan,
+                COALESCE(SUM(CASE WHEN tipe = ? THEN nominal ELSE 0 END), 0) as pengeluaran',
+                [self::TIPE_PEMASUKAN, self::TIPE_PENGELUARAN]
+            )
+            ->first();
 
-        return $pemasukan - $pengeluaran;
+        return (int) ($row->pemasukan ?? 0) - (int) ($row->pengeluaran ?? 0);
     }
 }

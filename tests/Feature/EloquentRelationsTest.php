@@ -150,7 +150,7 @@ test('nik and no_kk are encrypted in database and hidden from serialization', fu
     expect(str_contains($json, 'Kp. Babakan RT 01'))->toBeFalse();
 });
 
-test('donasi and transaksi keuangan one-to-one relation and lifecycle', function () {
+test('donation status changes are independent of internal cash', function () {
     $verifikator = User::create([
         'name' => 'Bendahara',
         'email' => 'bendahara@geliyat.or.id',
@@ -175,24 +175,16 @@ test('donasi and transaksi keuangan one-to-one relation and lifecycle', function
     $verified = Donasi::verifikasi($donasi->id, $verifikator);
     expect($verified->status_verifikasi)->toBe('terverifikasi');
     expect($verified->verified_by)->toBe($verifikator->id);
-    expect($verified->transaksi)->not->toBeNull();
-    expect($verified->transaksi->tipe)->toBe('pemasukan');
-    expect($verified->transaksi->nominal)->toBe(500000);
-    expect($verified->transaksi->status_transaksi)->toBe('valid');
-    expect(TransaksiKeuangan::saldo())->toBe(500000);
+    expect($verified->transaksi)->toBeNull();
+    expect(TransaksiKeuangan::saldo())->toBe(0);
 
-    // Inverse relation
-    expect($verified->transaksi->donasi->id)->toBe($donasi->id);
-    expect($verified->transaksi->pencatat->id)->toBe($verifikator->id);
-
-    // Pembatalan donasi: transaksi di-void
     $dibatalkan = Donasi::batalkan($donasi->id, $verifikator, 'Salah transfer rekening');
     expect($dibatalkan->status_verifikasi)->toBe('dibatalkan');
-    expect($dibatalkan->transaksi->fresh()->status_transaksi)->toBe('void');
+    expect($dibatalkan->transaksi)->toBeNull();
     // Saldo setelah void harus kembali 0
     expect(TransaksiKeuangan::saldo())->toBe(0);
 
-    // Penolakan donasi: donasi ditolak tidak menyentuh transaksi kas sama sekali
+    // Donasi ditolak tidak menyentuh transaksi kas sama sekali
     $donasi2 = Donasi::create([
         'kode_donasi' => 'DON-TEST-002',
         'nama_donatur' => 'Donatur Palsu',
@@ -200,12 +192,11 @@ test('donasi and transaksi keuangan one-to-one relation and lifecycle', function
         'jenis_donasi' => 'Donasi Umum',
         'rekening_tujuan' => 'BSI - 7256194821',
         'nominal' => 1000000,
-        'status_verifikasi' => 'menunggu',
+        'status_verifikasi' => Donasi::STATUS_DITOLAK,
     ]);
 
-    $ditolak = Donasi::tolak($donasi2->id, $verifikator, 'Bukti transfer fiktif');
-    expect($ditolak->status_verifikasi)->toBe('ditolak');
-    expect($ditolak->transaksi)->toBeNull();
+    expect($donasi2->status_verifikasi)->toBe('ditolak');
+    expect($donasi2->transaksi)->toBeNull();
     expect(TransaksiKeuangan::saldo())->toBe(0);
 });
 

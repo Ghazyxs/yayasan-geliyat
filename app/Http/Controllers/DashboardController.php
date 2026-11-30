@@ -4,8 +4,6 @@ namespace App\Http\Controllers;
 
 use App\Models\AnakYatim;
 use App\Models\Donasi;
-use App\Models\Kegiatan;
-use App\Models\RekeningYayasan;
 use App\Models\TransaksiKeuangan;
 use App\Models\User;
 use Carbon\Carbon;
@@ -66,21 +64,8 @@ class DashboardController extends Controller
                 ->where('status_binaan', 'aktif')
                 ->count();
 
-            $donasiMenungguCount = Donasi::query()
-                ->where('status_verifikasi', Donasi::STATUS_MENUNGGU)
-                ->count();
-
-            $donasiMenungguNominal = (int) Donasi::query()
-                ->where('status_verifikasi', Donasi::STATUS_MENUNGGU)
-                ->sum('nominal');
-
-            $rekeningAktifCount = RekeningYayasan::query()
-                ->aktif()
-                ->count();
-
-            $distribusiPendidikan = $this->hitungDistribusiPendidikan();
             $trenAnakYatim = $this->hitungTrenAnakYatim();
-            $trenDonasiMasuk = $this->hitungTrenDonasiMasuk();
+            $trenDonasiMasuk = $this->hitungTrenDonasiMasuk($user);
             $trenKeuanganOperasional = $this->hitungTrenKeuanganOperasional();
             $sebaranKelurahan = $this->hitungSebaranKelurahan();
 
@@ -89,15 +74,10 @@ class DashboardController extends Controller
                 'ringkasanKeuangan' => $ringkasanKeuangan,
                 'totalAnakYatim' => $totalAnakYatim,
                 'totalDonasiMasuk' => $ringkasanKeuangan['donasi']['masuk'],
-                'donasiMenungguCount' => $donasiMenungguCount,
-                'donasiMenungguNominal' => $donasiMenungguNominal,
-                'rekeningAktifCount' => $rekeningAktifCount,
-                'distribusiPendidikan' => $distribusiPendidikan,
                 'trenAnakYatim' => $trenAnakYatim,
                 'trenDonasiMasuk' => $trenDonasiMasuk,
                 'trenKeuanganOperasional' => $trenKeuanganOperasional,
                 'sebaranKelurahan' => $sebaranKelurahan,
-                'appEnv' => config('app.env'),
             ]);
         }
 
@@ -109,21 +89,9 @@ class DashboardController extends Controller
             ? $bidang->anakYatim()->where('status_binaan', 'aktif')->count()
             : 0;
 
-        $kegiatanBidangCount = $bidang !== null
-            ? Kegiatan::query()->where('bidang_id', $bidang->id)->count()
-            : 0;
-
-        $donasiMenungguCount = $bidang !== null
-            ? Donasi::query()
-                ->where('status_verifikasi', Donasi::STATUS_MENUNGGU)
-                ->whereHas('anakYatim.bidang', fn ($q) => $q->where('bidang.id', $bidang->id))
-                ->count()
-            : 0;
-
-        $distribusiPendidikan = $this->hitungDistribusiPendidikan($bidang?->id);
         $trenAnakYatim = $this->hitungTrenAnakYatim($bidang?->id);
         $totalDonasiMasuk = Donasi::totalTerverifikasi($user);
-        $trenDonasiMasuk = $this->hitungTrenDonasiMasukBidang($user);
+        $trenDonasiMasuk = $this->hitungTrenDonasiMasuk($user);
         $sebaranKelurahan = $this->hitungSebaranKelurahan($bidang?->id);
 
         return Inertia::render('dashboard', [
@@ -131,17 +99,11 @@ class DashboardController extends Controller
             'ringkasanKeuangan' => null, // Dilarang membocorkan ringkasan kas ke admin biasa
             'totalAnakYatim' => $totalAnakYatim,
             'totalDonasiMasuk' => $totalDonasiMasuk,
-            'kegiatanBidangCount' => $kegiatanBidangCount,
-            'donasiMenungguCount' => $donasiMenungguCount,
-            'donasiMenungguNominal' => 0,
-            'rekeningAktifCount' => 0,
-            'distribusiPendidikan' => $distribusiPendidikan,
             'trenAnakYatim' => $trenAnakYatim,
             'trenDonasiMasuk' => $trenDonasiMasuk,
             'trenKeuanganOperasional' => [],
             'sebaranKelurahan' => $sebaranKelurahan,
             'namaBidang' => $bidang->nama ?? 'Unit Kerja',
-            'appEnv' => config('app.env'),
         ]);
     }
 
@@ -212,49 +174,22 @@ class DashboardController extends Controller
      *
      * @return array<int, array{bulan: string, label: string, fullLabel: string, total: int}>
      */
-    private function hitungTrenDonasiMasuk(): array
+    private function hitungTrenDonasiMasuk(User $user): array
     {
         $buckets = $this->rentangEnamBulanTerakhir();
         $awal = $buckets[0]['start'];
-        $akhir = $buckets[count($buckets) - 1]['end'];
-
-        $perBulan = array_fill_keys(array_column($buckets, 'key'), 0);
-
-        $transaksi = TransaksiKeuangan::query()
-            ->valid()
-            ->pemasukan()
-            ->sumberDonasi()
-            ->whereBetween('tanggal_transaksi', [$awal->toDateString(), $akhir->toDateString()])
-            ->get(['tanggal_transaksi', 'nominal']);
-
-        foreach ($transaksi as $item) {
-            $key = $item->tanggal_transaksi->format('Y-m');
-            if (array_key_exists($key, $perBulan)) {
-                $perBulan[$key] += (int) $item->nominal;
-            }
-        }
-
-        return array_map(fn (array $bulan) => [
-            'bulan' => $bulan['key'],
-            'label' => $bulan['label'],
-            'fullLabel' => $bulan['fullLabel'],
-            'total' => $perBulan[$bulan['key']],
-        ], $buckets);
-    }
-
-    /**
-     * Hitung tren donasi terverifikasi masuk yang terlihat oleh Admin Bidang selama 6 bulan terakhir.
-     *
-     * @return array<int, array{bulan: string, label: string, fullLabel: string, total: int}>
-     */
-    private function hitungTrenDonasiMasukBidang(User $user): array
-    {
-        $buckets = $this->rentangEnamBulanTerakhir();
         $perBulan = array_fill_keys(array_column($buckets, 'key'), 0);
 
         $donasiList = Donasi::query()
             ->visibleTo($user)
             ->where('status_verifikasi', Donasi::STATUS_TERVERIFIKASI)
+            ->where(function ($q) use ($awal) {
+                $q->where('verified_at', '>=', $awal)
+                    ->orWhere(function ($sub) use ($awal) {
+                        $sub->whereNull('verified_at')
+                            ->where('created_at', '>=', $awal);
+                    });
+            })
             ->get(['nominal', 'verified_at', 'created_at']);
 
         foreach ($donasiList as $item) {
@@ -266,6 +201,18 @@ class DashboardController extends Controller
             $key = $tanggal->format('Y-m');
             if (array_key_exists($key, $perBulan)) {
                 $perBulan[$key] += (int) $item->nominal;
+            }
+        }
+
+        if ($user->isSuperAdmin()) {
+            // Penerimaan donasi manual lama yang tidak memiliki pasangan di tabel donasi.
+            $legacy = TransaksiKeuangan::query()->valid()->pemasukan()
+                ->whereNull('donasi_id')->where('sumber_dana', TransaksiKeuangan::SUMBER_DONASI)
+                ->whereBetween('tanggal_transaksi', [$awal->toDateString(), $buckets[array_key_last($buckets)]['end']->toDateTimeString()])
+                ->get(['tanggal_transaksi', 'nominal']);
+
+            foreach ($legacy as $item) {
+                $perBulan[$item->tanggal_transaksi->format('Y-m')] += $item->nominal;
             }
         }
 
@@ -295,9 +242,9 @@ class DashboardController extends Controller
 
         $transaksi = TransaksiKeuangan::query()
             ->valid()
-            ->where('sumber_dana', TransaksiKeuangan::SUMBER_OPERASIONAL)
-            ->whereBetween('tanggal_transaksi', [$awal->toDateString(), $akhir->toDateString()])
-            ->get(['tanggal_transaksi', 'tipe', 'donasi_id', 'nominal']);
+            ->sumberOperasional()
+            ->whereBetween('tanggal_transaksi', [$awal->toDateString(), $akhir->toDateTimeString()])
+            ->get(['tanggal_transaksi', 'tipe', 'nominal']);
 
         foreach ($transaksi as $item) {
             $key = $item->tanggal_transaksi->format('Y-m');
@@ -305,7 +252,7 @@ class DashboardController extends Controller
                 continue;
             }
 
-            if ($item->tipe === TransaksiKeuangan::TIPE_PEMASUKAN && $item->donasi_id === null) {
+            if ($item->tipe === TransaksiKeuangan::TIPE_PEMASUKAN) {
                 $perBulan[$key]['pemasukan'] += (int) $item->nominal;
             } elseif ($item->tipe === TransaksiKeuangan::TIPE_PENGELUARAN) {
                 $perBulan[$key]['pengeluaran'] += (int) $item->nominal;
@@ -376,41 +323,5 @@ class DashboardController extends Controller
             'lainnya' => $lainnya,
             'total' => $total,
         ];
-    }
-
-    /**
-     * Hitung persentase jenjang pendidikan anak yatim secara live dari database.
-     *
-     * @return array<int, array{label: string, count: int, percent: string, color: string}>
-     */
-    private function hitungDistribusiPendidikan(?int $bidangId = null): array
-    {
-        $query = AnakYatim::query()->where('status_binaan', 'aktif');
-
-        if ($bidangId !== null) {
-            $query->whereHas('bidang', fn ($q) => $q->where('bidang.id', $bidangId));
-        }
-
-        $total = (clone $query)->count();
-
-        $jenjangConfigs = [
-            ['key' => 'SD', 'label' => 'Anak SD', 'color' => 'bg-[#14bace]'],
-            ['key' => 'SMP', 'label' => 'Anak SMP', 'color' => 'bg-[#087f8c]'],
-            ['key' => 'SMA/SMK', 'label' => 'Anak SMA/SMK', 'color' => 'bg-amber-400'],
-            ['key' => 'Perguruan Tinggi', 'label' => 'Perguruan Tinggi', 'color' => 'bg-purple-500'],
-            ['key' => 'Lainnya', 'label' => 'Lainnya', 'color' => 'bg-slate-400'],
-        ];
-
-        return array_map(function ($item) use ($query, $total) {
-            $count = (clone $query)->where('jenjang', $item['key'])->count();
-            $percent = $total > 0 ? (string) round(($count / $total) * 100).'%' : '0%';
-
-            return [
-                'label' => $item['label'],
-                'count' => $count,
-                'percent' => $percent,
-                'color' => $item['color'],
-            ];
-        }, $jenjangConfigs);
     }
 }

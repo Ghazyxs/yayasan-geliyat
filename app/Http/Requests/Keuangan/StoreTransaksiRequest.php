@@ -28,9 +28,10 @@ class StoreTransaksiRequest extends FormRequest
                 ]),
             ],
             'sumber_dana' => [
-                'required',
-                Rule::in(TransaksiKeuangan::SUMBER_DANA_LIST),
+                'sometimes',
+                Rule::in([TransaksiKeuangan::SUMBER_OPERASIONAL]),
             ],
+            'donasi_id' => ['prohibited'],
             'kategori' => ['required', 'string', 'max:100'],
             'nominal' => ['required', 'integer', 'min:1000', 'max:100000000000'],
             'tanggal_transaksi' => ['required', 'date', 'before_or_equal:today'],
@@ -52,8 +53,7 @@ class StoreTransaksiRequest extends FormRequest
         return [
             'tipe.required' => 'Tipe transaksi wajib dipilih (Pemasukan atau Pengeluaran).',
             'tipe.in' => 'Tipe transaksi tidak valid.',
-            'sumber_dana.required' => 'Sumber dana wajib dipilih (Dana Donasi atau Kas Operasional Yayasan).',
-            'sumber_dana.in' => 'Sumber dana yang dipilih tidak valid.',
+            'sumber_dana.in' => 'Transaksi keuangan hanya untuk kas operasional yayasan.',
             'kategori.required' => 'Kategori transaksi wajib diisi.',
             'nominal.required' => 'Nominal transaksi wajib diisi.',
             'nominal.integer' => 'Nominal transaksi harus berupa angka bulat.',

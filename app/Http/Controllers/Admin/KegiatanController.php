@@ -55,16 +55,26 @@ class KegiatanController extends Controller
         $baseBeritaQuery = BeritaUmum::query();
 
         $currentYear = (int) now()->year;
-        $stats = [
-            'total' => (clone $baseKegiatanQuery)->count() + (clone $baseBeritaQuery)->count(),
-            'berita_kegiatan' => (clone $baseKegiatanQuery)->count(),
-            'berita_umum' => (clone $baseBeritaQuery)->count(),
-            'tahun_ini' => (clone $baseKegiatanQuery)
-                ->whereBetween('tanggal_kegiatan', [
+        $kegiatanStatsRow = (clone $baseKegiatanQuery)
+            ->toBase()
+            ->selectRaw(
+                'COUNT(*) as total_kegiatan,
+                SUM(CASE WHEN tanggal_kegiatan BETWEEN ? AND ? THEN 1 ELSE 0 END) as tahun_ini',
+                [
                     sprintf('%04d-01-01', $currentYear),
                     sprintf('%04d-12-31', $currentYear),
-                ])
-                ->count(),
+                ]
+            )
+            ->first();
+
+        $totalKegiatanCount = (int) ($kegiatanStatsRow->total_kegiatan ?? 0);
+        $totalBeritaCount = (clone $baseBeritaQuery)->count();
+
+        $stats = [
+            'total' => $totalKegiatanCount + $totalBeritaCount,
+            'berita_kegiatan' => $totalKegiatanCount,
+            'berita_umum' => $totalBeritaCount,
+            'tahun_ini' => (int) ($kegiatanStatsRow->tahun_ini ?? 0),
         ];
 
         $combined = collect();
@@ -150,21 +160,21 @@ class KegiatanController extends Controller
             ['path' => route('admin.kegiatan')]
         ))->withQueryString();
 
-        $bidangList = Bidang::query()
-            ->orderBy('id')
-            ->get(['id', 'kode', 'nama']);
-
         $tahunKegiatan = (clone $baseKegiatanQuery)
+            ->whereNotNull('tanggal_kegiatan')
+            ->toBase()
             ->pluck('tanggal_kegiatan')
-            ->map(fn ($d) => $d?->year)
+            ->map(fn ($d) => (int) substr((string) $d, 0, 4))
             ->filter();
         $tahunBerita = (clone $baseBeritaQuery)
+            ->whereNotNull('tanggal_publikasi')
+            ->toBase()
             ->pluck('tanggal_publikasi')
-            ->map(fn ($d) => $d?->year)
+            ->map(fn ($d) => (int) substr((string) $d, 0, 4))
             ->filter();
         $tahunList = $tahunKegiatan
             ->concat($tahunBerita)
-            ->push($currentYear)
+            ->concat([$currentYear])
             ->unique()
             ->sortDesc()
             ->values()
@@ -179,7 +189,6 @@ class KegiatanController extends Controller
                 'kategori' => $kategori,
                 'tahun' => $tahun,
             ],
-            'bidangList' => $bidangList,
             'tahunList' => $tahunList,
             'permissions' => [
                 'is_super_admin' => $user->isSuperAdmin(),
@@ -190,6 +199,30 @@ class KegiatanController extends Controller
                     'nama' => $user->bidang->nama,
                 ] : null,
             ],
+        ]);
+    }
+
+    /**
+     * Tampilkan halaman form tambah Kegiatan atau Berita Umum.
+     */
+    public function create(Request $request): Response
+    {
+        Gate::authorize('create', Kegiatan::class);
+
+        $user = $request->user();
+        $user->loadMissing('bidang');
+
+        $bidangList = Bidang::query()
+            ->orderBy('id')
+            ->get(['id', 'kode', 'nama']);
+
+        $defaultBidangId = $user->isSuperAdmin()
+            ? ($bidangList->first() ? (string) $bidangList->first()->id : '')
+            : ($user->bidang_id ? (string) $user->bidang_id : '');
+
+        return Inertia::render('admin/kegiatan/create', [
+            'bidangList' => $bidangList,
+            'defaultBidangId' => $defaultBidangId,
         ]);
     }
 
@@ -272,17 +305,39 @@ class KegiatanController extends Controller
     }
 
     /**
-     * Tampilkan detail satu kegiatan (JSON).
+     * Tampilkan detail satu kegiatan (halaman Inertia atau JSON).
      */
-    public function show(Kegiatan $kegiatan): JsonResponse
+    public function show(Request $request, Kegiatan $kegiatan): Response|JsonResponse
     {
         Gate::authorize('view', $kegiatan);
 
         $kegiatan->load(['bidang:id,kode,nama', 'pembuat:id,name']);
 
-        return response()->json([
-            'status' => 'success',
-            'data' => $kegiatan,
+        if ($request->expectsJson() && ! $request->header('X-Inertia')) {
+            return response()->json([
+                'status' => 'success',
+                'data' => $kegiatan,
+            ]);
+        }
+
+        return Inertia::render('admin/kegiatan/show', [
+            'item' => $this->formatKegiatanItem($kegiatan, $request->user()),
+        ]);
+    }
+
+    /**
+     * Tampilkan halaman edit Berita Kegiatan.
+     */
+    public function edit(Request $request, Kegiatan $kegiatan): Response
+    {
+        Gate::authorize('update', $kegiatan);
+
+        $kegiatan->load(['bidang:id,kode,nama', 'pembuat:id,name']);
+        $bidangList = Bidang::query()->orderBy('id')->get(['id', 'kode', 'nama']);
+
+        return Inertia::render('admin/kegiatan/edit', [
+            'item' => $this->formatKegiatanItem($kegiatan, $request->user()),
+            'bidangList' => $bidangList,
         ]);
     }
 
@@ -390,6 +445,36 @@ class KegiatanController extends Controller
         return redirect()
             ->route('admin.kegiatan')
             ->with('success', 'Berita kegiatan berhasil dihapus.');
+    }
+
+    /**
+     * Tampilkan halaman detail Berita Umum.
+     */
+    public function showBeritaUmum(Request $request, BeritaUmum $berita_umum): Response
+    {
+        Gate::authorize('viewAny', Kegiatan::class);
+
+        $berita_umum->load('pembuat:id,name');
+
+        return Inertia::render('admin/kegiatan/show', [
+            'item' => $this->formatBeritaUmumItem($berita_umum, $request->user()),
+        ]);
+    }
+
+    /**
+     * Tampilkan halaman edit Berita Umum.
+     */
+    public function editBeritaUmum(Request $request, BeritaUmum $berita_umum): Response
+    {
+        Gate::authorize('create', Kegiatan::class);
+
+        $berita_umum->load('pembuat:id,name');
+        $bidangList = Bidang::query()->orderBy('id')->get(['id', 'kode', 'nama']);
+
+        return Inertia::render('admin/kegiatan/edit', [
+            'item' => $this->formatBeritaUmumItem($berita_umum, $request->user()),
+            'bidangList' => $bidangList,
+        ]);
     }
 
     /**

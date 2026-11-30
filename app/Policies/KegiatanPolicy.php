@@ -28,7 +28,7 @@ class KegiatanPolicy
      */
     public function viewAny(User $user): bool
     {
-        return $user->role === 'admin' || $user->isSuperAdmin();
+        return $user->role === 'admin' && $user->bidang_id !== null;
     }
 
     /**
@@ -36,7 +36,7 @@ class KegiatanPolicy
      */
     public function view(User $user, Kegiatan $kegiatan): bool
     {
-        return $user->role === 'admin' || $user->isSuperAdmin();
+        return $user->role === 'admin' && $user->bidang_id !== null;
     }
 
     /**
@@ -44,7 +44,7 @@ class KegiatanPolicy
      */
     public function create(User $user): bool
     {
-        return $user->role === 'admin' || $user->isSuperAdmin();
+        return $user->role === 'admin' && $user->bidang_id !== null;
     }
 
     /**
@@ -52,7 +52,7 @@ class KegiatanPolicy
      */
     public function update(User $user, Kegiatan $kegiatan): bool
     {
-        return $user->role === 'admin' || $user->isSuperAdmin();
+        return $user->role === 'admin' && $user->bidang_id !== null;
     }
 
     /**
@@ -60,6 +60,6 @@ class KegiatanPolicy
      */
     public function delete(User $user, Kegiatan $kegiatan): bool
     {
-        return $user->role === 'admin' || $user->isSuperAdmin();
+        return $user->role === 'admin' && $user->bidang_id !== null;
     }
 }

@@ -23,7 +23,7 @@ class StoreAnakYatimRequest extends FormRequest
 
     protected function prepareForValidation(): void
     {
-        foreach (['nik', 'no_kk', 'no_telepon', 'no_telepon_wali', 'alamat_detail'] as $field) {
+        foreach (['nik', 'no_kk', 'no_telepon', 'alamat_detail'] as $field) {
             if ($this->has($field) && is_string($this->input($field)) && trim($this->input($field)) === '') {
                 $this->merge([$field => null]);
             }
@@ -37,8 +37,9 @@ class StoreAnakYatimRequest extends FormRequest
      */
     public function rules(): array
     {
+        $hurufDanSpasi = 'regex:/\A[\p{L} ]+\z/u';
         $dokumenRule = [
-            'nullable',
+            'required',
             'file',
             'mimes:pdf,png,jpg,jpeg',
             'mimetypes:application/pdf,image/png,image/jpeg',
@@ -47,21 +48,19 @@ class StoreAnakYatimRequest extends FormRequest
         ];
 
         return [
-            'nik' => ['nullable', 'string', 'digits:16'],
-            'no_kk' => ['nullable', 'string', 'digits:16'],
-            'nama_lengkap' => ['required', 'string', 'max:255'],
+            'nik' => ['required', 'string', 'digits:16'],
+            'no_kk' => ['required', 'string', 'digits:16'],
+            'nama_lengkap' => ['required', 'string', 'max:255', $hurufDanSpasi],
             'anak_ke' => ['required', 'integer', 'min:1', 'max:30'],
             'jenis_kelamin' => ['required', Rule::in(['L', 'P'])],
             'status_santunan' => ['required', Rule::in(AnakYatim::STATUS_SANTUNAN_LIST)],
-            'tempat_lahir' => ['required', 'string', 'max:100'],
+            'tempat_lahir' => ['required', 'string', 'max:100', $hurufDanSpasi],
             'tanggal_lahir' => ['required', 'date', 'before_or_equal:today'],
             'jenjang' => ['required', Rule::in(AnakYatim::JENJANG_LIST)],
             'kelurahan' => ['required', 'string', 'max:100'],
-            'alamat_detail' => ['nullable', 'string', 'max:1000'],
-            'nama_ibu_kandung' => ['required', 'string', 'max:255'],
+            'alamat_detail' => ['required', 'string', 'max:1000'],
+            'nama_ibu_kandung' => ['required', 'string', 'max:255', $hurufDanSpasi],
             'no_telepon' => ['nullable', 'string', 'max:30', 'regex:/^[0-9+\-\s()]+$/'],
-            'nama_wali' => ['required', 'string', 'max:255'],
-            'no_telepon_wali' => ['nullable', 'string', 'max:30', 'regex:/^[0-9+\-\s()]+$/'],
             'foto_anak' => $dokumenRule,
             'foto_kk' => $dokumenRule,
             'foto_akta_kelahiran' => $dokumenRule,
@@ -82,6 +81,16 @@ class StoreAnakYatimRequest extends FormRequest
     public function messages(): array
     {
         return [
+            'nama_lengkap.regex' => 'Nama lengkap hanya boleh berisi huruf dan spasi.',
+            'tempat_lahir.regex' => 'Tempat lahir hanya boleh berisi huruf dan spasi.',
+            'nama_ibu_kandung.regex' => 'Nama ibu kandung hanya boleh berisi huruf dan spasi.',
+            'nik.required' => 'NIK wajib diisi.',
+            'no_kk.required' => 'Nomor KK wajib diisi.',
+            'alamat_detail.required' => 'Alamat rumah lengkap wajib diisi.',
+            'foto_anak.required' => 'Foto anak wajib diunggah.',
+            'foto_kk.required' => 'Foto KK wajib diunggah.',
+            'foto_akta_kelahiran.required' => 'Foto akta kelahiran wajib diunggah.',
+            'foto_akta_kematian_ayah.required' => 'Foto akta kematian ayah wajib diunggah.',
             'nik.digits' => 'Format NIK harus terdiri dari tepat 16 digit angka.',
             'no_kk.digits' => 'Format Nomor KK harus terdiri dari tepat 16 digit angka.',
             'nama_lengkap.required' => 'Nama lengkap anak wajib diisi.',
@@ -101,8 +110,6 @@ class StoreAnakYatimRequest extends FormRequest
             'kelurahan.required' => 'Kelurahan domisili wajib diisi.',
             'nama_ibu_kandung.required' => 'Nama ibu kandung wajib diisi.',
             'no_telepon.regex' => 'Format nomor telepon tidak valid.',
-            'nama_wali.required' => 'Nama wali / pengasuh wajib diisi.',
-            'no_telepon_wali.regex' => 'Format nomor telepon wali tidak valid.',
             'foto_anak.mimes' => 'Foto anak harus berformat PDF, PNG, atau JPG.',
             'foto_anak.mimetypes' => 'Tipe MIME foto anak harus PDF, PNG, atau JPG.',
             'foto_anak.max' => 'Ukuran berkas foto anak maksimal 5 MB.',

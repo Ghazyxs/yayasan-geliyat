@@ -155,7 +155,6 @@ test('super admin has universal authorization across all models and all bidang',
     expect(Gate::forUser($this->superAdmin)->allows('viewAny', Donasi::class))->toBeTrue();
     expect(Gate::forUser($this->superAdmin)->allows('view', $donasi))->toBeTrue();
     expect(Gate::forUser($this->superAdmin)->allows('verify', $donasi))->toBeTrue();
-    expect(Gate::forUser($this->superAdmin)->allows('reject', $donasi))->toBeTrue();
     expect(Gate::forUser($this->superAdmin)->allows('cancel', $donasi))->toBeTrue();
 
     // TransaksiKeuangan policy checks
@@ -369,7 +368,7 @@ test('admin cannot tamper with attachBidang or detachBidang for other bidang', f
     expect(Gate::forUser($this->adminKemanusiaan)->denies('detachBidang', [$anak, $this->bidangPendidikan->id]))->toBeTrue();
 });
 
-test('kegiatan policy isolates activities by bidang and reserves general activities to super admin', function () {
+test('kegiatan policy allows active admin bidang across all bidang and denies admin without bidang', function () {
     $kegiatanUmum = buatKegiatanTest([
         'judul' => 'Milad Yayasan Geliyat',
         'bidang_id' => null, // Umum / lintas bidang
@@ -391,33 +390,40 @@ test('kegiatan policy isolates activities by bidang and reserves general activit
         'created_by' => $this->adminPendidikan->id,
     ]);
 
-    // Admin Kemanusiaan can view general and own activity
-    expect(Gate::forUser($this->adminKemanusiaan)->allows('view', $kegiatanUmum))->toBeTrue();
-    expect(Gate::forUser($this->adminKemanusiaan)->allows('view', $kegiatanKemanusiaan))->toBeTrue();
-    // Admin Kemanusiaan CANNOT view Pendidikan activity
-    expect(Gate::forUser($this->adminKemanusiaan)->denies('view', $kegiatanPendidikan))->toBeTrue();
+    // Active Admin Bidang can view, create, update, and delete activities across bidang
+    foreach ([$this->adminKemanusiaan, $this->adminPendidikan] as $admin) {
+        expect(Gate::forUser($admin)->allows('viewAny', Kegiatan::class))->toBeTrue();
+        expect(Gate::forUser($admin)->allows('create', Kegiatan::class))->toBeTrue();
 
-    // Admin Kemanusiaan can update/delete own activity, but NOT general or Pendidikan activity
-    expect(Gate::forUser($this->adminKemanusiaan)->allows('update', $kegiatanKemanusiaan))->toBeTrue();
-    expect(Gate::forUser($this->adminKemanusiaan)->allows('delete', $kegiatanKemanusiaan))->toBeTrue();
+        foreach ([$kegiatanUmum, $kegiatanKemanusiaan, $kegiatanPendidikan] as $kegiatan) {
+            expect(Gate::forUser($admin)->allows('view', $kegiatan))->toBeTrue();
+            expect(Gate::forUser($admin)->allows('update', $kegiatan))->toBeTrue();
+            expect(Gate::forUser($admin)->allows('delete', $kegiatan))->toBeTrue();
+        }
+    }
 
-    expect(Gate::forUser($this->adminKemanusiaan)->denies('update', $kegiatanUmum))->toBeTrue();
-    expect(Gate::forUser($this->adminKemanusiaan)->denies('update', $kegiatanPendidikan))->toBeTrue();
+    // Admin without bidang_id is denied across all Kegiatan abilities and visibleTo scope
+    expect(Gate::forUser($this->adminTanpaBidang)->denies('viewAny', Kegiatan::class))->toBeTrue();
+    expect(Gate::forUser($this->adminTanpaBidang)->denies('create', Kegiatan::class))->toBeTrue();
+    expect(Gate::forUser($this->adminTanpaBidang)->denies('view', $kegiatanPendidikan))->toBeTrue();
+    expect(Gate::forUser($this->adminTanpaBidang)->denies('update', $kegiatanPendidikan))->toBeTrue();
+    expect(Gate::forUser($this->adminTanpaBidang)->denies('delete', $kegiatanPendidikan))->toBeTrue();
+    expect(Kegiatan::visibleTo($this->adminTanpaBidang)->count())->toBe(0);
 
-    // HTTP Route ID tampering check
+    // HTTP Route check
     $this->actingAs($this->adminKemanusiaan)
+        ->getJson("/admin/kegiatan/{$kegiatanPendidikan->id}")
+        ->assertOk();
+
+    $this->actingAs($this->adminTanpaBidang)
         ->getJson("/admin/kegiatan/{$kegiatanPendidikan->id}")
         ->assertForbidden();
 
-    $this->actingAs($this->adminKemanusiaan)
-        ->getJson("/admin/kegiatan/{$kegiatanKemanusiaan->id}")
-        ->assertOk();
-
-    // Scope check: Kegiatan::visibleTo
+    // Scope check: Kegiatan::visibleTo for active admin bidang includes all activities
     $kemanusiaanKegiatanIds = Kegiatan::visibleTo($this->adminKemanusiaan)->pluck('id')->all();
     expect($kemanusiaanKegiatanIds)->toContain($kegiatanUmum->id);
     expect($kemanusiaanKegiatanIds)->toContain($kegiatanKemanusiaan->id);
-    expect($kemanusiaanKegiatanIds)->not->toContain($kegiatanPendidikan->id);
+    expect($kemanusiaanKegiatanIds)->toContain($kegiatanPendidikan->id);
 });
 
 test('donasi policy allows admins according to bidang and restricts cancellation to super admin', function () {

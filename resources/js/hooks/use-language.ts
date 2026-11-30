@@ -42,10 +42,6 @@ export function setLanguage(lang: Language) {
     listeners.forEach((listener) => listener());
 }
 
-export function toggleLanguage() {
-    setLanguage(currentLang === 'id' ? 'en' : 'id');
-}
-
 const BIDANG_EN_MAP: Record<
     string,
     {
@@ -290,7 +286,6 @@ export function useLanguage() {
     return {
         lang,
         setLang: setLanguage,
-        toggleLang: toggleLanguage,
         t,
         translateBidang,
         translateCategory,

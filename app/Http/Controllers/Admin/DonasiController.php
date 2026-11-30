@@ -4,7 +4,6 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Donasi\CancelDonasiRequest;
-use App\Http\Requests\Donasi\RejectDonasiRequest;
 use App\Http\Requests\Donasi\StoreAdminDonasiRequest;
 use App\Http\Requests\Donasi\VerifyDonasiRequest;
 use App\Models\AnakYatim;
@@ -48,13 +47,32 @@ class DonasiController extends Controller
 
         // Statistik berdasarkan cakupan data yang berhak dilihat user.
         // Total donasi hanya menghitung donasi yang berstatus terverifikasi.
+        $statsRow = (clone $baseQuery)
+            ->toBase()
+            ->selectRaw(
+                'COUNT(*) as total,
+                SUM(CASE WHEN status_verifikasi = ? THEN 1 ELSE 0 END) as menunggu,
+                SUM(CASE WHEN status_verifikasi = ? THEN 1 ELSE 0 END) as terverifikasi,
+                SUM(CASE WHEN status_verifikasi = ? THEN 1 ELSE 0 END) as dibatalkan,
+                COALESCE(SUM(CASE WHEN status_verifikasi = ? THEN nominal ELSE 0 END), 0) as total_nominal_terverifikasi,
+                COALESCE(SUM(CASE WHEN status_verifikasi = ? THEN nominal ELSE 0 END), 0) as nominal_menunggu',
+                [
+                    Donasi::STATUS_MENUNGGU,
+                    Donasi::STATUS_TERVERIFIKASI,
+                    Donasi::STATUS_DIBATALKAN,
+                    Donasi::STATUS_TERVERIFIKASI,
+                    Donasi::STATUS_MENUNGGU,
+                ]
+            )
+            ->first();
+
         $stats = [
-            'total' => (clone $baseQuery)->count(),
-            'menunggu' => (clone $baseQuery)->where('status_verifikasi', Donasi::STATUS_MENUNGGU)->count(),
-            'terverifikasi' => (clone $baseQuery)->where('status_verifikasi', Donasi::STATUS_TERVERIFIKASI)->count(),
-            'dibatalkan' => (clone $baseQuery)->where('status_verifikasi', Donasi::STATUS_DIBATALKAN)->count(),
-            'total_nominal_terverifikasi' => Donasi::totalTerverifikasi($user),
-            'nominal_menunggu' => (int) (clone $baseQuery)->where('status_verifikasi', Donasi::STATUS_MENUNGGU)->sum('nominal'),
+            'total' => (int) ($statsRow->total ?? 0),
+            'menunggu' => (int) ($statsRow->menunggu ?? 0),
+            'terverifikasi' => (int) ($statsRow->terverifikasi ?? 0),
+            'dibatalkan' => (int) ($statsRow->dibatalkan ?? 0),
+            'total_nominal_terverifikasi' => (int) ($statsRow->total_nominal_terverifikasi ?? 0),
+            'nominal_menunggu' => (int) ($statsRow->nominal_menunggu ?? 0),
         ];
 
         $query = clone $baseQuery;
@@ -76,8 +94,11 @@ class DonasiController extends Controller
             });
         }
 
-        if ($statusVerifikasi !== '' && in_array($statusVerifikasi, Donasi::STATUS_LIST, true)) {
+        if (in_array($statusVerifikasi, Donasi::STATUS_LIST, true)) {
             $query->where('status_verifikasi', $statusVerifikasi);
+        } elseif ($statusVerifikasi !== 'semua') {
+            $statusVerifikasi = '';
+            $query->whereIn('status_verifikasi', [Donasi::STATUS_MENUNGGU, Donasi::STATUS_TERVERIFIKASI]);
         }
 
         if ($metodePembayaran !== '' && in_array($metodePembayaran, [Donasi::METODE_MIDTRANS, Donasi::METODE_MANUAL], true)) {
@@ -112,12 +133,6 @@ class DonasiController extends Controller
             ->withQueryString()
             ->through(fn (Donasi $item) => $this->formatDonasiItem($item, $user));
 
-        $anakYatimList = AnakYatim::query()
-            ->visibleTo($user)
-            ->where('status_binaan', 'aktif')
-            ->orderBy('nama_lengkap')
-            ->get(['id', 'nama_lengkap', 'jenjang', 'kelurahan']);
-
         return Inertia::render('admin/donasi/index', [
             'donasi' => $donasi,
             'stats' => $stats,
@@ -129,7 +144,6 @@ class DonasiController extends Controller
                 'tanggal_sampai' => $tanggalSampai,
                 'tanggal' => $tanggal,
             ],
-            'anakYatimList' => $anakYatimList,
             'permissions' => [
                 'is_super_admin' => $user->isSuperAdmin(),
                 'can_create' => Gate::forUser($user)->allows('create', Donasi::class),
@@ -139,6 +153,18 @@ class DonasiController extends Controller
                     'nama' => $user->bidang->nama,
                 ] : null,
             ],
+        ]);
+    }
+
+    /**
+     * Tampilkan halaman catat donasi manual.
+     */
+    public function create(): Response
+    {
+        Gate::authorize('create', Donasi::class);
+
+        return Inertia::render('admin/donasi/create', [
+            'nominalOptions' => Donasi::NOMINAL_PILIHAN_PUBLIK,
         ]);
     }
 
@@ -217,7 +243,7 @@ class DonasiController extends Controller
     /**
      * Tampilkan detail donasi beserta informasi verifikasi & transaksi terkait.
      */
-    public function show(Request $request, Donasi $donasi): JsonResponse
+    public function show(Request $request, Donasi $donasi): Response|JsonResponse
     {
         Gate::authorize('view', $donasi);
 
@@ -228,9 +254,15 @@ class DonasiController extends Controller
             'transaksi:id,donasi_id,kode_transaksi,tipe,kategori,nominal,status_transaksi,tanggal_transaksi,keterangan',
         ]);
 
-        return response()->json([
-            'status' => 'success',
-            'data' => $this->formatDonasiItem($donasi, $request->user()),
+        if ($request->expectsJson() && ! $request->header('X-Inertia')) {
+            return response()->json([
+                'status' => 'success',
+                'data' => $this->formatDonasiItem($donasi, $request->user()),
+            ]);
+        }
+
+        return Inertia::render('admin/donasi/show', [
+            'donasi' => $this->formatDonasiItem($donasi, $request->user()),
         ]);
     }
 
@@ -260,7 +292,7 @@ class DonasiController extends Controller
     }
 
     /**
-     * Verifikasi donasi berstatus menunggu dan buat tepat satu transaksi pemasukan kas.
+     * Verifikasi donasi berstatus menunggu.
      */
     public function verify(VerifyDonasiRequest $request, Donasi $donasi): RedirectResponse|JsonResponse
     {
@@ -284,34 +316,8 @@ class DonasiController extends Controller
             ->route('admin.donasi')
             ->with(
                 'success',
-                "Donasi {$verified->kode_donasi} berhasil diverifikasi dan tercatat sebagai pemasukan kas."
+                "Donasi {$verified->kode_donasi} berhasil diverifikasi."
             );
-    }
-
-    /**
-     * Tolak donasi berstatus menunggu (tanpa menghasilkan transaksi kas).
-     */
-    public function reject(RejectDonasiRequest $request, Donasi $donasi): RedirectResponse|JsonResponse
-    {
-        Gate::authorize('reject', $donasi);
-
-        try {
-            $rejected = Donasi::tolak(
-                $donasi->id,
-                $request->user(),
-                (string) $request->validated('catatan_verifikasi')
-            );
-        } catch (DomainException $e) {
-            if ($request->expectsJson()) {
-                return response()->json(['message' => $e->getMessage()], 422);
-            }
-
-            return back()->with('error', $e->getMessage());
-        }
-
-        return redirect()
-            ->route('admin.donasi')
-            ->with('success', "Donasi {$rejected->kode_donasi} telah ditolak.");
     }
 
     /**
@@ -339,7 +345,7 @@ class DonasiController extends Controller
             ->route('admin.donasi')
             ->with(
                 'success',
-                "Donasi {$cancelled->kode_donasi} telah dibatalkan dan transaksi kas terkait diubah menjadi VOID."
+                "Donasi {$cancelled->kode_donasi} telah dibatalkan."
             );
     }
 

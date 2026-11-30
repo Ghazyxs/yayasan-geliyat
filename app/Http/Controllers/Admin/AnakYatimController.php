@@ -78,17 +78,23 @@ class AnakYatimController extends Controller
         $baseQuery = AnakYatim::query()->visibleTo($user);
 
         // Ringkasan statistik jumlah anak berdasarkan jenjang pendidikan dari database
+        $statsRow = (clone $baseQuery)
+            ->toBase()
+            ->selectRaw(
+                "SUM(CASE WHEN jenjang = 'SD' THEN 1 ELSE 0 END) as sd,
+                SUM(CASE WHEN jenjang = 'SMP' THEN 1 ELSE 0 END) as smp,
+                SUM(CASE WHEN jenjang IN ('SMA/SMK', 'SMA') THEN 1 ELSE 0 END) as sma,
+                SUM(CASE WHEN jenjang IN ('Perguruan Tinggi', 'Kuliah') THEN 1 ELSE 0 END) as perguruan_tinggi,
+                SUM(CASE WHEN jenjang IS NULL OR jenjang NOT IN ('SD', 'SMP', 'SMA/SMK', 'SMA', 'Perguruan Tinggi', 'Kuliah') THEN 1 ELSE 0 END) as lainnya"
+            )
+            ->first();
+
         $stats = [
-            'sd' => (clone $baseQuery)->where('jenjang', 'SD')->count(),
-            'smp' => (clone $baseQuery)->where('jenjang', 'SMP')->count(),
-            'sma' => (clone $baseQuery)->whereIn('jenjang', ['SMA/SMK', 'SMA'])->count(),
-            'perguruan_tinggi' => (clone $baseQuery)->whereIn('jenjang', ['Perguruan Tinggi', 'Kuliah'])->count(),
-            'lainnya' => (clone $baseQuery)
-                ->where(function (Builder $q): void {
-                    $q->whereNull('jenjang')
-                        ->orWhereNotIn('jenjang', ['SD', 'SMP', 'SMA/SMK', 'SMA', 'Perguruan Tinggi', 'Kuliah']);
-                })
-                ->count(),
+            'sd' => (int) ($statsRow->sd ?? 0),
+            'smp' => (int) ($statsRow->smp ?? 0),
+            'sma' => (int) ($statsRow->sma ?? 0),
+            'perguruan_tinggi' => (int) ($statsRow->perguruan_tinggi ?? 0),
+            'lainnya' => (int) ($statsRow->lainnya ?? 0),
         ];
 
         $query = clone $baseQuery;
@@ -126,19 +132,7 @@ class AnakYatimController extends Controller
             ->withQueryString()
             ->through(fn (AnakYatim $anak) => $this->formatAnakItem($anak, $user));
 
-        $dbKelurahan = (clone $baseQuery)
-            ->distinct()
-            ->pluck('kelurahan')
-            ->filter()
-            ->values()
-            ->all();
-
-        $kelurahanList = array_values(array_unique(array_merge(self::DEFAULT_KELURAHAN, $dbKelurahan)));
-        sort($kelurahanList);
-
-        $bidangList = Bidang::query()
-            ->orderBy('id')
-            ->get(['id', 'kode', 'nama']);
+        $kelurahanList = $this->getKelurahanList($user);
 
         return Inertia::render('admin/anak-yatim/index', [
             'anakYatim' => $anakYatim,
@@ -150,7 +144,6 @@ class AnakYatimController extends Controller
                 'kelurahan' => $kelurahan,
             ],
             'jenjangList' => AnakYatim::JENJANG_LIST,
-            'bidangList' => $bidangList,
             'kelurahanList' => $kelurahanList,
             'permissions' => [
                 'is_super_admin' => $user->isSuperAdmin(),
@@ -161,6 +154,22 @@ class AnakYatimController extends Controller
                     'nama' => $user->bidang->nama,
                 ] : null,
             ],
+        ]);
+    }
+
+    /**
+     * Tampilkan halaman tambah data anak yatim baru.
+     */
+    public function create(Request $request): Response
+    {
+        Gate::authorize('create', AnakYatim::class);
+
+        $user = $request->user();
+        $user->loadMissing('bidang');
+
+        return Inertia::render('admin/anak-yatim/create', [
+            'jenjangList' => AnakYatim::JENJANG_LIST,
+            'kelurahanList' => $this->getKelurahanList($user),
         ]);
     }
 
@@ -212,8 +221,6 @@ class AnakYatimController extends Controller
                 'alamat_detail' => $validated['alamat_detail'] ?? null,
                 'nama_ibu_kandung' => $validated['nama_ibu_kandung'],
                 'no_telepon' => $validated['no_telepon'] ?? null,
-                'nama_wali' => $validated['nama_wali'],
-                'no_telepon_wali' => $validated['no_telepon_wali'] ?? null,
                 'status_binaan' => $validated['status_binaan'] ?? 'aktif',
                 'created_by' => $user->id,
             ], $uploadedPaths));
@@ -237,16 +244,40 @@ class AnakYatimController extends Controller
     /**
      * Tampilkan detail anak yatim (tanpa mengekspos NIK, No KK, alamat_detail, atau path file).
      */
-    public function show(Request $request, AnakYatim $anak_yatim): JsonResponse
+    public function show(Request $request, AnakYatim $anak_yatim): Response|JsonResponse
     {
         Gate::authorize('view', $anak_yatim);
 
         $user = $request->user();
         $anak_yatim->load(['bidang:id,kode,nama', 'pembuat:id,name'])->loadCount('donasi');
 
-        return response()->json([
-            'status' => 'success',
-            'data' => $this->formatAnakItem($anak_yatim, $user),
+        if ($request->expectsJson() && ! $request->header('X-Inertia')) {
+            return response()->json([
+                'status' => 'success',
+                'data' => $this->formatAnakItem($anak_yatim, $user),
+            ]);
+        }
+
+        return Inertia::render('admin/anak-yatim/show', [
+            'anak' => $this->formatAnakItem($anak_yatim, $user),
+        ]);
+    }
+
+    /**
+     * Tampilkan halaman edit data anak yatim.
+     */
+    public function edit(Request $request, AnakYatim $anak_yatim): Response
+    {
+        Gate::authorize('update', $anak_yatim);
+
+        $user = $request->user();
+        $user->loadMissing('bidang');
+        $anak_yatim->load(['bidang:id,kode,nama', 'pembuat:id,name'])->loadCount('donasi');
+
+        return Inertia::render('admin/anak-yatim/edit', [
+            'anak' => $this->formatAnakItem($anak_yatim, $user),
+            'jenjangList' => AnakYatim::JENJANG_LIST,
+            'kelurahanList' => $this->getKelurahanList($user),
         ]);
     }
 
@@ -345,7 +376,7 @@ class AnakYatimController extends Controller
                 'kelurahan' => $validated['kelurahan'],
                 'nama_ibu_kandung' => $validated['nama_ibu_kandung'],
                 'no_telepon' => $validated['no_telepon'] ?? null,
-                'nama_wali' => $validated['nama_wali'],
+                'nama_wali' => $validated['nama_wali'] ?? null,
                 'no_telepon_wali' => $validated['no_telepon_wali'] ?? null,
                 'status_binaan' => $validated['status_binaan'] ?? $anak_yatim->status_binaan ?? 'aktif',
             ], $newUploads);
@@ -426,6 +457,27 @@ class AnakYatimController extends Controller
         return redirect()
             ->route('admin.anak-yatim')
             ->with('success', 'Data anak binaan berhasil dihapus.');
+    }
+
+    /**
+     * Daftar gabungan 5 kelurahan binaan utama + kelurahan unik dari database.
+     *
+     * @return array<int, string>
+     */
+    private function getKelurahanList(User $user): array
+    {
+        $dbKelurahan = AnakYatim::query()
+            ->visibleTo($user)
+            ->distinct()
+            ->pluck('kelurahan')
+            ->filter()
+            ->values()
+            ->all();
+
+        $kelurahanList = array_values(array_unique(array_merge(self::DEFAULT_KELURAHAN, $dbKelurahan)));
+        sort($kelurahanList);
+
+        return $kelurahanList;
     }
 
     /**

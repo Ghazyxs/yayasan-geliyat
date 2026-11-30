@@ -215,7 +215,7 @@ test('file upload validation rejects invalid mime types, oversized files, and ma
     expect(Donasi::count())->toBe(0);
 });
 
-test('authorized admin can verify donation creating exactly one income transaction and preventing duplicate verification', function () {
+test('authorized admin can verify donation without creating a cash transaction and cannot verify twice', function () {
     $buktiPath = buatFileJpgTest('bukti.jpg')->storeAs('bukti-transfer/2026/11', 'bukti-test.jpg', 'local');
 
     $donasi = Donasi::create([
@@ -244,50 +244,15 @@ test('authorized admin can verify donation creating exactly one income transacti
     expect($donasi->verified_at)->not->toBeNull();
     expect($donasi->catatan_verifikasi)->toBe('Dana masuk di mutasi rekening BSI.');
 
-    // Tepat satu transaksi pemasukan terbentuk
-    expect(TransaksiKeuangan::where('donasi_id', $donasi->id)->count())->toBe(1);
-    $transaksi = $donasi->transaksi;
-    expect($transaksi)->not->toBeNull();
-    expect($transaksi->tipe)->toBe(TransaksiKeuangan::TIPE_PEMASUKAN);
-    expect($transaksi->nominal)->toBe(500000);
-    expect($transaksi->status_transaksi)->toBe(TransaksiKeuangan::STATUS_VALID);
+    expect($donasi->transaksi)->toBeNull();
 
     // Percobaan verifikasi ulang oleh Super Admin atau Admin ditolak (anti duplikasi transaksi)
     $this->actingAs($this->superAdmin)
         ->postJson(route('admin.donasi.verify', $donasi->id))
         ->assertStatus(422);
 
-    expect(TransaksiKeuangan::count())->toBe(1);
-    expect(TransaksiKeuangan::saldo())->toBe(500000);
-});
-
-test('rejecting a donation updates status to ditolak and does not create any financial transaction', function () {
-    $donasi = Donasi::create([
-        'kode_donasi' => 'DON-20261103-REJ001',
-        'nama_donatur' => 'Donatur Bukti Buram',
-        'no_whatsapp' => '081988776655',
-        'jenis_donasi' => Donasi::JENIS_DONASI_UMUM,
-        'rekening_tujuan' => 'BRI - 0123-01-098765-53-1',
-        'nominal' => 250000,
-        'status_verifikasi' => Donasi::STATUS_MENUNGGU,
-    ]);
-
-    $this->actingAs($this->adminKemanusiaan)
-        ->post(route('admin.donasi.reject', $donasi->id), [
-            'catatan_verifikasi' => 'Bukti transfer tidak terbaca dan mutasi tidak ditemukan.',
-        ])
-        ->assertRedirect(route('admin.donasi'))
-        ->assertSessionHas('success');
-
-    $donasi->refresh();
-    expect($donasi->status_verifikasi)->toBe(Donasi::STATUS_DITOLAK);
-    expect($donasi->verified_by)->toBe($this->adminKemanusiaan->id);
-    expect($donasi->catatan_verifikasi)->toBe('Bukti transfer tidak terbaca dan mutasi tidak ditemukan.');
-
-    // Tidak ada transaksi keuangan yang dibuat
     expect(TransaksiKeuangan::count())->toBe(0);
     expect(TransaksiKeuangan::saldo())->toBe(0);
-    expect(Donasi::totalTerverifikasi())->toBe(0);
 });
 
 test('cancelling a verified donation is restricted to super admin and voids the associated transaction', function () {
@@ -303,7 +268,19 @@ test('cancelling a verified donation is restricted to super admin and voids the 
     ]);
 
     Donasi::verifikasi($donasi->id, $this->adminKemanusiaan);
-    expect(TransaksiKeuangan::saldo())->toBe(400000);
+    // Snapshot buku kas yang dibuat oleh versi lama aplikasi.
+    TransaksiKeuangan::create([
+        'kode_transaksi' => 'TRX-LEGACY-DONASI',
+        'tipe' => TransaksiKeuangan::TIPE_PEMASUKAN,
+        'sumber_dana' => TransaksiKeuangan::SUMBER_DONASI,
+        'kategori' => 'Donasi Terverifikasi',
+        'nominal' => $donasi->nominal,
+        'tanggal_transaksi' => now()->toDateString(),
+        'donasi_id' => $donasi->id,
+        'keterangan' => 'Riwayat verifikasi',
+        'created_by' => $this->superAdmin->id,
+    ]);
+    expect(TransaksiKeuangan::saldo())->toBe(0);
     expect(Donasi::totalTerverifikasi())->toBe(400000);
 
     // 1. Admin biasa DITOLAK (403 Forbidden) ketika mencoba membatalkan donasi terverifikasi
@@ -314,7 +291,7 @@ test('cancelling a verified donation is restricted to super admin and voids the 
         ->assertForbidden();
 
     expect($donasi->fresh()->status_verifikasi)->toBe(Donasi::STATUS_TERVERIFIKASI);
-    expect(TransaksiKeuangan::saldo())->toBe(400000);
+    expect(TransaksiKeuangan::saldo())->toBe(0);
 
     // 2. Super Admin BERHASIL membatalkan donasi terverifikasi
     $this->actingAs($this->superAdmin)
@@ -361,19 +338,13 @@ test('bidang authorization prevents admin from accessing or verifying donations 
         'status_verifikasi' => Donasi::STATUS_MENUNGGU,
     ]);
 
-    // 1. Admin Pendidikan TIDAK DAPAT mengakses, memverifikasi, atau menolak donasi khusus anak Kemanusiaan (403)
+    // 1. Admin Pendidikan TIDAK DAPAT mengakses atau memverifikasi donasi khusus anak Kemanusiaan (403)
     $this->actingAs($this->adminPendidikan)
         ->getJson(route('admin.donasi.show', $donasiAnakKemanusiaan->id))
         ->assertForbidden();
 
     $this->actingAs($this->adminPendidikan)
         ->post(route('admin.donasi.verify', $donasiAnakKemanusiaan->id))
-        ->assertForbidden();
-
-    $this->actingAs($this->adminPendidikan)
-        ->post(route('admin.donasi.reject', $donasiAnakKemanusiaan->id), [
-            'catatan_verifikasi' => 'Tolak lintas bidang',
-        ])
         ->assertForbidden();
 
     // 2. Admin Ekonomi TIDAK DAPAT mengakses donasi anak Pendidikan maupun Kemanusiaan (403)
@@ -471,16 +442,16 @@ test('total donation and financial income do not experience double counting acro
     ]);
 
     // 2. Donasi Ditolak (Rp 250.000) -> tidak dihitung
-    $donasiDitolak = Donasi::create([
+    Donasi::create([
         'kode_donasi' => 'DON-CALC-002',
         'nama_donatur' => 'Donatur Ditolak',
         'no_whatsapp' => '081100000002',
         'jenis_donasi' => Donasi::JENIS_DONASI_UMUM,
         'rekening_tujuan' => 'BSI - 7256194821',
         'nominal' => 250000,
-        'status_verifikasi' => Donasi::STATUS_MENUNGGU,
+        'status_verifikasi' => Donasi::STATUS_DITOLAK,
+        'catatan_verifikasi' => 'Pembayaran ditolak oleh Midtrans.',
     ]);
-    Donasi::tolak($donasiDitolak->id, $this->adminKemanusiaan, 'Resi tidak valid');
 
     // 3. Donasi Terverifikasi 1 (Rp 500.000) -> dihitung 1x
     $donasiValid1 = Donasi::create([
@@ -510,6 +481,7 @@ test('total donation and financial income do not experience double counting acro
     // 5. Transaksi pemasukan non-donasi langsung di buku kas (Rp 200.000)
     TransaksiKeuangan::create([
         'kode_transaksi' => 'TRX-MANUAL-001',
+        'sumber_dana' => TransaksiKeuangan::SUMBER_OPERASIONAL,
         'tipe' => TransaksiKeuangan::TIPE_PEMASUKAN,
         'kategori' => 'Hibah Operasional',
         'nominal' => 200000,
@@ -523,16 +495,19 @@ test('total donation and financial income do not experience double counting acro
     // Total donasi terverifikasi HANYA menghitung donasiValid1 (Rp 500.000)
     expect(Donasi::totalTerverifikasi())->toBe(500000);
 
-    // Total pemasukan kas valid = donasiValid1 (Rp 500.000) + Hibah (Rp 200.000) = Rp 700.000 (tidak double count!)
+    // Hanya hibah operasional masuk ke kas.
     $totalPemasukanValid = (int) TransaksiKeuangan::query()->valid()->pemasukan()->sum('nominal');
-    expect($totalPemasukanValid)->toBe(700000);
-    expect(TransaksiKeuangan::saldo())->toBe(700000);
+    expect($totalPemasukanValid)->toBe(200000);
+    expect(TransaksiKeuangan::saldo())->toBe(200000);
 
     // Verifikasi stats yang dikirim ke halaman Inertia admin/donasi/index (tanpa kategori ditolak)
     $this->actingAs($this->superAdmin)
         ->get(route('admin.donasi'))
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
+            ->has('donasi.data', 2)
+            ->where('donasi.data.0.status_verifikasi', Donasi::STATUS_TERVERIFIKASI)
+            ->where('donasi.data.1.status_verifikasi', Donasi::STATUS_MENUNGGU)
             ->where('stats.total', 4)
             ->where('stats.menunggu', 1)
             ->where('stats.terverifikasi', 1)
@@ -541,7 +516,21 @@ test('total donation and financial income do not experience double counting acro
             ->where('stats.total_nominal_terverifikasi', 500000)
             ->where('stats.nominal_menunggu', 150000)
         );
+    $this->get(route('admin.donasi', ['status_verifikasi' => 'semua']))
+        ->assertInertia(fn (Assert $page) => $page->has('donasi.data', 4));
+
+    $this->get(route('admin.donasi', ['status_verifikasi' => Donasi::STATUS_DIBATALKAN]))
+        ->assertInertia(fn (Assert $page) => $page->has('donasi.data', 1)->where('donasi.data.0.id', $donasiVoid->id));
+
 });
+
+test('manual donation rejects invalid donor names', function (string $name) {
+    $this->actingAs($this->superAdmin)
+        ->post(route('admin.donasi.store'), ['nama_donatur' => $name, 'nominal' => 75000])
+        ->assertSessionHasErrors(['nama_donatur' => 'Nama donatur hanya boleh berisi huruf dan spasi.']);
+
+    $this->assertDatabaseMissing('donasi', ['nama_donatur' => $name]);
+})->with(['Budi123', 'Budi@']);
 
 test('admin can manually record donation without optional fields, block cross-bidang tampering, and filter by payment method', function () {
     // 1. Admin Pendidikan ditolak (403) jika mencoba mencatat donasi untuk anak bidang Kemanusiaan
@@ -606,5 +595,45 @@ test('admin can manually record donation without optional fields, block cross-bi
         ->assertInertia(fn (Assert $page) => $page
             ->has('donasi.data', 1)
             ->where('donasi.data.0.kode_donasi', 'DON-MID-FILTER-01')
+        );
+});
+
+test('super admin can view dedicated create and show donasi inertia pages', function () {
+    $donasi = Donasi::create([
+        'kode_donasi' => 'DON-PAGE-01',
+        'nama_donatur' => 'H. Sulaiman',
+        'jenis_donasi' => Donasi::JENIS_DONASI_UMUM,
+        'rekening_tujuan' => 'Donasi Manual',
+        'nominal' => 300000,
+        'metode_pembayaran' => Donasi::METODE_MANUAL,
+        'status_verifikasi' => Donasi::STATUS_MENUNGGU,
+    ]);
+
+    $this->actingAs($this->superAdmin)
+        ->get(route('admin.donasi.create'))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('admin/donasi/create')
+            ->where('nominalOptions', Donasi::NOMINAL_PILIHAN_PUBLIK)
+        );
+
+    $this->actingAs($this->superAdmin)
+        ->get(route('admin.donasi.show', $donasi))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('admin/donasi/show')
+            ->where('donasi.kode_donasi', 'DON-PAGE-01')
+            ->where('donasi.nama_donatur', 'H. Sulaiman')
+        );
+});
+
+test('public donation page includes csrf meta tag and shared csrf_token prop', function () {
+    $response = $this->get(route('donasi'));
+
+    $response->assertOk()
+        ->assertSee('<meta name="csrf-token"', false)
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('public/donasi')
+            ->where('csrf_token', fn ($token) => is_string($token) && $token !== '')
         );
 });

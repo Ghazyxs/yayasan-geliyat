@@ -23,7 +23,6 @@ class StoreKegiatanRequest extends FormRequest
      */
     public function rules(): array
     {
-        $isSuperAdmin = $this->user()?->isSuperAdmin() ?? false;
         $jenisKonten = (string) $this->input('jenis_konten', 'berita_kegiatan');
 
         $imageRule = [

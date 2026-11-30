@@ -94,8 +94,40 @@ function payloadAnakValid(array $overrides = []): array
     ], $overrides);
 }
 
+function payloadTambahAnak(array $overrides = []): array
+{
+    $payload = payloadAnakValid();
+    unset($payload['nama_wali'], $payload['no_telepon_wali']);
+
+    return array_merge($payload, [
+        'foto_anak' => buatJpgAnakTest(),
+        'foto_kk' => buatPdfTest(),
+        'foto_akta_kelahiran' => buatPdfTest(),
+        'foto_akta_kematian_ayah' => buatPdfTest(),
+    ], $overrides);
+}
+
+test('creation requires population data and every document', function () {
+    $payload = payloadAnakValid();
+    unset($payload['nik'], $payload['no_kk'], $payload['alamat_detail']);
+
+    $this->actingAs($this->superAdmin)->post(route('admin.anak-yatim.store'), $payload)
+        ->assertSessionHasErrors(['nik', 'no_kk', 'alamat_detail', 'foto_anak', 'foto_kk', 'foto_akta_kelahiran', 'foto_akta_kematian_ayah']);
+
+    $this->assertDatabaseCount('anak_yatim', 0);
+});
+
+test('creation rejects digits and punctuation in names and birthplace', function (string $value) {
+    $payload = payloadTambahAnak(['nama_lengkap' => $value, 'tempat_lahir' => $value, 'nama_ibu_kandung' => $value]);
+
+    $this->actingAs($this->superAdmin)->post(route('admin.anak-yatim.store'), $payload)
+        ->assertSessionHasErrors(['nama_lengkap', 'tempat_lahir', 'nama_ibu_kandung']);
+
+    $this->assertDatabaseCount('anak_yatim', 0);
+})->with(['Nama 2', 'Nama!']);
+
 test('super admin can perform full crud with private document uploads and encrypted nik & no_kk', function () {
-    $payload = payloadAnakValid([
+    $payload = payloadTambahAnak([
         'bidang_ids' => [$this->bidangKemanusiaan->id, $this->bidangPendidikan->id],
         'foto_anak' => buatJpgAnakTest('foto-anak.jpg'),
         'foto_kk' => buatPdfTest('kk.pdf'),
@@ -109,6 +141,7 @@ test('super admin can perform full crud with private document uploads and encryp
         ->assertSessionHas('success');
 
     $anak = AnakYatim::where('nama_lengkap', 'Rizky Ramadhan')->firstOrFail();
+    expect($anak->nama_wali)->toBeNull();
     expect($anak->anak_ke)->toBe(1);
     expect($anak->status_santunan)->toBe(AnakYatim::STATUS_SANTUNAN_MENERIMA);
     expect($anak->tempat_lahir)->toBe('Bandung');
@@ -203,7 +236,7 @@ test('super admin can perform full crud with private document uploads and encryp
 
 test('admin can perform crud only within their own bidang and cannot access other bidang', function () {
     $this->actingAs($this->adminKemanusiaan)
-        ->post(route('admin.anak-yatim.store'), payloadAnakValid([
+        ->post(route('admin.anak-yatim.store'), payloadTambahAnak([
             'nama_lengkap' => 'Siti Aisyah',
             'jenis_kelamin' => 'P',
         ]))
@@ -214,7 +247,7 @@ test('admin can perform crud only within their own bidang and cannot access othe
     expect($anakKemanusiaan->terhubungKeBidang($this->bidangKemanusiaan->id))->toBeTrue();
 
     $this->actingAs($this->adminPendidikan)
-        ->post(route('admin.anak-yatim.store'), payloadAnakValid([
+        ->post(route('admin.anak-yatim.store'), payloadTambahAnak([
             'nama_lengkap' => 'Bima Sakti',
         ]))
         ->assertRedirect(route('admin.anak-yatim'));
@@ -244,7 +277,7 @@ test('admin can perform crud only within their own bidang and cannot access othe
         ->assertForbidden();
 
     $this->actingAs($this->adminKemanusiaan)
-        ->post(route('admin.anak-yatim.store'), payloadAnakValid([
+        ->post(route('admin.anak-yatim.store'), payloadTambahAnak([
             'nama_lengkap' => 'Anak Tampered',
             'bidang_ids' => [$this->bidangPendidikan->id],
         ]))
@@ -269,7 +302,6 @@ test('nik and no_kk are encrypted in database and validation rejects invalid inp
             'jenjang' => 'TK',
             'kelurahan' => '',
             'nama_ibu_kandung' => '',
-            'nama_wali' => '',
         ])
         ->assertSessionHasErrors([
             'nik',
@@ -283,13 +315,12 @@ test('nik and no_kk are encrypted in database and validation rejects invalid inp
             'jenjang',
             'kelurahan',
             'nama_ibu_kandung',
-            'nama_wali',
         ]);
 
     $plainNik = '3273888899990005';
     $plainKk = '3273777766660009';
     $this->actingAs($this->superAdmin)
-        ->post(route('admin.anak-yatim.store'), payloadAnakValid([
+        ->post(route('admin.anak-yatim.store'), payloadTambahAnak([
             'nik' => $plainNik,
             'no_kk' => $plainKk,
             'nama_lengkap' => 'Farhan Maulana',
@@ -390,5 +421,42 @@ test('anak yatim index counts jenjang lainnya in stats', function () {
             ->component('admin/anak-yatim/index')
             ->where('stats.sd', 0)
             ->where('stats.lainnya', 1)
+        );
+});
+
+test('super admin can view dedicated create, show, and edit anak yatim inertia pages', function () {
+    $anak = AnakYatim::create(array_merge(payloadAnakValid([
+        'nama_lengkap' => 'Fauzan Hidayat',
+    ]), ['created_by' => $this->superAdmin->id]));
+    $anak->bidang()->attach($this->bidangKemanusiaan->id);
+
+    $this->actingAs($this->superAdmin)
+        ->get(route('admin.anak-yatim.create'))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('admin/anak-yatim/create')
+            ->has('jenjangList')
+            ->has('kelurahanList')
+        );
+
+    $this->actingAs($this->superAdmin)
+        ->get(route('admin.anak-yatim.show', $anak))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('admin/anak-yatim/show')
+            ->where('anak.nama_lengkap', 'Fauzan Hidayat')
+            ->missing('anak.nik')
+            ->missing('anak.no_kk')
+            ->missing('anak.alamat_detail')
+        );
+
+    $this->actingAs($this->superAdmin)
+        ->get(route('admin.anak-yatim.edit', $anak))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('admin/anak-yatim/edit')
+            ->where('anak.nama_lengkap', 'Fauzan Hidayat')
+            ->has('jenjangList')
+            ->has('kelurahanList')
         );
 });
