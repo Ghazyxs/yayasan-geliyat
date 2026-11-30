@@ -64,18 +64,6 @@ class DonasiPolicy
     }
 
     /**
-     * Menentukan apakah user dapat memperbarui data donasi sebelum diverifikasi.
-     */
-    public function update(User $user, Donasi $donasi): bool
-    {
-        if ($donasi->status_verifikasi !== Donasi::STATUS_MENUNGGU) {
-            return false;
-        }
-
-        return $this->view($user, $donasi);
-    }
-
-    /**
      * Menentukan apakah user dapat memverifikasi donasi.
      * Hanya donasi dengan status `menunggu` yang boleh diverifikasi.
      * Super Admin diizinkan (lewat before).
@@ -91,34 +79,12 @@ class DonasiPolicy
     }
 
     /**
-     * Menentukan apakah user dapat menolak donasi.
-     */
-    public function reject(User $user, Donasi $donasi): bool
-    {
-        if ($donasi->status_verifikasi !== Donasi::STATUS_MENUNGGU) {
-            return false;
-        }
-
-        return $this->view($user, $donasi);
-    }
-
-    /**
      * Menentukan apakah user dapat membatalkan donasi terverifikasi.
      * Pembatalan donasi mengubah transaksi keuangan menjadi VOID.
      * Demi integritas audit dan kepatuhan finansial, pembatalan donasi
      * dibatasi eksklusif hanya untuk Super Admin (ditangani via before).
      */
     public function cancel(User $user, Donasi $donasi): bool
-    {
-        return false;
-    }
-
-    /**
-     * Menghapus catatan donasi.
-     * Donasi keuangan tidak boleh dihapus sembarangan untuk jejak audit;
-     * dibatasi hanya untuk Super Admin jika benar-benar darurat (via before).
-     */
-    public function delete(User $user, Donasi $donasi): bool
     {
         return false;
     }

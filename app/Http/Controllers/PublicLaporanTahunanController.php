@@ -5,7 +5,6 @@ namespace App\Http\Controllers;
 use App\Models\Kegiatan;
 use App\Models\LaporanTahunan;
 use Barryvdh\DomPDF\Facade\Pdf;
-use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response as HttpResponse;
 use Inertia\Inertia;
@@ -19,11 +18,20 @@ class PublicLaporanTahunanController extends Controller
     public function index(Request $request): Response
     {
         // 1. Ambil seluruh tahun yang ada di database kegiatan & laporan
-        $kegiatanYears = Kegiatan::query()
+        $kegiatanDates = Kegiatan::query()
             ->whereNotNull('tanggal_kegiatan')
-            ->pluck('tanggal_kegiatan')
-            ->map(fn ($val) => (int) Carbon::parse($val)->year)
-            ->unique();
+            ->toBase()
+            ->pluck('tanggal_kegiatan');
+
+        $kegiatanCountByYear = [];
+        foreach ($kegiatanDates as $tanggal) {
+            $year = (int) substr((string) $tanggal, 0, 4);
+            if ($year > 0) {
+                $kegiatanCountByYear[$year] = ($kegiatanCountByYear[$year] ?? 0) + 1;
+            }
+        }
+
+        $kegiatanYears = collect(array_keys($kegiatanCountByYear));
 
         $laporanYears = LaporanTahunan::query()
             ->where('is_published', true)
@@ -42,31 +50,31 @@ class PublicLaporanTahunanController extends Controller
         $defaultYear = $availableYears[0];
         $selectedYear = (int) $request->input('tahun', $defaultYear);
 
-        // Siapkan daftar dokumen laporan per tahun
-        $laporanList = collect($availableYears)->map(function ($thn) {
-            $laporan = LaporanTahunan::getOrDefault((int) $thn);
-            $start = sprintf('%04d-01-01', $thn);
-            $end = sprintf('%04d-12-31', $thn);
+        $laporanMap = LaporanTahunan::query()
+            ->whereIn('tahun', $availableYears)
+            ->get()
+            ->keyBy('tahun');
 
-            $countKegiatan = Kegiatan::query()
-                ->whereBetween('tanggal_kegiatan', [$start, $end])
-                ->count();
+        // Siapkan daftar dokumen laporan per tahun
+        $laporanList = collect($availableYears)->map(function ($thn) use ($laporanMap, $kegiatanCountByYear) {
+            $tahunInt = (int) $thn;
+            $laporan = $laporanMap->get($tahunInt) ?? LaporanTahunan::buildDefault($tahunInt);
 
             $tglTerbit = $laporan->tanggal_penerbitan
                 ? $laporan->tanggal_penerbitan->translatedFormat('d F Y')
-                : "31 Desember {$thn}";
+                : "31 Desember {$tahunInt}";
 
             return [
-                'tahun' => (int) $thn,
+                'tahun' => $tahunInt,
                 'judul' => $laporan->judul,
-                'nomor_dokumen' => $laporan->nomor_dokumen ?: sprintf('01/LKT/YGM/XII/%04d', $thn),
+                'nomor_dokumen' => $laporan->nomor_dokumen ?: sprintf('01/LKT/YGM/XII/%04d', $tahunInt),
                 'tanggal_penerbitan' => $tglTerbit,
-                'tanggal_iso' => $laporan->tanggal_penerbitan?->format('Y-m-d') ?: "{$thn}-12-31",
-                'jumlah_kegiatan' => $countKegiatan,
+                'tanggal_iso' => $laporan->tanggal_penerbitan?->format('Y-m-d') ?: "{$tahunInt}-12-31",
+                'jumlah_kegiatan' => $kegiatanCountByYear[$tahunInt] ?? 0,
                 'penandatangan' => $laporan->penandatangan_ketua,
                 'ringkasan' => $laporan->latar_belakang,
-                'preview_url' => route('laporan-tahunan.preview', $thn),
-                'download_url' => route('laporan-tahunan.download', $thn),
+                'preview_url' => route('laporan-tahunan.preview', $tahunInt),
+                'download_url' => route('laporan-tahunan.download', $tahunInt),
             ];
         })->values()->all();
 

@@ -112,3 +112,50 @@ test('admin can update annual report metadata and narrative', function () {
     expect($report->nomor_dokumen)->toBe("01/LPJ-YG/{$tahun}");
     expect($report->penandatangan_ketua)->toBe('H. Ahmad Fauzi (Ketua)');
 });
+
+test('active admin bidang can manage annual report while admin without bidang is denied', function () {
+    $tahun = (int) date('Y');
+
+    $this->actingAs($this->adminKemanusiaan)
+        ->get('/admin/laporan')
+        ->assertOk();
+
+    $this->actingAs($this->adminKemanusiaan)
+        ->put("/admin/laporan/{$tahun}", [
+            'judul' => "Laporan Tahunan Bidang {$tahun}",
+            'nomor_dokumen' => "02/LPJ-YG/{$tahun}",
+            'tanggal_penerbitan' => "{$tahun}-12-31",
+            'penandatangan_ketua' => 'Ketua Yayasan',
+            'penandatangan_sekretaris' => 'Sekretaris Yayasan',
+        ])
+        ->assertRedirect();
+
+    $adminTanpaBidang = User::create([
+        'name' => 'Admin Tanpa Bidang Laporan',
+        'email' => 'admin.nobidang.laporan@geliyat.or.id',
+        'password' => 'secret123',
+        'role' => 'admin',
+        'bidang_id' => null,
+        'is_active' => true,
+    ]);
+
+    $this->actingAs($adminTanpaBidang)
+        ->get('/admin/laporan')
+        ->assertForbidden();
+
+    $this->actingAs($adminTanpaBidang)
+        ->put("/admin/laporan/{$tahun}", [
+            'judul' => 'Ditolak',
+            'penandatangan_ketua' => 'Ketua',
+            'penandatangan_sekretaris' => 'Sekretaris',
+        ])
+        ->assertForbidden();
+
+    $this->actingAs($adminTanpaBidang)
+        ->get("/admin/laporan/{$tahun}/preview")
+        ->assertForbidden();
+
+    $this->actingAs($adminTanpaBidang)
+        ->get("/admin/laporan/{$tahun}/download")
+        ->assertForbidden();
+});

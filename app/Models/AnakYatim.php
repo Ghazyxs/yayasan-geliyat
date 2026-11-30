@@ -94,21 +94,6 @@ class AnakYatim extends Model
         'Lainnya',
     ];
 
-    /**
-     * Atribut yang disembunyikan dari serialisasi JSON/Array (UU PDP).
-     *
-     * @var list<string>
-     */
-    protected $hidden = [
-        'nik',
-        'no_kk',
-        'alamat_detail',
-        'foto',
-        'foto_kk',
-        'foto_akta_kelahiran',
-        'foto_akta_kematian_ayah',
-    ];
-
     protected function casts(): array
     {
         return [
@@ -168,6 +153,10 @@ class AnakYatim extends Model
     {
         if ($bidangId === null) {
             return false;
+        }
+
+        if ($this->relationLoaded('bidang')) {
+            return $this->bidang->contains('id', $bidangId);
         }
 
         return $this->bidang()->whereKey($bidangId)->exists();

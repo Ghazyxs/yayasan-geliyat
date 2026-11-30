@@ -67,7 +67,7 @@ test('keuangan page displays simplified stats and accurately reflects income and
     $this->actingAs($this->superAdmin)
         ->post(route('admin.transaksi.store'), [
             'tipe' => TransaksiKeuangan::TIPE_PENGELUARAN,
-            'sumber_dana' => TransaksiKeuangan::SUMBER_DONASI,
+            'sumber_dana' => TransaksiKeuangan::SUMBER_OPERASIONAL,
             'kategori' => 'Santunan Anak Binaan',
             'nominal' => 300000,
             'tanggal_transaksi' => '2026-11-18',
@@ -89,18 +89,30 @@ test('keuangan page displays simplified stats and accurately reflects income and
         'created_by' => $this->superAdmin->id,
     ]);
 
-    // Total pemasukan = 750.000 + 250.000 = 1.000.000; Total pengeluaran = 300.000; Saldo = 700.000
+    $legacy = TransaksiKeuangan::create([
+        'kode_transaksi' => 'TRX-DONASI-LAMA',
+        'tipe' => TransaksiKeuangan::TIPE_PEMASUKAN,
+        'sumber_dana' => null,
+        'kategori' => 'Donasi Terverifikasi',
+        'nominal' => $donasi->nominal,
+        'tanggal_transaksi' => now()->toDateString(),
+        'donasi_id' => $donasi->id,
+        'keterangan' => 'Riwayat donasi',
+        'created_by' => $this->superAdmin->id,
+    ]);
+    $this->actingAs($this->superAdmin)->getJson(route('admin.keuangan.show', $legacy))->assertNotFound();
+
     $this->actingAs($this->superAdmin)
         ->get(route('admin.keuangan'))
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
             ->component('admin/keuangan/index')
-            ->where('stats.total_pemasukan', 1000000)
+            ->where('stats.total_pemasukan', 250000)
             ->where('stats.total_pengeluaran', 300000)
-            ->where('stats.saldo_kas', 700000)
-            ->where('stats.jumlah_pemasukan', 2)
+            ->where('stats.saldo_kas', -50000)
+            ->where('stats.jumlah_pemasukan', 1)
             ->where('stats.jumlah_pengeluaran', 1)
-            ->has('transaksiList.data', 4)
+            ->has('transaksiList.data', 3)
         );
 });
 
@@ -120,7 +132,7 @@ test('keuangan search, tipe filter, date range filter, and transaction detail en
     $trxOut = TransaksiKeuangan::create([
         'kode_transaksi' => 'TRX-SEARCH-OUT01',
         'tipe' => TransaksiKeuangan::TIPE_PENGELUARAN,
-        'sumber_dana' => TransaksiKeuangan::SUMBER_DONASI,
+        'sumber_dana' => TransaksiKeuangan::SUMBER_OPERASIONAL,
         'kategori' => 'Biaya Sekolah Binaan',
         'nominal' => 200000,
         'tanggal_transaksi' => '2026-11-20',
@@ -228,7 +240,6 @@ test('super admin can add new board member securely with hashed password and pro
     $this->get(route('admin.donasi'))->assertOk();
     $this->get(route('admin.keuangan'))->assertForbidden();
     $this->get(route('admin.pengguna'))->assertForbidden();
-    $this->get(route('admin.rekening'))->assertForbidden();
 
     // Admin baru ditolak membuat akun pengguna
     $this->post(route('admin.pengguna.store'), [

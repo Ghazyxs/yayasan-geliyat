@@ -66,24 +66,6 @@ class User extends Authenticatable implements MustVerifyEmail
         return $this->belongsTo(Bidang::class, 'bidang_id');
     }
 
-    /** @return HasMany<AnakYatim, $this> */
-    public function anakYatimDibuat(): HasMany
-    {
-        return $this->hasMany(AnakYatim::class, 'created_by');
-    }
-
-    /** @return HasMany<Donasi, $this> */
-    public function donasiDiverifikasi(): HasMany
-    {
-        return $this->hasMany(Donasi::class, 'verified_by');
-    }
-
-    /** @return HasMany<TransaksiKeuangan, $this> */
-    public function transaksiDicatat(): HasMany
-    {
-        return $this->hasMany(TransaksiKeuangan::class, 'created_by');
-    }
-
     /** @return HasMany<Kegiatan, $this> */
     public function kegiatanDibuat(): HasMany
     {
@@ -93,20 +75,5 @@ class User extends Authenticatable implements MustVerifyEmail
     public function isSuperAdmin(): bool
     {
         return $this->role === 'super_admin';
-    }
-
-    public function isAdmin(): bool
-    {
-        return $this->role === 'admin' || $this->role === 'super_admin';
-    }
-
-    /**
-     * @param  string|array<int, string>  $roles
-     */
-    public function hasRole(string|array $roles): bool
-    {
-        $roles = (array) $roles;
-
-        return in_array($this->role, $roles, true);
     }
 }

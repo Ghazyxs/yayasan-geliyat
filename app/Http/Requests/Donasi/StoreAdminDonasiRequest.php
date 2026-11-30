@@ -19,6 +19,7 @@ class StoreAdminDonasiRequest extends StorePublicDonasiRequest
     public function rules(): array
     {
         return array_merge(parent::rules(), [
+            'nama_donatur' => ['required', 'string', 'max:255', 'regex:/\A[\p{L} ]+\z/u'],
             'no_whatsapp' => ['nullable', 'string', 'max:30', 'regex:/^[0-9+\-\s()]{8,25}$/'],
             'email' => ['nullable', 'email', 'max:255'],
             'jenis_donasi' => ['nullable', 'string', Rule::in(Donasi::JENIS_DONASI_LIST)],
@@ -32,6 +33,14 @@ class StoreAdminDonasiRequest extends StorePublicDonasiRequest
                 'max:5120',
                 $this->buktiTransferFileRule(),
             ],
+        ]);
+    }
+
+    /** @return array<string, string> */
+    public function messages(): array
+    {
+        return array_merge(parent::messages(), [
+            'nama_donatur.regex' => 'Nama donatur hanya boleh berisi huruf dan spasi.',
         ]);
     }
 }

@@ -29,7 +29,6 @@ class UpdateKegiatanRequest extends FormRequest
      */
     public function rules(): array
     {
-        $isSuperAdmin = $this->user()?->isSuperAdmin() ?? false;
         $jenisKonten = $this->route('berita_umum') !== null
             ? 'berita_umum'
             : (string) $this->input('jenis_konten', 'berita_kegiatan');

@@ -68,6 +68,14 @@ class LaporanTahunan extends Model
             return $existing;
         }
 
+        return self::buildDefault($tahun);
+    }
+
+    /**
+     * Bangun instance model LaporanTahunan default tanpa menyentuh database.
+     */
+    public static function buildDefault(int $tahun): self
+    {
         $laporan = new self;
         $laporan->tahun = $tahun;
         $laporan->judul = "Laporan Kegiatan Tahunan Yayasan Geliyat Mahdiesa Nahate Tahun {$tahun}";

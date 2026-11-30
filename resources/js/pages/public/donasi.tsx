@@ -630,8 +630,8 @@ export default function DonasiPage({
                                 </h3>
                                 <p className="mt-1 font-sans text-xs leading-relaxed text-slate-600">
                                     {t(
-                                        'Setiap donasi diverifikasi menggunakan sistem keamanan digital terenkripsi dan otomatis dicatat pada buku kas amanah untuk kebutuhan binaan yatim.',
-                                        'Every donation is verified using an encrypted digital security system and automatically recorded in our trustworthy ledger for mentored orphans.',
+                                        'Yayasan mencatat penerimaan donasi setelah pembayaran terverifikasi.',
+                                        'The foundation records each donation once payment is verified.',
                                     )}
                                 </p>
                             </div>

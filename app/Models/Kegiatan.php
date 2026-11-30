@@ -72,7 +72,7 @@ class Kegiatan extends Model
     #[Scope]
     protected function visibleTo(Builder $query, User $user): void
     {
-        if ($user->isSuperAdmin() || $user->role === 'admin') {
+        if ($user->isSuperAdmin() || ($user->role === 'admin' && $user->bidang_id !== null)) {
             return;
         }
 

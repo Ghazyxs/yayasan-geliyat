@@ -169,7 +169,7 @@ test('regular admin dashboard does not leak global financial figures', function 
         );
 });
 
-test('donation verification explicitly creates cash transaction with sumber_dana donasi', function () {
+test('verified donation increases donation total without creating a cash entry', function () {
     $donasi = Donasi::create([
         'kode_donasi' => Donasi::generateKodeDonasi(),
         'nama_donatur' => 'Donatur Ikhlas',
@@ -182,11 +182,8 @@ test('donation verification explicitly creates cash transaction with sumber_dana
 
     $verified = Donasi::verifikasi($donasi->id, $this->superAdmin);
 
-    $transaksi = TransaksiKeuangan::where('donasi_id', $verified->id)->firstOrFail();
-    expect($transaksi->sumber_dana)->toBe(TransaksiKeuangan::SUMBER_DONASI)
-        ->and($transaksi->tipe)->toBe(TransaksiKeuangan::TIPE_PEMASUKAN)
-        ->and($transaksi->nominal)->toBe(250000)
-        ->and($transaksi->status_transaksi)->toBe(TransaksiKeuangan::STATUS_VALID);
+    expect($verified->transaksi)->toBeNull();
+    expect(Donasi::totalTerverifikasi())->toBe(250000);
 });
 
 test('void transactions are completely excluded from both donation and operational balances', function () {
@@ -209,7 +206,7 @@ test('void transactions are completely excluded from both donation and operation
         ->and(TransaksiKeuangan::saldoKonsolidasi())->toBe(0);
 });
 
-test('super admin can record manual expense with explicit sumber dana', function () {
+test('finance rejects expenses from donation funds', function () {
     $response = $this->actingAs($this->superAdmin)
         ->post(route('admin.transaksi.store'), [
             'tipe' => TransaksiKeuangan::TIPE_PENGELUARAN,
@@ -220,15 +217,8 @@ test('super admin can record manual expense with explicit sumber dana', function
             'keterangan' => 'Distribusi sembako untuk 3 kelurahan binaan',
         ]);
 
-    $response->assertRedirect()->assertSessionHas('success');
-
-    $this->assertDatabaseHas('transaksi_keuangan', [
-        'tipe' => 'pengeluaran',
-        'sumber_dana' => 'donasi',
-        'nominal' => 450000,
-        'kategori' => 'Bantuan Beras & Sembako Yatim',
-        'status_transaksi' => 'valid',
-    ]);
+    $response->assertSessionHasErrors('sumber_dana');
+    $this->assertDatabaseCount('transaksi_keuangan', 0);
 });
 
 test('regular admin cannot record manual cash transaction', function () {
@@ -244,8 +234,8 @@ test('regular admin cannot record manual cash transaction', function () {
         ->assertForbidden();
 });
 
-test('backend strictly validates sumber_dana requirement for manual transactions', function () {
-    // Tanpa sumber_dana -> error validasi
+test('manual cash entries default to operational funds and reject invalid sources', function () {
+    // Sumber dana ditentukan oleh server.
     $response = $this->actingAs($this->superAdmin)
         ->post(route('admin.transaksi.store'), [
             'tipe' => TransaksiKeuangan::TIPE_PENGELUARAN,
@@ -255,7 +245,8 @@ test('backend strictly validates sumber_dana requirement for manual transactions
             'keterangan' => 'Tidak memilih sumber dana',
         ]);
 
-    $response->assertSessionHasErrors('sumber_dana');
+    $response->assertSessionHasNoErrors();
+    $this->assertDatabaseHas('transaksi_keuangan', ['sumber_dana' => 'operasional', 'nominal' => 50000]);
 
     // Sumber dana sembarangan -> error validasi
     $invalid = $this->actingAs($this->superAdmin)

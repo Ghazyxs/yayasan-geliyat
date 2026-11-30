@@ -105,7 +105,7 @@ test('public donation submission requires valid email, allows null whatsapp, req
     expect(TransaksiKeuangan::where('donasi_id', $donasi->id)->count())->toBe(0);
 });
 
-test('midtrans webhook settlement updates donation to verified and creates exactly one financial transaction', function () {
+test('midtrans webhook settlement updates donation to verified without posting to internal cash', function () {
     $donasi = Donasi::create([
         'kode_donasi' => Donasi::generateKodeDonasi(),
         'nama_donatur' => 'Siti Aisyah',
@@ -147,14 +147,7 @@ test('midtrans webhook settlement updates donation to verified and creates exact
         ->and($donasi->midtrans_transaction_id)->toBe('midtrans-trx-uuid-001')
         ->and($donasi->paid_at)->not->toBeNull();
 
-    // Verifikasi transaksi buku kas otomatis
-    $transaksi = TransaksiKeuangan::where('donasi_id', $donasi->id)->first();
-    expect($transaksi)->not->toBeNull()
-        ->and($transaksi->tipe)->toBe(TransaksiKeuangan::TIPE_PEMASUKAN)
-        ->and($transaksi->sumber_dana)->toBe(TransaksiKeuangan::SUMBER_DONASI)
-        ->and($transaksi->nominal)->toBe(100000)
-        ->and($transaksi->status_transaksi)->toBe(TransaksiKeuangan::STATUS_VALID)
-        ->and($transaksi->created_by)->toBeNull();
+    expect($donasi->transaksi)->toBeNull();
 });
 
 test('midtrans webhook is idempotent against repeated notifications and prevents duplicate financial records and invoice emails', function () {
@@ -188,12 +181,12 @@ test('midtrans webhook is idempotent against repeated notifications and prevents
 
     // Kirim notifikasi pertama kali
     $this->postJson(route('midtrans.webhook'), $webhookPayload)->assertOk();
-    expect(TransaksiKeuangan::where('donasi_id', $donasi->id)->count())->toBe(1);
+    expect(TransaksiKeuangan::where('donasi_id', $donasi->id)->count())->toBe(0);
     expect($donasi->fresh()->invoice_sent_at)->not->toBeNull();
 
     // Kirim notifikasi berulang (duplikat webhook dari Midtrans)
     $this->postJson(route('midtrans.webhook'), $webhookPayload)->assertOk();
-    expect(TransaksiKeuangan::where('donasi_id', $donasi->id)->count())->toBe(1);
+    expect(TransaksiKeuangan::where('donasi_id', $donasi->id)->count())->toBe(0);
 
     // Pastikan email invoice hanya terkirim tepat 1 kali meskipun webhook masuk dua kali
     Mail::assertSent(DonasiInvoiceMail::class, 1);
@@ -205,6 +198,11 @@ test('midtrans webhook is idempotent against repeated notifications and prevents
             && str_contains($html, 'LUNAS / TERVERIFIKASI')
             && str_contains($html, 'signature=');
     });
+    Donasi::batalkan($donasi->id, User::factory()->create(), 'Koreksi penerimaan');
+    $this->postJson(route('midtrans.webhook'), $webhookPayload)->assertOk();
+    expect($donasi->fresh()->status_verifikasi)->toBe(Donasi::STATUS_DIBATALKAN);
+    expect(Donasi::totalTerverifikasi())->toBe(0);
+
 });
 
 test('midtrans webhook handles pending, expire, cancel, and deny correctly', function () {
@@ -326,7 +324,7 @@ test('midtrans webhook rejects forged signature with 401 unauthorized', function
     expect($donasi->refresh()->status_verifikasi)->toBe(Donasi::STATUS_MENUNGGU);
 });
 
-test('midtrans settlement for orang tua asuh verifies donation and records cash transaction', function () {
+test('midtrans settlement for orang tua asuh verifies donation without posting to internal cash', function () {
     $admin = User::where('email', 'admin.midtrans@geliyat.or.id')->firstOrFail();
 
     $anak = AnakYatim::create([
@@ -374,7 +372,7 @@ test('midtrans settlement for orang tua asuh verifies donation and records cash 
     ])->assertOk();
 
     expect($donasi->refresh()->status_verifikasi)->toBe(Donasi::STATUS_TERVERIFIKASI);
-    expect($donasi->transaksi)->not->toBeNull();
+    expect($donasi->transaksi)->toBeNull();
 });
 
 test('public donation invoice page supports resuming pending payment, masks donor email, hides expired or settled snap tokens, and returns 404 for unknown codes', function () {

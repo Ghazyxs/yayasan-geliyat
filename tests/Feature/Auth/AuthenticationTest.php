@@ -104,7 +104,6 @@ test('seeded super admin and admin can login, access role-restricted routes, use
     $this->get(route('dashboard'))->assertOk();
     $this->get(route('admin.anak-yatim'))->assertOk();
     $this->get(route('admin.donasi'))->assertOk();
-    $this->get(route('admin.rekening'))->assertOk();
     $this->get(route('admin.keuangan'))->assertOk();
     $this->get(route('admin.pengguna'))->assertOk();
 
@@ -130,7 +129,6 @@ test('seeded super admin and admin can login, access role-restricted routes, use
     $this->get(route('dashboard'))->assertOk();
     $this->get(route('admin.anak-yatim'))->assertOk();
     $this->get(route('admin.donasi'))->assertOk();
-    $this->get(route('admin.rekening'))->assertForbidden();
     $this->get(route('admin.keuangan'))->assertForbidden();
     $this->get(route('admin.pengguna'))->assertForbidden();
 
@@ -153,4 +151,15 @@ test('seeded admin and super admin can request forgot password link', function (
     $this->post(route('password.email'), ['email' => $admin->email])
         ->assertSessionHasNoErrors();
     Notification::assertSentTo($admin, ResetPassword::class);
+});
+
+test('public self-registration routes are disabled', function () {
+    $this->get('/register')->assertNotFound();
+
+    $this->post('/register', [
+        'name' => 'Stranger',
+        'email' => 'stranger@example.com',
+        'password' => 'Password123!',
+        'password_confirmation' => 'Password123!',
+    ])->assertNotFound();
 });

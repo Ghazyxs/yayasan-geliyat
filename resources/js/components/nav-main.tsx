@@ -7,6 +7,7 @@ import {
     SidebarMenuItem,
 } from '@/components/ui/sidebar';
 import { useCurrentUrl } from '@/hooks/use-current-url';
+import { toUrl } from '@/lib/utils';
 import type { NavItem } from '@/types';
 
 export function NavMain({
@@ -16,7 +17,7 @@ export function NavMain({
     items: NavItem[];
     label?: string;
 }) {
-    const { isCurrentUrl } = useCurrentUrl();
+    const { currentUrl } = useCurrentUrl();
 
     return (
         <SidebarGroup className="px-2 py-0">
@@ -25,7 +26,13 @@ export function NavMain({
             </SidebarGroupLabel>
             <SidebarMenu className="gap-1.5">
                 {items.map((item) => {
-                    const active = isCurrentUrl(item.href);
+                    const hrefPath = toUrl(item.href);
+                    const active =
+                        currentUrl === hrefPath ||
+                        (hrefPath !== '/' &&
+                            currentUrl.startsWith(`${hrefPath}/`)) ||
+                        (hrefPath === '/admin/kegiatan' &&
+                            currentUrl.startsWith('/admin/berita-umum'));
 
                     return (
                         <SidebarMenuItem key={item.title}>

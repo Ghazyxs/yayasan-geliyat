@@ -1,12 +1,6 @@
 import { useState } from 'react';
 import { Link, usePage } from '@inertiajs/react';
-import {
-    ArrowRight,
-    Menu,
-    X,
-    ChevronDown,
-    Globe,
-} from 'lucide-react';
+import { ArrowRight, Menu, X, ChevronDown, Globe } from 'lucide-react';
 import { useLanguage } from '@/hooks/use-language';
 
 interface NavItem {

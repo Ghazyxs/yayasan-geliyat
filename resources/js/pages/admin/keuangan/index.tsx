@@ -1,5 +1,6 @@
 import { Head, router, useForm, usePage } from '@inertiajs/react';
 import { useEffect, useRef, useState } from 'react';
+import { DateInput } from '@/components/admin/date-input';
 import { toast } from 'sonner';
 import { BrandSelect } from '@/components/admin/brand-select';
 import InputError from '@/components/input-error';
@@ -13,31 +14,10 @@ import {
     DialogTitle,
 } from '@/components/ui/dialog';
 
-interface RingkasanPos {
-    masuk: number;
-    keluar: number;
-    saldo: number;
-}
-
-interface RingkasanKonsolidasi {
-    total_pemasukan: number;
-    total_pengeluaran: number;
-    saldo_bersih: number;
-    belum_terklasifikasi: number;
-}
-
-interface RingkasanKeuangan {
-    donasi: RingkasanPos;
-    operasional: RingkasanPos;
-    konsolidasi: RingkasanKonsolidasi;
-}
-
 interface TransaksiItem {
     id: number;
     kode_transaksi: string;
     tipe: 'pemasukan' | 'pengeluaran';
-    sumber_dana: 'donasi' | 'operasional' | null;
-    sumber_dana_label?: string;
     kategori: string;
     nominal: number;
     tanggal_transaksi: string;
@@ -49,7 +29,6 @@ interface TransaksiItem {
     bukti_nota_is_pdf?: boolean;
     created_at_formatted?: string | null;
     pencatat?: { id: number; name: string } | null;
-    donasi?: { id: number; kode_donasi: string; nama_donatur: string } | null;
 }
 
 interface PaginationLink {
@@ -80,14 +59,12 @@ interface KeuanganStats {
 interface KeuanganFilters {
     search: string;
     tipe: string;
-    sumber_dana: string;
     tanggal_dari: string;
     tanggal_sampai: string;
     tanggal: string;
 }
 
 interface KeuanganAdminProps {
-    ringkasan?: RingkasanKeuangan;
     stats?: KeuanganStats;
     transaksiList?: PaginatedTransaksi;
     filters?: KeuanganFilters;
@@ -106,7 +83,6 @@ const DEFAULT_PAGINATION: PaginatedTransaksi = {
 const DEFAULT_FILTERS: KeuanganFilters = {
     search: '',
     tipe: '',
-    sumber_dana: '',
     tanggal_dari: '',
     tanggal_sampai: '',
     tanggal: '',
@@ -125,16 +101,6 @@ function decodePaginationLabel(label: string): string {
 }
 
 export default function KeuanganAdmin({
-    ringkasan = {
-        donasi: { masuk: 0, keluar: 0, saldo: 0 },
-        operasional: { masuk: 0, keluar: 0, saldo: 0 },
-        konsolidasi: {
-            total_pemasukan: 0,
-            total_pengeluaran: 0,
-            saldo_bersih: 0,
-            belum_terklasifikasi: 0,
-        },
-    },
     stats,
     transaksiList = DEFAULT_PAGINATION,
     filters = DEFAULT_FILTERS,
@@ -144,9 +110,9 @@ export default function KeuanganAdmin({
     }>().props;
 
     const summaryStats: KeuanganStats = stats ?? {
-        total_pemasukan: ringkasan.konsolidasi.total_pemasukan,
-        total_pengeluaran: ringkasan.konsolidasi.total_pengeluaran,
-        saldo_kas: ringkasan.konsolidasi.saldo_bersih,
+        total_pemasukan: 0,
+        total_pengeluaran: 0,
+        saldo_kas: 0,
         jumlah_pemasukan: 0,
         jumlah_pengeluaran: 0,
     };
@@ -166,7 +132,6 @@ export default function KeuanganAdmin({
 
     const form = useForm<{
         tipe: 'pemasukan' | 'pengeluaran';
-        sumber_dana: 'donasi' | 'operasional';
         kategori: string;
         nominal: string;
         tanggal_transaksi: string;
@@ -174,7 +139,6 @@ export default function KeuanganAdmin({
         bukti_nota: File | null;
     }>({
         tipe: 'pengeluaran',
-        sumber_dana: 'operasional',
         kategori: '',
         nominal: '',
         tanggal_transaksi: new Date().toISOString().split('T')[0],
@@ -226,11 +190,6 @@ export default function KeuanganAdmin({
         });
     };
 
-    const handleSearchSubmit = (e: React.FormEvent) => {
-        e.preventDefault();
-        applyFilters({ search: searchInput });
-    };
-
     const handleResetFilters = () => {
         setSearchInput('');
         setTipeFilter('');
@@ -255,7 +214,6 @@ export default function KeuanganAdmin({
 
     const openModalWithTipe = (
         tipe: 'pemasukan' | 'pengeluaran',
-        sumber: 'donasi' | 'operasional' = 'operasional',
     ) => {
         form.clearErrors();
         if (buktiInputRef.current) {
@@ -263,7 +221,6 @@ export default function KeuanganAdmin({
         }
         form.setData({
             tipe,
-            sumber_dana: sumber,
             kategori: '',
             nominal: '',
             tanggal_transaksi: new Date().toISOString().split('T')[0],
@@ -316,16 +273,14 @@ export default function KeuanganAdmin({
                             Pengelolaan Keuangan Yayasan
                         </h1>
                         <p className="mt-1 text-sm text-slate-500">
-                            Catatan pemasukan, pengeluaran, dan riwayat
-                            transaksi keuangan yayasan secara jelas dan
-                            transparan.
+                            Catat pemasukan dan pengeluaran kas internal yayasan.
                         </p>
                     </div>
                     <div className="flex flex-wrap items-center gap-2.5">
                         <Button
                             type="button"
                             onClick={() =>
-                                openModalWithTipe('pemasukan', 'operasional')
+                                openModalWithTipe('pemasukan')
                             }
                             className="bg-[#14bace] text-xs font-semibold text-white shadow-xs transition hover:bg-[#0fa0ae]"
                         >
@@ -335,7 +290,7 @@ export default function KeuanganAdmin({
                             type="button"
                             variant="outline"
                             onClick={() =>
-                                openModalWithTipe('pengeluaran', 'operasional')
+                                openModalWithTipe('pengeluaran')
                             }
                             className="border-rose-200 bg-white text-xs font-semibold text-rose-600 shadow-none hover:bg-rose-50 hover:text-rose-700"
                         >
@@ -392,7 +347,7 @@ export default function KeuanganAdmin({
                             Riwayat Transaksi Keuangan
                         </h2>
                         <p className="text-xs text-slate-500">
-                            Seluruh pemasukan donasi, pemasukan lainnya, dan
+                            Riwayat pemasukan dan
                             pengeluaran operasional yayasan.
                         </p>
                     </div>
@@ -429,8 +384,8 @@ export default function KeuanganAdmin({
 
                                 {/* Penanggalan dengan Pemisah */}
                                 <div className="flex items-center gap-2">
-                                    <input
-                                        type="date"
+                                    <DateInput
+                                        pickerLabel="Pilih tanggal awal" containerClassName="w-36"
                                         value={tanggalDari}
                                         onChange={(e) => {
                                             const val = e.target.value;
@@ -439,22 +394,24 @@ export default function KeuanganAdmin({
                                         }}
                                         title="Dari Tanggal"
                                         aria-label="Filter Dari Tanggal"
-                                        className="h-9 w-36 rounded-lg border border-[#cbebf0] bg-[#f7fcfd] px-2.5 text-xs text-[#087f8c] focus:border-[#14bace] focus:ring-2 focus:ring-[#14bace]/20 focus:outline-hidden"
+                                        className="h-9 w-full rounded-lg border border-[#cbebf0] bg-[#f7fcfd] px-2.5 text-xs text-[#087f8c] focus:border-[#14bace] focus:ring-2 focus:ring-[#14bace]/20 focus:outline-hidden"
                                     />
                                     <span className="text-xs font-semibold text-slate-400">
                                         s/d
                                     </span>
-                                    <input
-                                        type="date"
+                                    <DateInput
+                                        pickerLabel="Pilih tanggal akhir" containerClassName="w-36"
                                         value={tanggalSampai}
                                         onChange={(e) => {
                                             const val = e.target.value;
                                             setTanggalSampai(val);
-                                            applyFilters({ tanggal_sampai: val });
+                                            applyFilters({
+                                                tanggal_sampai: val,
+                                            });
                                         }}
                                         title="Sampai Tanggal"
                                         aria-label="Filter Sampai Tanggal"
-                                        className="h-9 w-36 rounded-lg border border-[#cbebf0] bg-[#f7fcfd] px-2.5 text-xs text-[#087f8c] focus:border-[#14bace] focus:ring-2 focus:ring-[#14bace]/20 focus:outline-hidden"
+                                        className="h-9 w-full rounded-lg border border-[#cbebf0] bg-[#f7fcfd] px-2.5 text-xs text-[#087f8c] focus:border-[#14bace] focus:ring-2 focus:ring-[#14bace]/20 focus:outline-hidden"
                                     />
                                 </div>
                             </div>
@@ -510,7 +467,7 @@ export default function KeuanganAdmin({
                                                     <p className="text-xs text-slate-400">
                                                         {hasActiveFilters
                                                             ? 'Coba ubah kata kunci pencarian, jenis transaksi, atau rentang tanggal.'
-                                                            : 'Pemasukan dari donasi serta catatan pemasukan/pengeluaran manual akan muncul di sini.'}
+                                                            : 'Catatan pemasukan dan pengeluaran kas internal akan muncul di sini.'}
                                                     </p>
                                                 </div>
                                             </td>
@@ -548,13 +505,6 @@ export default function KeuanganAdmin({
                                                                 ? 'Pemasukan (Dana Masuk)'
                                                                 : 'Pengeluaran (Dana Keluar)'}
                                                         </span>
-                                                        <div className="mt-1 text-[11px] text-slate-500">
-                                                            {item.sumber_dana_label ||
-                                                                (item.sumber_dana ===
-                                                                'donasi'
-                                                                    ? 'Dana Donasi'
-                                                                    : 'Dana Operasional')}
-                                                        </div>
                                                     </td>
 
                                                     <td className="px-4 py-3.5 align-top">
@@ -564,21 +514,6 @@ export default function KeuanganAdmin({
                                                         <p className="mt-0.5 line-clamp-2 max-w-sm text-[11px] text-slate-500">
                                                             {item.keterangan}
                                                         </p>
-                                                        {item.donasi && (
-                                                            <div className="mt-1 text-[11px] font-medium text-[#087f8c]">
-                                                                Donasi:{' '}
-                                                                {
-                                                                    item.donasi
-                                                                        .kode_donasi
-                                                                }{' '}
-                                                                (
-                                                                {
-                                                                    item.donasi
-                                                                        .nama_donatur
-                                                                }
-                                                                )
-                                                            </div>
-                                                        )}
                                                     </td>
 
                                                     <td className="px-4 py-3.5 align-top">
@@ -791,18 +726,6 @@ export default function KeuanganAdmin({
                                             {detailItem.kategori}
                                         </p>
                                     </div>
-                                    <div>
-                                        <span className="text-[11px] text-slate-400">
-                                            Sumber Dana
-                                        </span>
-                                        <p className="mt-0.5 font-medium text-[#087f8c]">
-                                            {detailItem.sumber_dana_label ||
-                                                (detailItem.sumber_dana ===
-                                                'donasi'
-                                                    ? 'Dana Donasi'
-                                                    : 'Dana Operasional')}
-                                        </p>
-                                    </div>
                                     <div className="sm:col-span-2">
                                         <span className="text-[11px] text-slate-400">
                                             Keterangan Transaksi
@@ -817,42 +740,11 @@ export default function KeuanganAdmin({
                                         </span>
                                         <p className="mt-0.5 font-medium text-slate-700">
                                             {detailItem.pencatat?.name ||
-                                                'Otomatis dari Sistem Donasi'}
+                                                'Pencatat tidak tersedia'}
                                         </p>
                                     </div>
                                 </div>
 
-                                {detailItem.donasi && (
-                                    <div className="rounded-xl border border-[#cbebf0] bg-[#f7fcfd] p-4">
-                                        <span className="text-xs font-semibold text-[#087f8c]">
-                                            Sumber Donasi Terkait
-                                        </span>
-                                        <div className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-2">
-                                            <div>
-                                                <span className="text-[11px] text-slate-400">
-                                                    Kode Donasi
-                                                </span>
-                                                <p className="font-mono font-bold text-slate-800">
-                                                    {
-                                                        detailItem.donasi
-                                                            .kode_donasi
-                                                    }
-                                                </p>
-                                            </div>
-                                            <div>
-                                                <span className="text-[11px] text-slate-400">
-                                                    Nama Donatur
-                                                </span>
-                                                <p className="font-semibold text-slate-800">
-                                                    {
-                                                        detailItem.donasi
-                                                            .nama_donatur
-                                                    }
-                                                </p>
-                                            </div>
-                                        </div>
-                                    </div>
-                                )}
 
                                 {detailItem.has_bukti_nota &&
                                     detailItem.bukti_nota_url && (
@@ -947,33 +839,6 @@ export default function KeuanganAdmin({
                                 <InputError message={form.errors.tipe} />
                             </div>
 
-                            <div>
-                                <label className="mb-1 block font-semibold text-slate-700">
-                                    Sumber Dana{' '}
-                                    <span className="text-rose-500">*</span>
-                                </label>
-                                <BrandSelect
-                                    ariaLabel="Sumber Dana"
-                                    value={form.data.sumber_dana}
-                                    onValueChange={(val) =>
-                                        form.setData(
-                                            'sumber_dana',
-                                            val as 'donasi' | 'operasional',
-                                        )
-                                    }
-                                    options={[
-                                        {
-                                            value: 'operasional',
-                                            label: 'Dana Operasional',
-                                        },
-                                        {
-                                            value: 'donasi',
-                                            label: 'Dana Donasi',
-                                        },
-                                    ]}
-                                />
-                                <InputError message={form.errors.sumber_dana} />
-                            </div>
                         </div>
 
                         <div>
@@ -1030,9 +895,9 @@ export default function KeuanganAdmin({
                                     Tanggal Transaksi{' '}
                                     <span className="text-rose-500">*</span>
                                 </label>
-                                <input
+                                <DateInput
                                     id="tanggal_trx"
-                                    type="date"
+                                    pickerLabel="Pilih tanggal transaksi"
                                     value={form.data.tanggal_transaksi}
                                     onChange={(e) =>
                                         form.setData(

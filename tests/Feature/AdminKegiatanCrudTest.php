@@ -220,7 +220,7 @@ test('admin can crud berita umum and publish automatically to public berita umum
     Storage::disk('public')->assertMissing($oldImg);
 });
 
-test('authorization and validation enforce bidang scoping and required fields on kegiatan module', function () {
+test('authorization allows active admin bidang across bidang, blocks admin without bidang, and validates required fields on kegiatan module', function () {
     $kegiatanKemanusiaan = Kegiatan::create([
         'judul' => 'Santunan Yatim Kemanusiaan',
         'bidang_id' => $this->bidangKemanusiaan->id,
@@ -231,24 +231,61 @@ test('authorization and validation enforce bidang scoping and required fields on
         'created_by' => $this->superAdmin->id,
     ]);
 
-    // Admin Pendidikan ditolak mengedit/menghapus kegiatan Bidang Kemanusiaan
+    // Admin Pendidikan (admin bidang aktif) diizinkan melihat dan memperbarui kegiatan lintas bidang
+    $this->actingAs($this->adminPendidikan)
+        ->get(route('admin.kegiatan.show', $kegiatanKemanusiaan->id))
+        ->assertOk();
+
     $this->actingAs($this->adminPendidikan)
         ->put(route('admin.kegiatan.update', $kegiatanKemanusiaan->id), [
             'jenis_konten' => 'berita_kegiatan',
-            'judul' => 'Tampering',
-            'tanggal_kegiatan' => '2026-11-10',
+            'judul' => 'Santunan Yatim Terpadu',
+            'bidang_id' => $this->bidangKemanusiaan->id,
+            'tanggal_kegiatan' => '2026-11-11',
             'lokasi' => 'Bandung',
-            'isi_berita' => 'Coba ubah lintas bidang',
+            'isi_berita' => 'Kolaborasi lintas bidang yayasan.',
+        ])
+        ->assertRedirect(route('admin.kegiatan'))
+        ->assertSessionHas('success');
+
+    expect($kegiatanKemanusiaan->fresh()->judul)->toBe('Santunan Yatim Terpadu');
+
+    // Admin Pendidikan juga dapat menghapus kegiatan lintas bidang
+    $this->actingAs($this->adminPendidikan)
+        ->delete(route('admin.kegiatan.destroy', $kegiatanKemanusiaan->id))
+        ->assertRedirect(route('admin.kegiatan'))
+        ->assertSessionHas('success');
+
+    expect(Kegiatan::find($kegiatanKemanusiaan->id))->toBeNull();
+
+    // Admin tanpa bidang ditolak total pada index, update, dan delete
+    $kegiatanLain = Kegiatan::create([
+        'judul' => 'Kegiatan Aktif',
+        'bidang_id' => $this->bidangKemanusiaan->id,
+        'kategori' => 'Kemanusiaan',
+        'deskripsi' => 'Deskripsi kegiatan.',
+        'lokasi' => 'Ujungberung',
+        'tanggal_kegiatan' => '2026-11-12',
+        'created_by' => $this->superAdmin->id,
+    ]);
+
+    $this->actingAs($this->adminTanpaBidang)
+        ->get(route('admin.kegiatan'))
+        ->assertForbidden();
+
+    $this->actingAs($this->adminTanpaBidang)
+        ->put(route('admin.kegiatan.update', $kegiatanLain->id), [
+            'jenis_konten' => 'berita_kegiatan',
+            'judul' => 'Ilegal',
+            'bidang_id' => $this->bidangKemanusiaan->id,
+            'tanggal_kegiatan' => '2026-11-12',
+            'lokasi' => 'Bandung',
+            'isi_berita' => 'Ditolak karena tanpa bidang.',
         ])
         ->assertForbidden();
 
-    $this->actingAs($this->adminPendidikan)
-        ->delete(route('admin.kegiatan.destroy', $kegiatanKemanusiaan->id))
-        ->assertForbidden();
-
-    // Admin tanpa bidang ditolak total
     $this->actingAs($this->adminTanpaBidang)
-        ->get(route('admin.kegiatan'))
+        ->delete(route('admin.kegiatan.destroy', $kegiatanLain->id))
         ->assertForbidden();
 
     // Validasi input kosong ditolak
@@ -268,4 +305,69 @@ test('authorization and validation enforce bidang scoping and required fields on
             'lokasi',
             'isi_berita',
         ]);
+});
+
+test('super admin can view dedicated create, show, and edit pages for kegiatan and berita umum', function () {
+    $kegiatan = Kegiatan::create([
+        'judul' => 'Santunan Pendidikan Anak Binaan',
+        'bidang_id' => $this->bidangPendidikan->id,
+        'kategori' => 'Pendidikan',
+        'deskripsi' => 'Penyaluran perlengkapan sekolah.',
+        'lokasi' => 'Bandung',
+        'tanggal_kegiatan' => '2026-11-15',
+        'created_by' => $this->superAdmin->id,
+    ]);
+
+    $berita = BeritaUmum::create([
+        'judul' => 'Informasi Jadwal Santunan',
+        'slug' => 'informasi-jadwal-santunan',
+        'kategori' => 'Informasi',
+        'isi' => 'Isi informasi jadwal santunan.',
+        'tanggal_publikasi' => '2026-11-16',
+        'is_published' => true,
+        'created_by' => $this->superAdmin->id,
+    ]);
+
+    $this->actingAs($this->superAdmin)
+        ->get(route('admin.kegiatan.create'))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('admin/kegiatan/create')
+            ->has('bidangList')
+        );
+
+    $this->actingAs($this->superAdmin)
+        ->get(route('admin.kegiatan.show', $kegiatan))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('admin/kegiatan/show')
+            ->where('item.judul', 'Santunan Pendidikan Anak Binaan')
+        );
+
+    $this->actingAs($this->superAdmin)
+        ->get(route('admin.kegiatan.edit', $kegiatan))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('admin/kegiatan/edit')
+            ->where('item.judul', 'Santunan Pendidikan Anak Binaan')
+            ->has('bidangList')
+        );
+
+    $this->actingAs($this->superAdmin)
+        ->get(route('admin.berita-umum.show', $berita))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('admin/kegiatan/show')
+            ->where('item.judul', 'Informasi Jadwal Santunan')
+            ->where('item.jenis_konten', 'berita_umum')
+        );
+
+    $this->actingAs($this->superAdmin)
+        ->get(route('admin.berita-umum.edit', $berita))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('admin/kegiatan/edit')
+            ->where('item.judul', 'Informasi Jadwal Santunan')
+            ->where('item.jenis_konten', 'berita_umum')
+        );
 });

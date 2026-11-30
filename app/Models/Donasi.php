@@ -141,28 +141,6 @@ class Donasi extends Model
     public const REKENING_DEFAULT_PUBLIK = 'Pembayaran Digital';
 
     /**
-     * Daftar rekening resmi Yayasan Geliyat Mahdiesa Nahate.
-     *
-     * @var array<int, array{kode: string, bank: string, nomor: string, atas_nama: string, icon: string}>
-     */
-    public const REKENING_RESMI = [
-        [
-            'kode' => 'BSI - 7256194821',
-            'bank' => 'Bank Syariah Indonesia (BSI)',
-            'nomor' => '7256194821',
-            'atas_nama' => 'Yayasan Geliyat Mahdiesa Nahate',
-            'icon' => 'BSI',
-        ],
-        [
-            'kode' => 'BRI - 0123-01-098765-53-1',
-            'bank' => 'Bank Rakyat Indonesia (BRI)',
-            'nomor' => '0123-01-098765-53-1',
-            'atas_nama' => 'Yayasan Geliyat Mahdiesa Nahate',
-            'icon' => 'BRI',
-        ],
-    ];
-
-    /**
      * Buat kode donasi unik berformat DON-YYYYMMDD-XXXXXX.
      */
     public static function generateKodeDonasi(): string
@@ -172,35 +150,6 @@ class Donasi extends Model
         } while (self::query()->where('kode_donasi', $kode)->exists());
 
         return $kode;
-    }
-
-    /**
-     * Dapatkan daftar rekening resmi aktif untuk donasi.
-     * Jika database master rekening sudah memiliki data, gunakan data aktif dari database.
-     * Jika database master rekening masih kosong sama sekali (fase transisi awal),
-     * gunakan fallback konfigurasi REKENING_RESMI agar tidak merusak sistem & pengujian lama.
-     *
-     * @return array<int, array{id?: int|null, kode: string, bank: string, nomor: string, atas_nama: string, icon: string}>
-     */
-    public static function daftarRekeningAktif(): array
-    {
-        if (RekeningYayasan::query()->exists()) {
-            return RekeningYayasan::aktif()
-                ->orderBy('nama_bank')
-                ->get()
-                ->map(fn (RekeningYayasan $r) => [
-                    'id' => $r->id,
-                    'kode' => "{$r->nama_bank} - {$r->nomor_rekening}",
-                    'bank' => $r->nama_bank,
-                    'nomor' => $r->nomor_rekening,
-                    'atas_nama' => $r->atas_nama,
-                    'icon' => $r->icon ?? 'BANK',
-                ])
-                ->values()
-                ->all();
-        }
-
-        return self::REKENING_RESMI;
     }
 
     /**
@@ -411,12 +360,7 @@ class Donasi extends Model
     }
 
     /**
-     * Verifikasi donasi dan catat tepat satu transaksi pemasukan.
-     *
-     * Anti transaksi ganda:
-     * 1. Baris donasi dikunci (lockForUpdate) di dalam DB transaction.
-     * 2. Hanya status `menunggu` yang boleh diverifikasi (idempoten).
-     * 3. UNIQUE `transaksi_keuangan.donasi_id` sebagai pengaman terakhir.
+     * Verifikasi donasi dan simpan catatan pemeriksa.
      *
      * @throws DomainException
      */
@@ -441,45 +385,6 @@ class Donasi extends Model
             }
 
             $donasi->update($updateData);
-
-            TransaksiKeuangan::create([
-                'kode_transaksi' => sprintf('TRX-%s-D%06d', now()->format('Ymd'), $donasi->id),
-                'tipe' => TransaksiKeuangan::TIPE_PEMASUKAN,
-                'sumber_dana' => TransaksiKeuangan::SUMBER_DONASI,
-                'kategori' => 'Donasi Terverifikasi',
-                'nominal' => $donasi->nominal,
-                'tanggal_transaksi' => now()->toDateString(),
-                'donasi_id' => $donasi->id,
-                'status_transaksi' => TransaksiKeuangan::STATUS_VALID,
-                'keterangan' => "Penerimaan {$donasi->jenis_donasi} dari {$donasi->nama_donatur} ({$donasi->kode_donasi})",
-                'created_by' => $verifikator->id,
-            ]);
-
-            return $donasi->refresh();
-        });
-    }
-
-    /**
-     * Tolak donasi yang masih menunggu (tidak menyentuh buku kas).
-     *
-     * @throws DomainException
-     */
-    public static function tolak(int $donasiId, User $verifikator, string $alasan): self
-    {
-        return DB::transaction(function () use ($donasiId, $verifikator, $alasan) {
-            /** @var self $donasi */
-            $donasi = self::query()->whereKey($donasiId)->lockForUpdate()->firstOrFail();
-
-            if ($donasi->status_verifikasi !== self::STATUS_MENUNGGU) {
-                throw new DomainException('Hanya donasi berstatus menunggu yang dapat ditolak.');
-            }
-
-            $donasi->update([
-                'status_verifikasi' => self::STATUS_DITOLAK,
-                'verified_at' => now(),
-                'verified_by' => $verifikator->id,
-                'catatan_verifikasi' => $alasan,
-            ]);
 
             return $donasi->refresh();
         });
@@ -526,7 +431,7 @@ class Donasi extends Model
 
     /**
      * Proses notifikasi status transaksi dari Midtrans (Webhook).
-     * Idempoten: pemanggilan berulang tidak akan menggandakan pencatatan kas.
+     * Simpan status pembayaran dan kirim invoice setelah pembayaran lunas.
      *
      * @param  array<string, mixed>  $payload
      *
@@ -554,9 +459,16 @@ class Donasi extends Model
                 'midtrans_notified_at' => now(),
             ];
 
+            if ($donasi->status_verifikasi === self::STATUS_DIBATALKAN && $donasi->verified_at !== null) {
+                // Notifikasi ulang tidak membuka kembali donasi yang dibatalkan pengurus.
+                $donasi->update($commonUpdates);
+
+                return $donasi->refresh();
+            }
+
             // 1. Sukses / Lunas: settlement ATAU (capture dengan fraud_status accept)
             if ($transactionStatus === 'settlement' || ($transactionStatus === 'capture' && $fraudStatus === 'accept')) {
-                // Idempoten: Jika sudah terverifikasi, perbarui metadata notifikasi tanpa duplikasi transaksi buku kas
+                // Idempoten: Jika sudah terverifikasi, perbarui metadata notifikasi tanpa mengubah tanggal verifikasi
                 if ($donasi->status_verifikasi !== self::STATUS_TERVERIFIKASI) {
                     $commonUpdates['status_verifikasi'] = self::STATUS_TERVERIFIKASI;
                     $commonUpdates['verified_at'] = now();
@@ -565,27 +477,6 @@ class Donasi extends Model
                 }
 
                 $donasi->update($commonUpdates);
-
-                // Catat transaksi keuangan otomatis hanya jika belum pernah dicatat
-                $sudahDicatat = TransaksiKeuangan::query()
-                    ->where('donasi_id', $donasi->id)
-                    ->exists();
-
-                if (! $sudahDicatat) {
-                    $paymentLabel = $paymentType ? strtoupper(str_replace('_', ' ', $paymentType)) : 'MIDTRANS';
-                    TransaksiKeuangan::create([
-                        'kode_transaksi' => sprintf('TRX-%s-D%06d', now()->format('Ymd'), $donasi->id),
-                        'tipe' => TransaksiKeuangan::TIPE_PEMASUKAN,
-                        'sumber_dana' => TransaksiKeuangan::SUMBER_DONASI,
-                        'kategori' => 'Donasi Terverifikasi',
-                        'nominal' => $donasi->nominal,
-                        'tanggal_transaksi' => now()->toDateString(),
-                        'donasi_id' => $donasi->id,
-                        'status_transaksi' => TransaksiKeuangan::STATUS_VALID,
-                        'keterangan' => "Penerimaan {$donasi->jenis_donasi} dari {$donasi->nama_donatur} ({$donasi->kode_donasi}) [{$paymentLabel}]",
-                        'created_by' => null, // Dicatat otomatis oleh sistem
-                    ]);
-                }
 
                 return $donasi->refresh();
             }
