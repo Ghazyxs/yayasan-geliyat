@@ -1,4 +1,4 @@
-import { Head, Link } from '@inertiajs/react';
+import { Head, Link, router } from '@inertiajs/react';
 import {
     ArrowLeft,
     ArrowRight,
@@ -39,6 +39,14 @@ export default function BidangDetailPage({
     const { t, translateBidang, translateCategory } = useLanguage();
     const bidang = translateBidang(rawBidang);
 
+    const handleBack = () => {
+        if (window.history.length > 1) {
+            window.history.back();
+            return;
+        }
+        router.visit('/#bidang');
+    };
+
     return (
         <PublicLayout>
             <Head
@@ -58,34 +66,21 @@ export default function BidangDetailPage({
                             {t('Beranda', 'Home')}
                         </Link>
                         <ChevronRight className="size-3.5 text-gray-400" />
-                        <Link
-                            href="/bidang"
-                            prefetch={false}
-                            className="transition-colors hover:text-[#14bace]"
-                        >
-                            {t('Empat Bidang', 'Four Divisions')}
-                        </Link>
-                        <ChevronRight className="size-3.5 text-gray-400" />
                         <span className="font-semibold text-[#186972]">
                             {bidang.nama}
                         </span>
                     </nav>
 
-                    {/* Back Link */}
+                    {/* Back Button */}
                     <div className="mt-4">
-                        <Link
-                            href="/bidang"
-                            prefetch={false}
+                        <button
+                            type="button"
+                            onClick={handleBack}
                             className="inline-flex items-center gap-2 rounded-lg border border-[#e4eaec] bg-white px-3.5 py-1.5 font-poppins text-xs font-semibold text-[#1d2b2d] shadow-2xs transition hover:border-[#14bace] hover:text-[#087f8c]"
                         >
                             <ArrowLeft className="size-3.5" />
-                            <span>
-                                {t(
-                                    'Kembali ke Daftar Bidang',
-                                    'Back to Divisions List',
-                                )}
-                            </span>
-                        </Link>
+                            <span>{t('Kembali', 'Back')}</span>
+                        </button>
                     </div>
 
                     {/* Hero Header Grid */}
@@ -463,7 +458,7 @@ export default function BidangDetailPage({
                                 </h2>
                             </div>
                             <Link
-                                href="/bidang"
+                                href="/#bidang"
                                 prefetch={false}
                                 className="hidden items-center gap-1.5 font-poppins text-xs font-semibold text-[#087f8c] hover:text-[#14bace] sm:inline-flex"
                             >

@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Form, Head, Link, usePage } from '@inertiajs/react';
-import { ShieldCheck, ArrowLeft, CheckCircle2 } from 'lucide-react';
+import { ArrowLeft, CheckCircle2 } from 'lucide-react';
 import InputError from '@/components/input-error';
 import PasswordInput from '@/components/password-input';
 import TextLink from '@/components/text-link';
@@ -38,109 +38,46 @@ export default function Login({
     };
 
     return (
-        <div className="flex min-h-screen w-full flex-col bg-white font-poppins text-[#1d2b2d] selection:bg-[#14bace]/20 selection:text-[#087f8c] lg:flex-row">
+        <div className="grid min-h-screen w-full grid-cols-1 bg-white font-poppins text-[#1d2b2d] selection:bg-[#14bace]/20 selection:text-[#087f8c] lg:grid-cols-2">
             <Head title="Masuk ke Admin Panel - Yayasan Geliyat" />
 
-            {/* Left Column: Geliyat Story & Visual Banner (Hidden on mobile, visible on desktop) */}
-            <div className="hidden flex-col justify-between border-r border-[#cbebf0] bg-[#e8f8fa] p-10 lg:flex lg:w-1/2 xl:w-[52%] xl:p-14">
-                {/* Branding Top */}
-                <div className="flex items-center gap-3.5">
-                    <div className="flex size-12 shrink-0 items-center justify-center rounded-xl border border-[#d2f0f4] bg-white p-1 shadow-sm">
-                        <img
-                            src="/images/logo.png"
-                            alt="Logo Yayasan Geliyat"
-                            className="size-10 object-contain"
-                        />
-                    </div>
-                    <div>
-                        <h2 className="font-poppins text-lg leading-none font-bold tracking-tight text-[#1b2929]">
-                            GELIYAT
-                        </h2>
-                        <span className="font-poppins text-[11px] font-medium tracking-wider text-[#718083] uppercase">
-                            Admin Panel
-                        </span>
-                    </div>
-                </div>
-
-                {/* Banner Photo & Mission Quote */}
-                <div className="my-auto max-w-lg py-6">
-                    <div className="relative aspect-[4/3] overflow-hidden rounded-3xl border-2 border-white bg-teal-100 shadow-md">
-                        <img
-                            src="/images/login-banner.png"
-                            alt="Kegiatan pendampingan anak yatim Yayasan Geliyat"
-                            className="size-full object-cover"
-                        />
-                        <div className="absolute inset-0 bg-gradient-to-t from-black/40 via-transparent to-transparent" />
-                    </div>
-
-                    <div className="mt-8 space-y-3">
-                        <h3 className="font-poppins text-2xl leading-snug font-bold text-[#1b2929] xl:text-3xl">
-                            Bersama merawat harapan, satu langkah setiap hari.
-                        </h3>
-                        <p className="font-poppins text-sm leading-relaxed text-[#718083]">
-                            Ruang kerja untuk mendampingi anak binaan, mengelola
-                            donasi secara transparan, dan menjaga amanah para
-                            donatur demi generasi masa depan.
-                        </p>
-                    </div>
-                </div>
-
-                {/* Left Bottom Footer */}
-                <div className="flex items-center justify-between border-t border-[#d2eff3] pt-4 text-xs text-[#718083]">
-                    <span className="text-[11px] font-semibold tracking-wider uppercase">
-                        GERAKAN PEDULI YATIM • YAYASAN GELIYAT
-                    </span>
-                    <Link
-                        href={home()}
-                        className="inline-flex items-center gap-1.5 text-xs font-medium text-[#087f8c] hover:underline"
-                    >
-                        <ArrowLeft className="size-3.5" /> Beranda Web
-                    </Link>
-                </div>
-            </div>
-
-            {/* Right Column: Login Form */}
-            <div className="flex min-h-screen w-full flex-col justify-between p-6 sm:p-10 md:p-14 lg:w-1/2 lg:p-12 xl:w-[48%] xl:p-16">
-                {/* Mobile Top Navigation */}
-                <div className="flex items-center justify-between border-b border-gray-100 pb-6 lg:hidden">
+            {/* Left Column: Clean Minimalist Login Form */}
+            <div className="flex min-h-screen flex-col justify-between px-6 py-8 sm:px-12 lg:px-16 xl:px-20">
+                {/* Top Brand & Back to Home */}
+                <div className="flex items-center justify-between">
                     <Link href={home()} className="flex items-center gap-2.5">
                         <img
                             src="/images/logo.png"
-                            alt="Geliyat"
+                            alt="Logo Yayasan Geliyat"
                             className="size-9 object-contain"
                         />
-                        <div>
-                            <span className="block text-sm leading-tight font-bold text-[#1b2929]">
+                        <div className="leading-tight">
+                            <span className="block text-sm font-bold tracking-tight text-[#1b2929]">
                                 GELIYAT
                             </span>
-                            <span className="text-[10px] font-medium text-gray-500">
+                            <span className="text-[10px] font-medium tracking-wider text-[#718083] uppercase">
                                 Admin Panel
                             </span>
                         </div>
                     </Link>
+
                     <Link
                         href={home()}
-                        className="inline-flex items-center gap-1 text-xs font-medium text-[#087f8c]"
+                        className="inline-flex items-center gap-1.5 text-xs font-medium text-[#718083] transition-colors hover:text-[#186972]"
                     >
-                        <ArrowLeft className="size-3" /> Beranda
+                        <ArrowLeft className="size-3.5" />
+                        <span>Beranda</span>
                     </Link>
                 </div>
 
-                {/* Form Container */}
-                <div className="mx-auto my-auto w-full max-w-md py-6">
-                    {/* Status Badge */}
-                    <div className="mb-4 inline-flex items-center gap-2 rounded-full border border-[#cbebf0] bg-[#e8f8fa] px-3 py-1 text-xs font-semibold text-[#087f8c]">
-                        <span className="size-2 animate-pulse rounded-full bg-[#14bace]" />
-                        Akses internal yayasan
-                    </div>
-
-                    {/* Header Text */}
-                    <h1 className="font-poppins text-2xl font-bold tracking-tight text-[#1b2929] sm:text-3xl">
-                        Selamat Datang di Admin Panel Geliyat
+                {/* Centered Form Container */}
+                <div className="mx-auto my-auto w-full max-w-[400px] py-10">
+                    <h1 className="font-poppins text-3xl font-semibold tracking-tight text-[#1b2929] sm:text-4xl">
+                        Masuk
                     </h1>
-                    <p className="mt-2 mb-8 font-poppins text-sm text-[#718083]">
-                        Masuk untuk melanjutkan kebaikan dan mengelola amanah
-                        bersama.
+                    <p className="mt-2.5 mb-9 text-sm text-[#718083]">
+                        Silakan masuk untuk menggunakan Admin Panel Yayasan
+                        Geliyat Mahdiesa Nahate.
                     </p>
 
                     {status && (
@@ -150,20 +87,19 @@ export default function Login({
                         </div>
                     )}
 
-                    {/* Login Form */}
                     <Form
                         {...store.form()}
                         resetOnSuccess={['password']}
-                        className="space-y-5"
+                        className="space-y-6"
                     >
                         {({ processing, errors }) => (
                             <>
-                                <div className="space-y-1.5">
+                                <div className="space-y-1">
                                     <Label
                                         htmlFor="email"
-                                        className="font-poppins text-xs font-semibold text-[#1b2929]"
+                                        className="sr-only"
                                     >
-                                        Email / Username
+                                        Email
                                     </Label>
                                     <Input
                                         id="email"
@@ -177,30 +113,19 @@ export default function Login({
                                         autoFocus
                                         tabIndex={1}
                                         autoComplete="email"
-                                        placeholder="nama@geliyat.example"
-                                        className="h-11 rounded-lg border-gray-200 text-sm focus-visible:border-[#14bace] focus-visible:ring-[#14bace]"
+                                        placeholder="Email"
+                                        className="h-11 rounded-none border-0 border-b border-gray-200 bg-transparent px-0 text-sm text-[#1b2929] shadow-none placeholder:text-gray-400 focus-visible:border-[#14bace] focus-visible:ring-0"
                                     />
                                     <InputError message={errors.email} />
                                 </div>
 
-                                <div className="space-y-1.5">
-                                    <div className="flex items-center justify-between">
-                                        <Label
-                                            htmlFor="password"
-                                            className="font-poppins text-xs font-semibold text-[#1b2929]"
-                                        >
-                                            Password
-                                        </Label>
-                                        {canResetPassword && (
-                                            <TextLink
-                                                href={request()}
-                                                className="text-xs text-[#087f8c] hover:underline"
-                                                tabIndex={5}
-                                            >
-                                                Lupa password?
-                                            </TextLink>
-                                        )}
-                                    </div>
+                                <div className="space-y-1">
+                                    <Label
+                                        htmlFor="password"
+                                        className="sr-only"
+                                    >
+                                        Password
+                                    </Label>
                                     <PasswordInput
                                         id="password"
                                         name="password"
@@ -211,8 +136,8 @@ export default function Login({
                                         required
                                         tabIndex={2}
                                         autoComplete="current-password"
-                                        placeholder="Masukkan password Anda"
-                                        className="h-11 rounded-lg border-gray-200 text-sm focus-visible:border-[#14bace] focus-visible:ring-[#14bace]"
+                                        placeholder="Password"
+                                        className="h-11 rounded-none border-0 border-b border-gray-200 bg-transparent px-0 pr-9 text-sm text-[#1b2929] shadow-none placeholder:text-gray-400 focus-visible:border-[#14bace] focus-visible:ring-0"
                                     />
                                     <InputError message={errors.password} />
                                 </div>
@@ -230,52 +155,43 @@ export default function Login({
                                         />
                                         <Label
                                             htmlFor="remember"
-                                            className="cursor-pointer text-xs font-normal text-gray-600"
+                                            className="cursor-pointer text-xs font-normal text-gray-500"
                                         >
-                                            Ingat saya di perangkat ini
+                                            Ingat saya
                                         </Label>
                                     </div>
-                                    <span className="text-xs text-[#718083]">
-                                        Gunakan akun terdaftar
-                                    </span>
+                                    {canResetPassword && (
+                                        <TextLink
+                                            href={request()}
+                                            className="text-xs font-medium text-[#186972] hover:text-[#14bace] hover:underline"
+                                            tabIndex={5}
+                                        >
+                                            Lupa password?
+                                        </TextLink>
+                                    )}
                                 </div>
 
                                 <Button
                                     type="submit"
-                                    className="mt-2 h-11 w-full rounded-lg bg-[#12b8c8] text-sm font-medium text-white shadow-sm transition-all duration-200 hover:bg-[#0ea5b5]"
+                                    className="mt-4 h-12 w-full rounded-lg bg-[#1d2b2d] text-sm font-medium text-white shadow-sm transition-colors duration-200 hover:bg-[#186972]"
                                     tabIndex={4}
                                     disabled={processing}
                                 >
                                     {processing && (
                                         <Spinner className="mr-2 size-4" />
                                     )}
-                                    Masuk ke Admin Panel
+                                    Masuk
                                 </Button>
                             </>
                         )}
                     </Form>
 
-                    {/* Role Access Information Card */}
-                    <div className="mt-6 flex items-start gap-3 rounded-xl border border-[#dff1f4] bg-[#f8fbfb] p-3.5">
-                        <ShieldCheck className="mt-0.5 size-5 shrink-0 text-[#087f8c]" />
-                        <div className="text-xs leading-relaxed text-[#526b70]">
-                            <strong className="font-medium text-[#1b2929]">
-                                Keamanan & Hak Akses:
-                            </strong>
-                            <p className="mt-0.5">
-                                Hak akses menu disesuaikan dengan peran Anda
-                                (Admin Bidang / Super Admin). Hubungi Super
-                                Admin jika membutuhkan perubahan wewenang.
-                            </p>
-                        </div>
-                    </div>
-
                     {/* Testing Convenience: Demo Credentials Pills — hanya di local development */}
                     {isLocalEnv && (
-                        <div className="mt-6 rounded-lg border border-dashed border-amber-200 bg-amber-50 p-3 text-xs">
-                            <div className="mb-2 flex items-center justify-between font-medium text-amber-600">
+                        <div className="mt-8 rounded-xl border border-dashed border-amber-200 bg-amber-50/70 p-3 text-xs">
+                            <div className="mb-2 flex items-center justify-between font-medium text-amber-700">
                                 <span>Akun Demo (Dev Only):</span>
-                                <span className="text-[10px] text-amber-400">
+                                <span className="text-[10px] text-amber-500">
                                     Klik untuk isi otomatis
                                 </span>
                             </div>
@@ -305,11 +221,33 @@ export default function Login({
                     )}
                 </div>
 
-                {/* Bottom Copyright */}
-                <div className="border-t border-gray-100 pt-6 text-center text-xs text-[#718083]">
-                    <p>
-                        © 2026 Yayasan Geliyat • Akses Terbatas Khusus Pengurus
-                    </p>
+                {/* Subtle Bottom Copyright */}
+                <div className="text-center text-[11px] text-gray-400 lg:text-left">
+                    &copy; {new Date().getFullYear()} Yayasan Geliyat Mahdiesa
+                    Nahate
+                </div>
+            </div>
+
+            {/* Right Column: Full-Bleed Photo Panel */}
+            <div className="hidden p-3 lg:flex lg:p-4">
+                <div className="relative h-full w-full overflow-hidden rounded-2xl bg-[#1d2b2d]">
+                    <img
+                        src="/images/login-hero.jpg"
+                        alt="Kegiatan Ulin Bareng Yatim Yayasan Geliyat"
+                        className="size-full object-cover object-center"
+                    />
+                    <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/25 to-transparent" />
+                    <div className="absolute right-0 bottom-0 left-0 p-8 text-white xl:p-10">
+                        <h2 className="font-poppins text-2xl leading-tight font-bold tracking-tight xl:text-3xl">
+                            Peduli. Membina. Memberdayakan.
+                        </h2>
+                        <p className="mt-3 max-w-lg text-xs leading-relaxed text-white/85 xl:text-sm">
+                            Ruang kerja pengurus Yayasan Geliyat Mahdiesa Nahate
+                            untuk mendampingi anak yatim, mengelola donasi
+                            secara transparan, dan menjaga amanah para donatur
+                            dengan sepenuh hati.
+                        </p>
+                    </div>
                 </div>
             </div>
         </div>
