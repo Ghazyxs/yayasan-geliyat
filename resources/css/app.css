@@ -153,6 +153,14 @@
     }
 }
 
+/* Cegah Radix/react-remove-scroll menggeser layout & mematahkan header sticky saat modal/dialog dibuka */
+html body[data-scroll-locked] {
+    overflow: visible !important;
+    overflow-x: clip !important;
+    margin-right: 0 !important;
+    padding-right: 0 !important;
+}
+
 @layer utilities {
     .no-scrollbar::-webkit-scrollbar {
         display: none;

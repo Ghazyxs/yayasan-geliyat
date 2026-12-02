@@ -94,64 +94,39 @@ export default function Dashboard({
                     </p>
                 </div>
 
-                {/* Role Switcher & User Account Card */}
-                <div className="flex flex-wrap items-center gap-2">
-                    {isLocalEnv && (
-                        <div
-                            className="flex flex-wrap items-center gap-1.5 rounded-xl border border-amber-200 bg-amber-50 p-1 text-xs shadow-xs"
-                            title="Dev only — tidak tampil di production"
+                {/* Role Switcher (Dev Only) */}
+                {isLocalEnv && (
+                    <div
+                        className="flex flex-wrap items-center gap-1.5 rounded-xl border border-amber-200 bg-amber-50 p-1 text-xs shadow-xs"
+                        title="Dev only — tidak tampil di production"
+                    >
+                        <span className="px-2 text-[10px] font-medium text-amber-500">
+                            Uji Peran:
+                        </span>
+                        <a
+                            href="/switch-role/super_admin"
+                            className={`rounded-lg px-2.5 py-1 font-medium transition-colors ${
+                                isSuperAdmin
+                                    ? 'bg-[#14bace] font-semibold text-white'
+                                    : 'text-gray-600 hover:bg-gray-100'
+                            }`}
+                            title="Beralih ke Super Admin (Ketua)"
                         >
-                            <span className="px-2 text-[10px] font-medium text-amber-500">
-                                Uji Peran:
-                            </span>
-                            <a
-                                href="/switch-role/super_admin"
-                                className={`rounded-lg px-2.5 py-1 font-medium transition-colors ${
-                                    isSuperAdmin
-                                        ? 'bg-[#14bace] font-semibold text-white'
-                                        : 'text-gray-600 hover:bg-gray-100'
-                                }`}
-                                title="Beralih ke Super Admin (Ketua)"
-                            >
-                                Super Admin
-                            </a>
-                            <a
-                                href="/switch-role/admin"
-                                className={`rounded-lg px-2.5 py-1 font-medium transition-colors ${
-                                    !isSuperAdmin
-                                        ? 'bg-[#14bace] font-semibold text-white'
-                                        : 'text-gray-600 hover:bg-gray-100'
-                                }`}
-                                title="Beralih ke Admin Bidang"
-                            >
-                                Admin Bidang
-                            </a>
-                        </div>
-                    )}
-
-                    <div className="flex max-w-full min-w-0 items-center gap-2.5 rounded-xl border border-[#e4eaec] bg-white px-3 py-1.5 shadow-2xs sm:gap-3">
-                        <div className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-[#e8f8fa] font-bold text-[#087f8c]">
-                            {user?.name ? user.name.charAt(0) : 'U'}
-                        </div>
-                        <div className="min-w-0 text-left text-xs">
-                            <span className="block truncate font-semibold text-[#1b2929]">
-                                {user?.name}
-                            </span>
-                            <span className="text-[10px] text-gray-500">
-                                {isSuperAdmin ? 'Super Admin' : 'Admin Bidang'}
-                            </span>
-                        </div>
-                        <Link
-                            href="/logout"
-                            method="post"
-                            as="button"
-                            className="ml-1 shrink-0 rounded-lg px-2 py-1 text-[11px] font-semibold text-rose-500 transition-colors hover:bg-rose-50 hover:text-rose-700 sm:ml-2"
-                            title="Keluar Akun"
+                            Super Admin
+                        </a>
+                        <a
+                            href="/switch-role/admin"
+                            className={`rounded-lg px-2.5 py-1 font-medium transition-colors ${
+                                !isSuperAdmin
+                                    ? 'bg-[#14bace] font-semibold text-white'
+                                    : 'text-gray-600 hover:bg-gray-100'
+                            }`}
+                            title="Beralih ke Admin Bidang"
                         >
-                            Keluar
-                        </Link>
+                            Admin Bidang
+                        </a>
                     </div>
-                </div>
+                )}
             </div>
 
             {/* SUPER ADMIN VIEW */}

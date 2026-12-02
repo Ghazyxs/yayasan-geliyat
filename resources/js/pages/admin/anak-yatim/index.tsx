@@ -189,10 +189,11 @@ export default function AnakYatimAdmin() {
                 {/* Flash Alert Banner */}
                 {bannerMessage && (
                     <div
-                        className={`flex items-center justify-between gap-3 rounded-xl border px-4 py-3 text-sm transition-all ${bannerMessage.type === 'success'
+                        className={`flex items-center justify-between gap-3 rounded-xl border px-4 py-3 text-sm transition-all ${
+                            bannerMessage.type === 'success'
                                 ? 'border-emerald-200 bg-emerald-50/80 text-emerald-800'
                                 : 'border-rose-200 bg-rose-50/80 text-rose-800'
-                            }`}
+                        }`}
                     >
                         <span className="font-medium">
                             {bannerMessage.text}
@@ -208,48 +209,48 @@ export default function AnakYatimAdmin() {
                 )}
 
                 {/* Summary Cards berdasarkan Jenjang Pendidikan */}
-                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-5">
-                    <div className="rounded-xl border border-t-4 border-[#e4eaec] border-t-[#14bace] bg-white p-5 shadow-2xs">
-                        <span className="text-xs font-semibold tracking-wide text-slate-500 uppercase">
+                <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-5">
+                    <div className="rounded-xl border border-t-4 border-[#e4eaec] border-t-[#14bace] bg-white p-3.5 shadow-2xs sm:p-5">
+                        <span className="text-[11px] font-semibold tracking-wide text-slate-500 uppercase sm:text-xs">
                             Anak SD
                         </span>
-                        <p className="mt-2 text-2xl font-bold text-slate-800">
+                        <p className="mt-1.5 text-xl font-bold text-slate-800 sm:mt-2 sm:text-2xl">
                             {stats.sd}
                         </p>
                     </div>
 
-                    <div className="rounded-xl border border-t-4 border-[#e4eaec] border-t-[#087f8c] bg-white p-5 shadow-2xs">
-                        <span className="text-xs font-semibold tracking-wide text-slate-500 uppercase">
+                    <div className="rounded-xl border border-t-4 border-[#e4eaec] border-t-[#087f8c] bg-white p-3.5 shadow-2xs sm:p-5">
+                        <span className="text-[11px] font-semibold tracking-wide text-slate-500 uppercase sm:text-xs">
                             Anak SMP
                         </span>
-                        <p className="mt-2 text-2xl font-bold text-slate-800">
+                        <p className="mt-1.5 text-xl font-bold text-slate-800 sm:mt-2 sm:text-2xl">
                             {stats.smp}
                         </p>
                     </div>
 
-                    <div className="rounded-xl border border-t-4 border-[#e4eaec] border-t-indigo-500 bg-white p-5 shadow-2xs">
-                        <span className="text-xs font-semibold tracking-wide text-slate-500 uppercase">
+                    <div className="rounded-xl border border-t-4 border-[#e4eaec] border-t-indigo-500 bg-white p-3.5 shadow-2xs sm:p-5">
+                        <span className="text-[11px] font-semibold tracking-wide text-slate-500 uppercase sm:text-xs">
                             Anak SMA
                         </span>
-                        <p className="mt-2 text-2xl font-bold text-slate-800">
+                        <p className="mt-1.5 text-xl font-bold text-slate-800 sm:mt-2 sm:text-2xl">
                             {stats.sma}
                         </p>
                     </div>
 
-                    <div className="rounded-xl border border-t-4 border-[#e4eaec] border-t-cyan-700 bg-white p-5 shadow-2xs">
-                        <span className="text-xs font-semibold tracking-wide text-slate-500 uppercase">
+                    <div className="rounded-xl border border-t-4 border-[#e4eaec] border-t-cyan-700 bg-white p-3.5 shadow-2xs sm:p-5">
+                        <span className="text-[11px] font-semibold tracking-wide text-slate-500 uppercase sm:text-xs">
                             Perguruan Tinggi
                         </span>
-                        <p className="mt-2 text-2xl font-bold text-slate-800">
+                        <p className="mt-1.5 text-xl font-bold text-slate-800 sm:mt-2 sm:text-2xl">
                             {stats.perguruan_tinggi}
                         </p>
                     </div>
 
-                    <div className="rounded-xl border border-t-4 border-[#e4eaec] border-t-slate-400 bg-white p-5 shadow-2xs">
-                        <span className="text-xs font-semibold tracking-wide text-slate-500 uppercase">
+                    <div className="col-span-2 rounded-xl border border-t-4 border-[#e4eaec] border-t-slate-400 bg-white p-3.5 shadow-2xs sm:p-5 lg:col-span-1">
+                        <span className="text-[11px] font-semibold tracking-wide text-slate-500 uppercase sm:text-xs">
                             Lainnya
                         </span>
-                        <p className="mt-2 text-2xl font-bold text-slate-800">
+                        <p className="mt-1.5 text-xl font-bold text-slate-800 sm:mt-2 sm:text-2xl">
                             {stats.lainnya}
                         </p>
                     </div>
@@ -437,7 +438,7 @@ export default function AnakYatimAdmin() {
                                                             <span>•</span>
                                                             <span>
                                                                 {item.jenis_kelamin ===
-                                                                    'L'
+                                                                'L'
                                                                     ? 'Laki-laki'
                                                                     : 'Perempuan'}
                                                             </span>
@@ -483,24 +484,25 @@ export default function AnakYatimAdmin() {
                                                         </div>
                                                         {(item.no_telepon ||
                                                             item.no_telepon_wali) && (
-                                                                <div className="mt-0.5 text-[11px] text-slate-500">
-                                                                    Telp:{' '}
-                                                                    {item.no_telepon ||
-                                                                        item.no_telepon_wali}
-                                                                </div>
-                                                            )}
+                                                            <div className="mt-0.5 text-[11px] text-slate-500">
+                                                                Telp:{' '}
+                                                                {item.no_telepon ||
+                                                                    item.no_telepon_wali}
+                                                            </div>
+                                                        )}
                                                     </td>
 
                                                     <td className="px-5 py-4 align-top">
                                                         <span
-                                                            className={`inline-flex w-fit items-center rounded-full border px-2.5 py-0.5 text-[11px] font-semibold capitalize ${item.status_santunan ===
-                                                                    'menerima'
+                                                            className={`inline-flex w-fit items-center rounded-full border px-2.5 py-0.5 text-[11px] font-semibold capitalize ${
+                                                                item.status_santunan ===
+                                                                'menerima'
                                                                     ? 'border-teal-200 bg-[#e8f8fa] text-[#087f8c]'
                                                                     : 'border-amber-200 bg-amber-50 text-amber-700'
-                                                                }`}
+                                                            }`}
                                                         >
                                                             {item.status_santunan ===
-                                                                'menerima'
+                                                            'menerima'
                                                                 ? 'Menerima'
                                                                 : 'Menunggu'}
                                                         </span>
@@ -508,13 +510,14 @@ export default function AnakYatimAdmin() {
 
                                                     <td className="px-5 py-4 align-top">
                                                         <span
-                                                            className={`inline-flex items-center rounded-md border px-2 py-0.5 text-[11px] font-medium ${totalDocs === 4
+                                                            className={`inline-flex items-center rounded-md border px-2 py-0.5 text-[11px] font-medium ${
+                                                                totalDocs === 4
                                                                     ? 'border-emerald-200 bg-emerald-50 text-emerald-700'
                                                                     : totalDocs >
                                                                         0
-                                                                        ? 'border-[#cbebf0] bg-[#f7fcfd] text-[#087f8c]'
-                                                                        : 'border-slate-200 bg-slate-50 text-slate-500'
-                                                                }`}
+                                                                      ? 'border-[#cbebf0] bg-[#f7fcfd] text-[#087f8c]'
+                                                                      : 'border-slate-200 bg-slate-50 text-slate-500'
+                                                            }`}
                                                         >
                                                             {totalDocs}/4 berkas
                                                         </span>
@@ -622,7 +625,7 @@ export default function AnakYatimAdmin() {
                                                 const nextLink =
                                                     anakYatim.links[
                                                         anakYatim.links.length -
-                                                        1
+                                                            1
                                                     ]?.url;
                                                 if (nextLink) {
                                                     router.get(

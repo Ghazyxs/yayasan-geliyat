@@ -868,30 +868,30 @@ export default function AnakYatimCreate({
                     )}
 
                     {/* Navigation Buttons */}
-                    <div className="mt-8 flex flex-col-reverse gap-3 border-t border-[#f0f4f5] pt-5 sm:flex-row sm:items-center sm:justify-between">
-                        {step === 1 ? (
-                            <Link
-                                href={anakYatim.url()}
-                                className="inline-flex h-9 items-center justify-center rounded-lg border border-[#e4eaec] bg-white px-4 text-xs font-medium text-slate-600 transition hover:bg-slate-50 hover:text-slate-800"
-                            >
-                                Batal
-                            </Link>
-                        ) : (
-                            <Button
-                                type="button"
-                                variant="outline"
-                                onClick={handlePrevStep}
-                                className="h-9 border border-[#e4eaec] bg-white px-4 text-xs font-medium text-slate-700 shadow-none hover:bg-slate-50"
-                            >
-                                <ArrowLeft className="mr-1.5 size-3.5" />
-                                Sebelumnya
-                            </Button>
-                        )}
+                    <div className="mt-8 flex items-center justify-end gap-2.5 border-t border-[#f0f4f5] pt-5 sm:justify-between">
+                        <span className="hidden text-xs text-slate-400 sm:inline">
+                            Langkah {step} dari {STEPS.length}
+                        </span>
 
-                        <div className="flex items-center justify-end gap-2">
-                            <span className="mr-2 hidden text-xs text-slate-400 sm:inline">
-                                Langkah {step} dari {STEPS.length}
-                            </span>
+                        <div className="flex items-center justify-end gap-2.5">
+                            {step === 1 ? (
+                                <Link
+                                    href={anakYatim.url()}
+                                    className="inline-flex h-9 items-center justify-center rounded-lg border border-[#e4eaec] bg-white px-4 text-xs font-medium text-slate-600 transition hover:bg-slate-50 hover:text-slate-800"
+                                >
+                                    Batal
+                                </Link>
+                            ) : (
+                                <Button
+                                    type="button"
+                                    variant="outline"
+                                    onClick={handlePrevStep}
+                                    className="h-9 border border-[#e4eaec] bg-white px-4 text-xs font-medium text-slate-700 shadow-none hover:bg-slate-50"
+                                >
+                                    <ArrowLeft className="mr-1.5 size-3.5" />
+                                    Sebelumnya
+                                </Button>
+                            )}
 
                             {step < 4 ? (
                                 <Button
