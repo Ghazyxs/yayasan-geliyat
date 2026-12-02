@@ -238,7 +238,7 @@ export function KegiatanFormEditor({
         >
             {/* Left Column: Type, Title & Main Article Content */}
             <div className="space-y-5 lg:col-span-8">
-                <section className="space-y-4 rounded-2xl border border-[#e4eaec] bg-white p-6 shadow-2xs">
+                <section className="space-y-4 rounded-2xl border border-[#e4eaec] bg-white p-4 shadow-2xs sm:p-6">
                     {!isEdit ? (
                         <div className="space-y-1.5">
                             <span className="block text-xs font-semibold text-slate-700">

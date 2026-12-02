@@ -64,18 +64,18 @@ export default function BeritaUmumPage({ beritaList }: BeritaUmumPageProps) {
             />
 
             {/* Banner Header with Breadcrumbs */}
-            <div className="border-b border-[#e4eaec] bg-gradient-to-r from-[#d1f6fa]/60 via-[#e8f8fa] to-[#f7fcfd] py-10 sm:py-14">
+            <div className="border-b border-[#e4eaec] bg-gradient-to-r from-[#d1f6fa]/60 via-[#e8f8fa] to-[#f7fcfd] py-7 sm:py-12">
                 <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-                    <h1 className="font-poppins text-3xl font-bold text-[#1d2b2d] sm:text-4xl">
+                    <h1 className="font-poppins text-2xl font-bold text-[#1d2b2d] sm:text-3xl lg:text-4xl">
                         {t('Berita Umum', 'General News')}
                     </h1>
-                    <p className="mt-2 max-w-2xl text-sm text-gray-600 sm:text-base">
+                    <p className="mt-2 max-w-2xl text-xs leading-relaxed text-gray-600 sm:text-base">
                         {t(
                             'Artikel, pengumuman, dan informasi resmi dari Yayasan Geliyat Mahdiesa Nahate.',
                             'Official articles, announcements, and information from Yayasan Geliyat Mahdiesa Nahate.',
                         )}
                     </p>
-                    <nav className="mt-4 flex items-center gap-2 font-poppins text-sm text-gray-500">
+                    <nav className="mt-3 flex flex-wrap items-center gap-1.5 font-poppins text-xs text-gray-500 sm:mt-4 sm:gap-2 sm:text-sm">
                         <Link
                             href="/"
                             prefetch={false}
@@ -83,7 +83,7 @@ export default function BeritaUmumPage({ beritaList }: BeritaUmumPageProps) {
                         >
                             {t('Beranda', 'Home')}
                         </Link>
-                        <ChevronRight className="size-4 text-gray-400" />
+                        <ChevronRight className="size-3.5 text-gray-400 sm:size-4" />
                         <span className="font-semibold text-[#186972]">
                             {t('Berita Umum', 'General News')}
                         </span>
@@ -92,11 +92,11 @@ export default function BeritaUmumPage({ beritaList }: BeritaUmumPageProps) {
             </div>
 
             {/* Filter & Content */}
-            <section className="py-10 sm:py-14">
+            <section className="py-7 sm:py-12">
                 <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
                     {/* Search and Category Filter */}
-                    <div className="mb-8 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-                        <div className="flex flex-wrap gap-2">
+                    <div className="mb-6 flex flex-col gap-3 sm:mb-8 lg:flex-row lg:items-center lg:justify-between">
+                        <div className="no-scrollbar -mx-4 flex flex-nowrap gap-2 overflow-x-auto px-4 pb-0.5 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0 sm:pb-0">
                             {categories.map((category) => {
                                 const isActive = selectedCategory === category;
                                 return (
@@ -106,7 +106,7 @@ export default function BeritaUmumPage({ beritaList }: BeritaUmumPageProps) {
                                         onClick={() =>
                                             setSelectedCategory(category)
                                         }
-                                        className={`rounded-lg px-4 py-2 font-poppins text-sm font-medium transition-colors ${
+                                        className={`shrink-0 rounded-lg px-3.5 py-2 font-poppins text-xs font-medium whitespace-nowrap transition-colors sm:px-4 sm:text-sm ${
                                             isActive
                                                 ? 'bg-[#186972] text-white shadow-sm'
                                                 : 'border border-[#e4eaec] bg-white text-gray-600 hover:border-[#14bace] hover:text-[#186972]'
@@ -118,7 +118,7 @@ export default function BeritaUmumPage({ beritaList }: BeritaUmumPageProps) {
                             })}
                         </div>
 
-                        <div className="relative w-full sm:w-72">
+                        <div className="relative w-full lg:w-72">
                             <Search className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-gray-400" />
                             <input
                                 type="text"
@@ -128,7 +128,7 @@ export default function BeritaUmumPage({ beritaList }: BeritaUmumPageProps) {
                                     'Cari berita atau pengumuman...',
                                     'Search news or announcements...',
                                 )}
-                                className="w-full rounded-lg border border-[#e4eaec] bg-white py-2 pr-4 pl-10 text-sm text-[#1d2b2d] placeholder:text-gray-400 focus:border-[#14bace] focus:ring-2 focus:ring-[#14bace]/20 focus:outline-none"
+                                className="w-full rounded-lg border border-[#e4eaec] bg-white py-2 pr-4 pl-10 text-base text-[#1d2b2d] placeholder:text-gray-400 focus:border-[#14bace] focus:ring-2 focus:ring-[#14bace]/20 focus:outline-none sm:text-sm"
                             />
                         </div>
                     </div>
@@ -183,8 +183,8 @@ export default function BeritaUmumPage({ beritaList }: BeritaUmumPageProps) {
                                         </div>
                                     )}
 
-                                    <div className="flex flex-1 flex-col p-6">
-                                        <div className="mb-2 flex items-center justify-between gap-2 text-xs text-gray-500">
+                                    <div className="flex flex-1 flex-col p-4 sm:p-6">
+                                        <div className="mb-2 flex flex-wrap items-center justify-between gap-2 text-xs text-gray-500">
                                             <span className="font-semibold text-[#186972]">
                                                 {translateCategory(
                                                     item.kategori,

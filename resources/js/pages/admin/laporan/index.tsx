@@ -132,20 +132,20 @@ export default function LaporanAdmin({ laporanList }: LaporanAdminProps) {
                     {laporanList.map((doc) => (
                         <div
                             key={doc.tahun}
-                            className="rounded-2xl border border-[#e4eaec] bg-white p-5 shadow-xs transition hover:border-[#14bace]/40 sm:p-6"
+                            className="rounded-2xl border border-[#e4eaec] bg-white p-4 shadow-xs transition hover:border-[#14bace]/40 sm:p-6"
                         >
-                            <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
-                                <div className="flex items-start gap-3.5">
-                                    <div className="flex size-12 shrink-0 items-center justify-center rounded-xl bg-rose-50 text-rose-600 ring-1 ring-rose-100">
-                                        <FileText className="size-6" />
+                            <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
+                                <div className="flex min-w-0 items-start gap-3.5">
+                                    <div className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-rose-50 text-rose-600 ring-1 ring-rose-100 sm:size-12">
+                                        <FileText className="size-5 sm:size-6" />
                                     </div>
-                                    <div className="space-y-1">
+                                    <div className="min-w-0 space-y-1">
                                         <div className="flex flex-wrap items-center gap-2">
                                             <span className="rounded-full bg-[#e8f8fa] px-2.5 py-0.5 text-xs font-bold text-[#087f8c]">
                                                 Tahun {doc.tahun}
                                             </span>
                                             {doc.nomor_dokumen && (
-                                                <span className="font-mono text-xs text-slate-500">
+                                                <span className="font-mono text-xs break-all text-slate-500">
                                                     No: {doc.nomor_dokumen}
                                                 </span>
                                             )}
@@ -215,7 +215,7 @@ export default function LaporanAdmin({ laporanList }: LaporanAdminProps) {
                     open={!!editItem}
                     onOpenChange={(open) => !open && setEditItem(null)}
                 >
-                    <DialogContent className="max-h-[90vh] max-w-2xl overflow-y-auto font-poppins">
+                    <DialogContent className="max-h-[90vh] overflow-y-auto font-poppins sm:max-w-2xl">
                         <DialogHeader>
                             <DialogTitle className="text-lg font-bold text-slate-800">
                                 Edit Dokumen Laporan Tahunan {editItem.tahun}

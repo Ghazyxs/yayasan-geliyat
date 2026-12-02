@@ -323,21 +323,21 @@ export default function DonasiInvoicePage({
                     )}
 
                     {/* Card Utama */}
-                    <div className="overflow-hidden rounded-3xl border border-[#e4eaec] bg-white shadow-xs print:rounded-none print:border-0 print:shadow-none">
+                    <div className="overflow-hidden rounded-2xl border border-[#e4eaec] bg-white shadow-xs sm:rounded-3xl print:rounded-none print:border-0 print:shadow-none">
                         {/* Kop / Banner Status */}
-                        <div className="border-b border-[#e4eaec] bg-[#fbfdfd] px-6 py-6 sm:px-8 sm:py-7">
+                        <div className="border-b border-[#e4eaec] bg-[#fbfdfd] px-4 py-4 sm:px-8 sm:py-7">
                             <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
-                                <div className="flex items-center gap-3.5">
+                                <div className="flex min-w-0 items-center gap-3">
                                     <img
                                         src="/images/logo.png"
                                         alt="Logo Yayasan Geliyat"
-                                        className="size-12 shrink-0 rounded-xl border border-[#e4eaec] bg-white object-contain p-1.5"
+                                        className="size-10 shrink-0 rounded-xl border border-[#e4eaec] bg-white object-contain p-1 sm:size-12 sm:p-1.5"
                                     />
-                                    <div>
+                                    <div className="min-w-0">
                                         <p className="font-poppins text-xs font-bold tracking-wider text-[#087f8c] uppercase">
                                             Yayasan Geliyat Mahdiesa Nahate
                                         </p>
-                                        <p className="mt-0.5 font-mono text-sm font-bold text-[#1d2b2d] sm:text-base">
+                                        <p className="mt-0.5 font-mono text-sm font-bold break-all text-[#1d2b2d] sm:text-base">
                                             {donasi.kode_donasi}
                                         </p>
                                     </div>
@@ -388,7 +388,7 @@ export default function DonasiInvoicePage({
 
                         {/* Countdown Banner khusus saat masih Menunggu Pembayaran */}
                         {isPending && !isLocallyExpired && (
-                            <div className="border-b border-amber-200/70 bg-amber-50/70 px-6 py-4 sm:px-8 print:hidden">
+                            <div className="border-b border-amber-200/70 bg-amber-50/70 px-4 py-4 sm:px-8 print:hidden">
                                 <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
                                     <div>
                                         <p className="font-poppins text-xs font-bold text-amber-900 sm:text-sm">
@@ -420,8 +420,8 @@ export default function DonasiInvoicePage({
                         )}
 
                         {/* Rincian Transaksi */}
-                        <div className="p-6 sm:p-8">
-                            <div className="rounded-2xl border border-[#e4eaec] bg-[#fbfdfd] p-5 sm:p-6">
+                        <div className="p-4 sm:p-8">
+                            <div className="rounded-2xl border border-[#e4eaec] bg-[#fbfdfd] p-4 sm:p-6">
                                 <div className="mb-4 flex flex-col justify-between gap-2 border-b border-[#e4eaec] pb-4 sm:flex-row sm:items-end">
                                     <div>
                                         <span className="font-sans text-xs text-slate-500">
@@ -430,7 +430,7 @@ export default function DonasiInvoicePage({
                                                 'Total Donation Amount',
                                             )}
                                         </span>
-                                        <p className="mt-0.5 font-poppins text-3xl font-bold text-[#087f8c]">
+                                        <p className="mt-0.5 font-poppins text-2xl font-bold break-words text-[#087f8c] sm:text-3xl">
                                             {formatRupiah(donasi.nominal)}
                                         </p>
                                     </div>
@@ -440,46 +440,46 @@ export default function DonasiInvoicePage({
                                 </div>
 
                                 <dl className="divide-y divide-slate-100 text-xs sm:text-sm">
-                                    <div className="flex items-center justify-between gap-4 py-3">
+                                    <div className="flex flex-col gap-0.5 py-3 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
                                         <dt className="text-slate-500">
                                             {t(
                                                 'Kode Donasi / Invoice',
                                                 'Donation / Invoice Code',
                                             )}
                                         </dt>
-                                        <dd className="font-mono font-bold text-[#1d2b2d]">
+                                        <dd className="font-mono font-bold break-all text-[#1d2b2d] sm:text-right">
                                             {donasi.kode_donasi}
                                         </dd>
                                     </div>
-                                    <div className="flex items-center justify-between gap-4 py-3">
+                                    <div className="flex flex-col gap-0.5 py-3 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
                                         <dt className="text-slate-500">
                                             {t('Nama Donatur', 'Donor Name')}
                                         </dt>
-                                        <dd className="text-right font-semibold text-[#1d2b2d]">
+                                        <dd className="font-semibold text-[#1d2b2d] sm:text-right">
                                             {donasi.nama_donatur}
                                         </dd>
                                     </div>
                                     {donasi.email_masked && (
-                                        <div className="flex items-center justify-between gap-4 py-3">
+                                        <div className="flex flex-col gap-0.5 py-3 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
                                             <dt className="text-slate-500">
                                                 {t(
                                                     'Email Penerima Invoice',
                                                     'Invoice Recipient Email',
                                                 )}
                                             </dt>
-                                            <dd className="font-mono text-slate-700">
+                                            <dd className="font-mono break-all text-slate-700 sm:text-right">
                                                 {donasi.email_masked}
                                             </dd>
                                         </div>
                                     )}
-                                    <div className="flex items-center justify-between gap-4 py-3">
+                                    <div className="flex flex-col gap-0.5 py-3 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
                                         <dt className="text-slate-500">
                                             {t(
                                                 'Tanggal Pengajuan',
                                                 'Submission Date',
                                             )}
                                         </dt>
-                                        <dd className="text-right text-slate-700">
+                                        <dd className="text-slate-700 sm:text-right">
                                             {formatDateTime(
                                                 donasi.created_at_iso,
                                                 lang,
@@ -488,28 +488,28 @@ export default function DonasiInvoicePage({
                                     </div>
                                     {isVerified && (
                                         <>
-                                            <div className="flex items-center justify-between gap-4 py-3">
+                                            <div className="flex flex-col gap-0.5 py-3 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
                                                 <dt className="text-slate-500">
                                                     {t(
                                                         'Waktu Pembayaran',
                                                         'Payment Timestamp',
                                                     )}
                                                 </dt>
-                                                <dd className="text-right font-semibold text-emerald-700">
+                                                <dd className="font-semibold text-emerald-700 sm:text-right">
                                                     {formatDateTime(
                                                         donasi.paid_at_iso,
                                                         lang,
                                                     )}
                                                 </dd>
                                             </div>
-                                            <div className="flex items-center justify-between gap-4 py-3">
+                                            <div className="flex flex-col gap-0.5 py-3 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
                                                 <dt className="text-slate-500">
                                                     {t(
                                                         'Metode Pembayaran',
                                                         'Payment Method',
                                                     )}
                                                 </dt>
-                                                <dd className="text-right font-semibold text-[#1d2b2d]">
+                                                <dd className="font-semibold text-[#1d2b2d] sm:text-right">
                                                     {donasi.metode_label}
                                                 </dd>
                                             </div>
@@ -546,7 +546,7 @@ export default function DonasiInvoicePage({
                             )}
 
                             {/* Tombol Aksi */}
-                            <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between print:hidden">
+                            <div className="mt-6 flex flex-col gap-3 md:flex-row md:items-center md:justify-between print:hidden">
                                 <Link
                                     href="/donasi"
                                     prefetch={false}

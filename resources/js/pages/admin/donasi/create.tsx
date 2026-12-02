@@ -87,7 +87,7 @@ export default function DonasiCreate({
                 {/* Single-Page Form */}
                 <form
                     onSubmit={handleSubmit}
-                    className="mx-auto w-full max-w-2xl space-y-5 rounded-2xl border border-[#e4eaec] bg-white p-6 shadow-2xs sm:p-7"
+                    className="mx-auto w-full max-w-2xl space-y-5 rounded-2xl border border-[#e4eaec] bg-white p-4 shadow-2xs sm:p-7"
                 >
                     <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                         <div className="space-y-1.5">

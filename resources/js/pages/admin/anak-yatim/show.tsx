@@ -232,7 +232,7 @@ export default function AnakYatimShow({ anak }: ShowPageProps) {
                         </section>
 
                         {/* Card 3: Data Kependudukan Terenkripsi (UU PDP) */}
-                        <section className="rounded-2xl border border-[#cbebf0] bg-white p-6 shadow-2xs">
+                        <section className="rounded-2xl border border-[#cbebf0] bg-white p-4 shadow-2xs sm:p-6">
                             <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
                                 <h2 className="text-sm font-bold text-[#087f8c]">
                                     Data kependudukan terenkripsi (UU PDP)
@@ -245,7 +245,7 @@ export default function AnakYatimShow({ anak }: ShowPageProps) {
                                         size="sm"
                                         disabled={isLoadingSensitive}
                                         onClick={handleToggleSensitiveDetail}
-                                        className="h-8 w-fit border border-[#cbebf0] bg-[#f7fcfd] text-xs font-semibold text-[#087f8c] shadow-none hover:bg-[#e8f8fa]"
+                                        className="h-auto min-h-8 w-fit border border-[#cbebf0] bg-[#f7fcfd] py-1.5 text-left text-xs font-semibold whitespace-normal text-[#087f8c] shadow-none hover:bg-[#e8f8fa]"
                                     >
                                         {isLoadingSensitive
                                             ? 'Memuat...'
@@ -299,7 +299,7 @@ export default function AnakYatimShow({ anak }: ShowPageProps) {
                         </section>
 
                         {/* Card 4: Dokumen & Foto Pendukung */}
-                        <section className="rounded-2xl border border-[#e4eaec] bg-white p-6 shadow-2xs">
+                        <section className="rounded-2xl border border-[#e4eaec] bg-white p-4 shadow-2xs sm:p-6">
                             <h2 className="text-sm font-bold text-slate-800">
                                 Dokumen & foto pendukung
                             </h2>
@@ -325,9 +325,9 @@ export default function AnakYatimShow({ anak }: ShowPageProps) {
                                 ].map((doc) => (
                                     <div
                                         key={doc.label}
-                                        className="flex items-center justify-between rounded-xl border border-[#e4eaec] bg-[#fbfcfc] px-4 py-3 text-xs"
+                                        className="flex items-center justify-between gap-2 rounded-xl border border-[#e4eaec] bg-[#fbfcfc] px-4 py-3 text-xs"
                                     >
-                                        <span className="font-medium text-slate-700">
+                                        <span className="min-w-0 font-medium text-slate-700">
                                             {doc.label}
                                         </span>
                                         {doc.meta?.exists ? (
@@ -336,7 +336,7 @@ export default function AnakYatimShow({ anak }: ShowPageProps) {
                                                     href={doc.meta.url}
                                                     target="_blank"
                                                     rel="noreferrer"
-                                                    className="font-semibold text-[#087f8c] underline hover:text-[#14bace]"
+                                                    className="shrink-0 font-semibold text-[#087f8c] underline hover:text-[#14bace]"
                                                 >
                                                     Lihat Berkas
                                                 </a>

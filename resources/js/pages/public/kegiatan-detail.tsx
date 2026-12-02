@@ -129,38 +129,38 @@ export default function KegiatanDetailPage({
                     </div>
 
                     {/* Judul Berita / Kegiatan */}
-                    <h1 className="mt-6 font-poppins text-2xl leading-tight font-bold text-[#1d2b2d] sm:text-4xl lg:leading-[1.2]">
+                    <h1 className="mt-5 font-poppins text-xl leading-snug font-bold text-[#1d2b2d] sm:mt-6 sm:text-3xl lg:text-4xl lg:leading-[1.2]">
                         {kegiatan.judul}
                     </h1>
                 </div>
             </div>
 
             {/* Main News Article Content */}
-            <article className="bg-[#fbfdfd] py-10 sm:py-14">
+            <article className="bg-[#fbfdfd] py-8 sm:py-14">
                 <div className="mx-auto max-w-5xl px-4 sm:px-6 lg:px-8">
-                    <div className="grid grid-cols-1 gap-10 lg:grid-cols-12">
+                    <div className="grid grid-cols-1 gap-6 sm:gap-8 lg:grid-cols-12 lg:gap-10">
                         {/* Editorial Column (8 cols) */}
-                        <div className="space-y-8 lg:col-span-8">
+                        <div className="space-y-6 sm:space-y-8 lg:col-span-8">
                             {/* Gambar Utama */}
-                            <figure className="overflow-hidden rounded-3xl border border-[#e4eaec] bg-white shadow-sm">
+                            <figure className="overflow-hidden rounded-2xl border border-[#e4eaec] bg-white shadow-sm sm:rounded-3xl">
                                 <img
                                     src={kegiatan.gambar}
                                     alt={kegiatan.judul}
                                     fetchPriority="high"
                                     decoding="async"
-                                    className="max-h-[460px] w-full object-cover"
+                                    className="max-h-[260px] w-full object-cover sm:max-h-[380px] lg:max-h-[460px]"
                                 />
                             </figure>
 
                             {/* Isi Berita / Deskripsi Lengkap */}
-                            <div className="rounded-2xl border border-[#e4eaec] bg-white p-6 shadow-xs sm:p-8">
-                                <h2 className="mb-4 border-b border-gray-100 pb-3 font-poppins text-lg font-bold text-[#1d2b2d] sm:text-xl">
+                            <div className="rounded-2xl border border-[#e4eaec] bg-white p-4 shadow-xs sm:p-6 lg:p-8">
+                                <h2 className="mb-3.5 border-b border-gray-100 pb-3 font-poppins text-base font-bold text-[#1d2b2d] sm:mb-4 sm:text-xl">
                                     {t(
                                         'Deskripsi Lengkap & Laporan Kegiatan',
                                         'Full Description & Activity Report',
                                     )}
                                 </h2>
-                                <div className="space-y-4 font-sans text-sm leading-relaxed text-gray-700 sm:text-base sm:leading-loose">
+                                <div className="space-y-3.5 font-sans text-sm leading-relaxed text-gray-700 sm:space-y-4 sm:text-base sm:leading-loose">
                                     {paragrafList.map((paragraf, index) => (
                                         <p key={index}>{paragraf}</p>
                                     ))}
@@ -170,11 +170,11 @@ export default function KegiatanDetailPage({
                             {/* Dokumentasi Kegiatan (Jika Tersedia) */}
                             {kegiatan.dokumentasi &&
                                 kegiatan.dokumentasi.length > 0 && (
-                                    <div className="rounded-2xl border border-[#e4eaec] bg-white p-6 shadow-xs sm:p-8">
-                                        <div className="mb-6 flex items-center gap-3">
+                                    <div className="rounded-2xl border border-[#e4eaec] bg-white p-4 shadow-xs sm:p-6 lg:p-8">
+                                        <div className="mb-5 flex items-center gap-3 sm:mb-6">
                                             <DokumentasiIconBadge />
                                             <div>
-                                                <h2 className="font-poppins text-lg font-bold text-[#1d2b2d] sm:text-xl">
+                                                <h2 className="font-poppins text-base font-bold text-[#1d2b2d] sm:text-xl">
                                                     {t(
                                                         'Dokumentasi Kegiatan',
                                                         'Activity Gallery',
@@ -189,14 +189,14 @@ export default function KegiatanDetailPage({
                                             </div>
                                         </div>
 
-                                        <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
+                                        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-5">
                                             {kegiatan.dokumentasi.map(
                                                 (dok, idx) => (
                                                     <figure
                                                         key={idx}
                                                         className="group overflow-hidden rounded-2xl border border-[#e4eaec] bg-[#fbfdfd] shadow-2xs"
                                                     >
-                                                        <div className="h-48 w-full overflow-hidden bg-gray-100">
+                                                        <div className="aspect-[16/10] w-full overflow-hidden bg-gray-100">
                                                             <img
                                                                 src={dok.url}
                                                                 alt={
@@ -249,9 +249,9 @@ export default function KegiatanDetailPage({
 
                         {/* Sidebar Info Column (4 cols) */}
                         <aside className="space-y-6 lg:col-span-4">
-                            <div className="sticky top-28 space-y-6">
+                            <div className="space-y-6 lg:sticky lg:top-28">
                                 {/* Detail Pelaksanaan Box */}
-                                <div className="rounded-2xl border border-[#e4eaec] bg-white p-6 shadow-xs">
+                                <div className="rounded-2xl border border-[#e4eaec] bg-white p-4 shadow-xs sm:p-6">
                                     <h3 className="border-b border-gray-100 pb-3 font-poppins text-base font-bold text-[#1d2b2d]">
                                         {t(
                                             'Informasi Kegiatan',
@@ -307,14 +307,14 @@ export default function KegiatanDetailPage({
 
             {/* Kegiatan Lainnya */}
             {kegiatanLainnya.length > 0 && (
-                <section className="border-t border-[#e4eaec] bg-white py-12 sm:py-16">
+                <section className="border-t border-[#e4eaec] bg-white py-10 sm:py-16">
                     <div className="mx-auto max-w-5xl px-4 sm:px-6 lg:px-8">
-                        <div className="mb-8 flex items-center justify-between">
+                        <div className="mb-6 flex flex-col gap-3 sm:mb-8 sm:flex-row sm:items-end sm:justify-between">
                             <div>
                                 <span className="font-poppins text-xs font-bold tracking-wider text-[#14bace] uppercase">
                                     {t('Berita Terkait', 'Related News')}
                                 </span>
-                                <h2 className="mt-1 font-poppins text-xl font-bold text-[#1d2b2d] sm:text-2xl">
+                                <h2 className="mt-1 font-poppins text-lg font-bold text-[#1d2b2d] sm:text-2xl">
                                     {t(
                                         'Kegiatan Yayasan Lainnya',
                                         'Other Foundation Activities',
@@ -324,7 +324,7 @@ export default function KegiatanDetailPage({
                             <Link
                                 href="/kegiatan"
                                 prefetch={false}
-                                className="inline-flex items-center gap-1.5 font-poppins text-xs font-semibold text-[#14bace] hover:text-[#087f8c] sm:text-sm"
+                                className="inline-flex shrink-0 items-center gap-1.5 font-poppins text-xs font-semibold text-[#14bace] hover:text-[#087f8c] sm:text-sm"
                             >
                                 <span>
                                     {t('Semua Kegiatan', 'All Activities')}
@@ -333,7 +333,7 @@ export default function KegiatanDetailPage({
                             </Link>
                         </div>
 
-                        <div className="grid grid-cols-1 gap-6 md:grid-cols-3">
+                        <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3 lg:gap-6">
                             {kegiatanLainnya.map((item) => (
                                 <Link
                                     key={item.id}
@@ -342,7 +342,7 @@ export default function KegiatanDetailPage({
                                     className="group flex flex-col justify-between overflow-hidden rounded-2xl border border-[#e4eaec] bg-[#fbfdfd] shadow-xs transition-all duration-200 hover:-translate-y-0.5 hover:border-[#14bace]/50 hover:shadow-md"
                                 >
                                     <div>
-                                        <div className="relative h-44 w-full overflow-hidden bg-gray-100">
+                                        <div className="relative aspect-[16/10] w-full overflow-hidden bg-gray-100">
                                             <img
                                                 src={item.gambar}
                                                 alt={item.judul}

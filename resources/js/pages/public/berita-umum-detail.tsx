@@ -26,9 +26,9 @@ export default function BeritaUmumDetail({
             />
 
             {/* Breadcrumbs */}
-            <div className="border-b border-[#e4eaec] bg-[#f7fcfd] py-5">
+            <div className="border-b border-[#e4eaec] bg-[#f7fcfd] py-4 sm:py-5">
                 <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-                    <nav className="flex flex-wrap items-center gap-2 font-poppins text-sm text-gray-500">
+                    <nav className="flex flex-wrap items-center gap-1.5 font-poppins text-xs text-gray-500 sm:gap-2 sm:text-sm">
                         <Link
                             href="/"
                             prefetch={false}
@@ -53,51 +53,47 @@ export default function BeritaUmumDetail({
             </div>
 
             {/* Article Content */}
-            <section className="py-10 sm:py-14">
+            <section className="py-8 sm:py-14">
                 <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-                    <div className="grid grid-cols-1 gap-10 lg:grid-cols-12">
+                    <div className="grid grid-cols-1 gap-8 lg:grid-cols-12 lg:gap-10">
                         <article className="lg:col-span-8">
-                            <div className="mb-4 flex flex-wrap items-center gap-4 text-sm text-gray-600">
+                            <div className="mb-3 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs text-gray-600 sm:mb-4 sm:gap-x-4 sm:text-sm">
                                 <span className="font-poppins font-semibold text-[#186972]">
                                     {translateCategory(berita.kategori)}
                                 </span>
-                                <span className="text-gray-300">•</span>
                                 <span className="inline-flex items-center gap-1.5">
-                                    <Calendar className="size-4 text-[#14bace]" />
+                                    <Calendar className="size-3.5 text-[#14bace] sm:size-4" />
                                     {berita.tanggal_publikasi_formatted}
                                 </span>
                                 {berita.penulis && (
-                                    <>
-                                        <span className="text-gray-300">•</span>
-                                        <span className="inline-flex items-center gap-1.5">
-                                            <User className="size-4 text-[#14bace]" />
-                                            {berita.penulis}
-                                        </span>
-                                    </>
+                                    <span className="inline-flex items-center gap-1.5">
+                                        <User className="size-3.5 text-[#14bace] sm:size-4" />
+                                        {berita.penulis}
+                                    </span>
                                 )}
                             </div>
 
-                            <h1 className="font-poppins text-2xl leading-tight font-bold text-[#1d2b2d] sm:text-3xl lg:text-4xl">
+                            <h1 className="font-poppins text-xl leading-snug font-bold text-[#1d2b2d] sm:text-3xl lg:text-4xl">
                                 {berita.judul}
                             </h1>
 
                             {berita.gambar_url && (
-                                <div className="mt-6 overflow-hidden rounded-2xl border border-[#e4eaec] bg-gray-50">
+                                <div className="mt-5 overflow-hidden rounded-2xl border border-[#e4eaec] bg-gray-50 sm:mt-6">
                                     <img
                                         src={berita.gambar_url}
                                         alt={berita.judul}
-                                        className="max-h-[460px] w-full object-cover"
+                                        className="max-h-[260px] w-full object-cover sm:max-h-[400px] lg:max-h-[460px]"
                                     />
                                 </div>
                             )}
 
-                            <div className="mt-8 space-y-4 text-base leading-relaxed text-gray-700">
+                            <div className="mt-6 space-y-4 text-sm leading-relaxed text-gray-700 sm:mt-8 sm:text-base">
                                 {paragraphs.map((paragraph, index) => (
                                     <p key={index}>{paragraph}</p>
                                 ))}
                             </div>
 
-                            <div className="mt-10 border-t border-[#e4eaec] pt-6">
+                            <div className="mt-8 border-t border-[#e4eaec] pt-5 sm:mt-10 sm:pt-6">
                                 <Link
                                     href="/berita-umum"
                                     prefetch={false}
@@ -114,7 +110,7 @@ export default function BeritaUmumDetail({
 
                         {/* Sidebar: Berita Lainnya */}
                         <aside className="lg:col-span-4">
-                            <div className="rounded-2xl border border-[#e4eaec] bg-[#f7fcfd] p-6">
+                            <div className="rounded-2xl border border-[#e4eaec] bg-[#f7fcfd] p-4 sm:p-6">
                                 <h2 className="font-poppins text-lg font-bold text-[#1d2b2d]">
                                     {t(
                                         'Berita Umum Lainnya',

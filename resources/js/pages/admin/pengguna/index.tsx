@@ -130,7 +130,7 @@ export default function PenggunaAdmin({
         <>
             <Head title="Manajemen Pengguna - Super Admin" />
 
-            <div className="flex flex-col gap-6 p-6 font-poppins">
+            <div className="flex flex-col gap-6 p-4 font-poppins sm:p-6 lg:p-8">
                 {/* Flash Notification Banner */}
                 {pageProps.flash?.success && (
                     <div className="flex items-center gap-2.5 rounded-xl border border-emerald-200 bg-emerald-50/90 px-4 py-3 text-sm text-emerald-800 shadow-2xs">
@@ -181,17 +181,17 @@ export default function PenggunaAdmin({
                         </span>
                     </div>
                     <div className="overflow-x-auto">
-                        <table className="w-full text-left text-sm text-[#1b2929]">
+                        <table className="w-full min-w-[640px] text-left text-sm text-[#1b2929]">
                             <thead className="border-b border-[#f0f4f5] bg-white text-xs font-semibold text-gray-500 uppercase">
                                 <tr>
-                                    <th className="px-6 py-3.5">
+                                    <th className="px-4 py-3.5 sm:px-6">
                                         Nama & Kontak
                                     </th>
-                                    <th className="px-6 py-3.5">Peran</th>
-                                    <th className="px-6 py-3.5">
+                                    <th className="px-4 py-3.5 sm:px-6">Peran</th>
+                                    <th className="px-4 py-3.5 sm:px-6">
                                         Bidang Kerja
                                     </th>
-                                    <th className="px-6 py-3.5">Status</th>
+                                    <th className="px-4 py-3.5 sm:px-6">Status</th>
                                 </tr>
                             </thead>
                             <tbody className="divide-y divide-[#f0f4f5]">
@@ -210,18 +210,18 @@ export default function PenggunaAdmin({
                                             key={u.id}
                                             className="transition-colors hover:bg-gray-50/50"
                                         >
-                                            <td className="px-6 py-4">
+                                            <td className="px-4 py-4 sm:px-6">
                                                 <div className="text-sm font-semibold">
                                                     {u.name}
                                                 </div>
-                                                <div className="text-xs text-[#718083]">
+                                                <div className="text-xs break-all text-[#718083]">
                                                     {u.email}
                                                     {u.phone
                                                         ? ` • ${u.phone}`
                                                         : ''}
                                                 </div>
                                             </td>
-                                            <td className="px-6 py-4">
+                                            <td className="px-4 py-4 sm:px-6">
                                                 <span
                                                     className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium ${
                                                         u.role === 'super_admin'

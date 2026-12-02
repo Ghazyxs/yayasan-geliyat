@@ -146,7 +146,19 @@
         @apply border-border;
     }
 
+    html,
     body {
         @apply bg-background text-foreground;
+        overflow-x: clip;
+    }
+}
+
+@layer utilities {
+    .no-scrollbar::-webkit-scrollbar {
+        display: none;
+    }
+    .no-scrollbar {
+        -ms-overflow-style: none;
+        scrollbar-width: none;
     }
 }

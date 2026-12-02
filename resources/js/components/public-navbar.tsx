@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, usePage } from '@inertiajs/react';
 import { ArrowRight, Menu, X, ChevronDown, Globe } from 'lucide-react';
 import { useLanguage } from '@/hooks/use-language';
@@ -35,11 +35,40 @@ const navItems: NavItem[] = [
 export default function PublicNavbar() {
     const { url } = usePage();
     const { lang, setLang, t } = useLanguage();
+    const navRef = useRef<HTMLElement>(null);
     const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
     const [kegiatanDropdownOpen, setKegiatanDropdownOpen] = useState(false);
     const [profilDropdownOpen, setProfilDropdownOpen] = useState(false);
-    const [mobileKegiatanOpen, setMobileKegiatanOpen] = useState(true);
-    const [mobileProfilOpen, setMobileProfilOpen] = useState(true);
+
+    const isKegiatanActive =
+        url.startsWith('/kegiatan') || url.startsWith('/berita-umum');
+
+    const isProfilActive =
+        url === '/profil' || url.startsWith('/profil-pimpinan');
+
+    const [mobileKegiatanOpen, setMobileKegiatanOpen] =
+        useState(isKegiatanActive);
+    const [mobileProfilOpen, setMobileProfilOpen] = useState(isProfilActive);
+
+    useEffect(() => {
+        const handleOutsideClick = (event: MouseEvent | TouchEvent) => {
+            if (
+                navRef.current &&
+                !navRef.current.contains(event.target as Node)
+            ) {
+                setKegiatanDropdownOpen(false);
+                setProfilDropdownOpen(false);
+                setMobileMenuOpen(false);
+            }
+        };
+
+        document.addEventListener('mousedown', handleOutsideClick);
+        document.addEventListener('touchstart', handleOutsideClick);
+        return () => {
+            document.removeEventListener('mousedown', handleOutsideClick);
+            document.removeEventListener('touchstart', handleOutsideClick);
+        };
+    }, []);
 
     const isCurrent = (match: string) => {
         if (match === '/') {
@@ -48,28 +77,28 @@ export default function PublicNavbar() {
         return url.startsWith(match);
     };
 
-    const isKegiatanActive =
-        url.startsWith('/kegiatan') || url.startsWith('/berita-umum');
-
-    const isProfilActive =
-        url === '/profil' || url.startsWith('/profil-pimpinan');
-
     return (
-        <header className="sticky top-0 z-50 w-full border-b border-[#e4eaec] bg-white/95 backdrop-blur-md transition-all">
-            <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-                <div className="flex h-20 items-center justify-between">
+        <header
+            ref={navRef}
+            className="sticky top-0 z-50 w-full border-b border-[#e4eaec] bg-white/95 backdrop-blur-md transition-all"
+        >
+            <div className="mx-auto max-w-7xl px-3 sm:px-6 lg:px-8">
+                <div className="flex h-16 items-center justify-between gap-2 sm:h-20">
                     {/* Brand / Logo */}
-                    <Link href="/" className="group flex items-center gap-3">
+                    <Link
+                        href="/"
+                        className="group flex min-w-0 shrink items-center gap-2 sm:gap-3"
+                    >
                         <img
                             src="/images/logo.png"
                             alt="Logo Yayasan Geliyat"
-                            className="size-12 rounded-lg object-contain transition-transform group-hover:scale-105"
+                            className="size-9 shrink-0 rounded-lg object-contain transition-transform group-hover:scale-105 sm:size-11 md:size-12"
                         />
-                        <div className="flex flex-col">
-                            <span className="font-poppins text-lg leading-tight font-bold tracking-wide text-[#1d2b2d]">
+                        <div className="flex min-w-0 flex-col">
+                            <span className="truncate font-poppins text-base leading-tight font-bold tracking-wide text-[#1d2b2d] sm:text-lg">
                                 GELIYAT
                             </span>
-                            <span className="font-poppins text-[10px] leading-tight font-medium tracking-[2px] text-[#186972] uppercase">
+                            <span className="hidden truncate font-poppins text-[9px] leading-tight font-medium tracking-[1.2px] text-[#186972] uppercase min-[400px]:block sm:text-[10px] sm:tracking-[2px]">
                                 {t(
                                     'Gerakan Peduli Yatim',
                                     'Orphan Care Movement',
@@ -95,7 +124,7 @@ export default function PublicNavbar() {
                                             setKegiatanDropdownOpen(false)
                                         }
                                     >
-                                        <div className="flex cursor-pointer items-center gap-1">
+                                        <div className="flex cursor-pointer items-center gap-0.5">
                                             <Link
                                                 href="/kegiatan"
                                                 prefetch={false}
@@ -107,13 +136,31 @@ export default function PublicNavbar() {
                                             >
                                                 {label}
                                             </Link>
-                                            <ChevronDown
-                                                className={`size-3.5 transition-transform duration-200 ${
+                                            <button
+                                                type="button"
+                                                onClick={() => {
+                                                    setKegiatanDropdownOpen(
+                                                        (prev) => !prev,
+                                                    );
+                                                    setProfilDropdownOpen(false);
+                                                }}
+                                                aria-label={t(
+                                                    'Buka submenu Kegiatan',
+                                                    'Toggle Activities submenu',
+                                                )}
+                                                aria-expanded={
                                                     kegiatanDropdownOpen
-                                                        ? 'rotate-180 text-[#14bace]'
-                                                        : 'text-slate-400 group-hover:text-[#14bace]'
-                                                }`}
-                                            />
+                                                }
+                                                className="rounded p-1 transition-colors hover:bg-slate-100"
+                                            >
+                                                <ChevronDown
+                                                    className={`size-3.5 transition-transform duration-200 ${
+                                                        kegiatanDropdownOpen
+                                                            ? 'rotate-180 text-[#14bace]'
+                                                            : 'text-slate-400 group-hover:text-[#14bace]'
+                                                    }`}
+                                                />
+                                            </button>
                                         </div>
 
                                         <span
@@ -210,7 +257,7 @@ export default function PublicNavbar() {
                                             setProfilDropdownOpen(false)
                                         }
                                     >
-                                        <div className="flex cursor-pointer items-center gap-1">
+                                        <div className="flex cursor-pointer items-center gap-0.5">
                                             <Link
                                                 href="/profil"
                                                 prefetch={false}
@@ -222,13 +269,33 @@ export default function PublicNavbar() {
                                             >
                                                 {label}
                                             </Link>
-                                            <ChevronDown
-                                                className={`size-3.5 transition-transform duration-200 ${
+                                            <button
+                                                type="button"
+                                                onClick={() => {
+                                                    setProfilDropdownOpen(
+                                                        (prev) => !prev,
+                                                    );
+                                                    setKegiatanDropdownOpen(
+                                                        false,
+                                                    );
+                                                }}
+                                                aria-label={t(
+                                                    'Buka submenu Profil',
+                                                    'Toggle Profile submenu',
+                                                )}
+                                                aria-expanded={
                                                     profilDropdownOpen
-                                                        ? 'rotate-180 text-[#14bace]'
-                                                        : 'text-slate-400 group-hover:text-[#14bace]'
-                                                }`}
-                                            />
+                                                }
+                                                className="rounded p-1 transition-colors hover:bg-slate-100"
+                                            >
+                                                <ChevronDown
+                                                    className={`size-3.5 transition-transform duration-200 ${
+                                                        profilDropdownOpen
+                                                            ? 'rotate-180 text-[#14bace]'
+                                                            : 'text-slate-400 group-hover:text-[#14bace]'
+                                                    }`}
+                                                />
+                                            </button>
                                         </div>
 
                                         <span
@@ -386,13 +453,13 @@ export default function PublicNavbar() {
                     </div>
 
                     {/* Mobile Hamburger & Actions */}
-                    <div className="flex items-center gap-2 md:hidden">
+                    <div className="flex shrink-0 items-center gap-1.5 sm:gap-2 md:hidden">
                         {/* Mobile Language Toggle */}
                         <div className="inline-flex items-center rounded-md border border-[#e4eaec] bg-[#f7fcfd] p-0.5">
                             <button
                                 type="button"
                                 onClick={() => setLang('id')}
-                                className={`rounded px-1.5 py-0.5 font-poppins text-[10px] font-bold transition ${
+                                className={`rounded px-1.5 py-1 font-poppins text-[10px] font-bold transition ${
                                     lang === 'id'
                                         ? 'bg-[#14bace] text-white'
                                         : 'text-slate-600'
@@ -403,7 +470,7 @@ export default function PublicNavbar() {
                             <button
                                 type="button"
                                 onClick={() => setLang('en')}
-                                className={`rounded px-1.5 py-0.5 font-poppins text-[10px] font-bold transition ${
+                                className={`rounded px-1.5 py-1 font-poppins text-[10px] font-bold transition ${
                                     lang === 'en'
                                         ? 'bg-[#14bace] text-white'
                                         : 'text-slate-600'
@@ -416,7 +483,7 @@ export default function PublicNavbar() {
                         <Link
                             href="/donasi"
                             prefetch={false}
-                            className="flex items-center gap-1 rounded-md bg-[#14bace] px-3 py-1.5 text-xs font-semibold text-white"
+                            className="inline-flex min-h-[34px] items-center justify-center rounded-lg bg-[#14bace] px-2.5 py-1.5 font-poppins text-xs font-semibold whitespace-nowrap text-white shadow-2xs transition hover:bg-[#087f8c] sm:px-3"
                         >
                             <span>{t('Donasi', 'Donate')}</span>
                         </Link>
@@ -424,12 +491,13 @@ export default function PublicNavbar() {
                             type="button"
                             onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
                             aria-label="Toggle menu navigasi"
-                            className="rounded-lg p-2 text-[#1d2b2d] transition hover:bg-gray-100"
+                            aria-expanded={mobileMenuOpen}
+                            className="inline-flex size-9 items-center justify-center rounded-lg text-[#1d2b2d] transition hover:bg-gray-100"
                         >
                             {mobileMenuOpen ? (
-                                <X className="size-6" />
+                                <X className="size-5" />
                             ) : (
-                                <Menu className="size-6" />
+                                <Menu className="size-5" />
                             )}
                         </button>
                     </div>
@@ -438,7 +506,7 @@ export default function PublicNavbar() {
 
             {/* Mobile Dropdown Menu */}
             {mobileMenuOpen && (
-                <div className="animate-in space-y-2 border-t border-[#e4eaec] bg-white px-4 pt-3 pb-6 shadow-lg duration-200 slide-in-from-top-2 md:hidden">
+                <div className="animate-in max-h-[calc(100dvh-4rem)] space-y-1.5 overflow-y-auto border-t border-[#e4eaec] bg-white px-4 pt-3 pb-6 shadow-lg duration-200 slide-in-from-top-2 md:hidden">
                     {navItems.map((item) => {
                         const label = t(item.labelId, item.labelEn);
 

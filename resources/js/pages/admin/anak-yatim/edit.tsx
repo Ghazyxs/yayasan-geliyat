@@ -565,7 +565,7 @@ export default function AnakYatimEdit({
                         </section>
 
                         {/* Bagian 3: Data Sensitif (UU PDP) */}
-                        <section className="space-y-4 rounded-2xl border border-[#cbebf0] bg-white p-6 shadow-2xs">
+                        <section className="space-y-4 rounded-2xl border border-[#cbebf0] bg-white p-4 shadow-2xs sm:p-6">
                             <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
                                 <h2 className="text-sm font-bold text-[#087f8c]">
                                     3. Data kependudukan terenkripsi (UU PDP)
@@ -579,7 +579,7 @@ export default function AnakYatimEdit({
                                             size="sm"
                                             disabled={isLoadingSensitive}
                                             onClick={loadSensitiveForEdit}
-                                            className="h-8 w-fit border border-[#cbebf0] bg-[#f7fcfd] text-xs font-semibold text-[#087f8c] shadow-none hover:bg-[#e8f8fa]"
+                                            className="h-auto min-h-8 w-fit border border-[#cbebf0] bg-[#f7fcfd] py-1.5 text-left text-xs font-semibold whitespace-normal text-[#087f8c] shadow-none hover:bg-[#e8f8fa]"
                                         >
                                             {isLoadingSensitive
                                                 ? 'Memuat...'

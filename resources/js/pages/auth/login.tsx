@@ -38,11 +38,11 @@ export default function Login({
     };
 
     return (
-        <div className="grid min-h-screen w-full grid-cols-1 bg-white font-poppins text-[#1d2b2d] selection:bg-[#14bace]/20 selection:text-[#087f8c] lg:grid-cols-2">
+        <div className="grid min-h-dvh w-full grid-cols-1 bg-white font-poppins text-[#1d2b2d] selection:bg-[#14bace]/20 selection:text-[#087f8c] lg:grid-cols-2">
             <Head title="Masuk ke Admin Panel - Yayasan Geliyat" />
 
             {/* Left Column: Clean Minimalist Login Form */}
-            <div className="flex min-h-screen flex-col justify-between px-6 py-8 sm:px-12 lg:px-16 xl:px-20">
+            <div className="flex min-h-dvh flex-col justify-between px-4 py-6 sm:px-12 sm:py-8 lg:px-16 xl:px-20">
                 {/* Top Brand & Back to Home */}
                 <div className="flex items-center justify-between">
                     <Link href={home()} className="flex items-center gap-2.5">
@@ -71,11 +71,11 @@ export default function Login({
                 </div>
 
                 {/* Centered Form Container */}
-                <div className="mx-auto my-auto w-full max-w-[400px] py-10">
-                    <h1 className="font-poppins text-3xl font-semibold tracking-tight text-[#1b2929] sm:text-4xl">
+                <div className="mx-auto my-auto w-full max-w-[400px] py-6 sm:py-10">
+                    <h1 className="font-poppins text-2xl font-semibold tracking-tight text-[#1b2929] sm:text-4xl">
                         Masuk
                     </h1>
-                    <p className="mt-2.5 mb-9 text-sm text-[#718083]">
+                    <p className="mt-2 mb-6 text-sm text-[#718083] sm:mt-2.5 sm:mb-9">
                         Silakan masuk untuk menggunakan Admin Panel Yayasan
                         Geliyat Mahdiesa Nahate.
                     </p>
@@ -114,7 +114,7 @@ export default function Login({
                                         tabIndex={1}
                                         autoComplete="email"
                                         placeholder="Email"
-                                        className="h-11 rounded-none border-0 border-b border-gray-200 bg-transparent px-0 text-sm text-[#1b2929] shadow-none placeholder:text-gray-400 focus-visible:border-[#14bace] focus-visible:ring-0"
+                                        className="h-11 rounded-none border-0 border-b border-gray-200 bg-transparent px-0 text-base text-[#1b2929] shadow-none placeholder:text-gray-400 focus-visible:border-[#14bace] focus-visible:ring-0 sm:text-sm"
                                     />
                                     <InputError message={errors.email} />
                                 </div>
@@ -137,12 +137,12 @@ export default function Login({
                                         tabIndex={2}
                                         autoComplete="current-password"
                                         placeholder="Password"
-                                        className="h-11 rounded-none border-0 border-b border-gray-200 bg-transparent px-0 pr-9 text-sm text-[#1b2929] shadow-none placeholder:text-gray-400 focus-visible:border-[#14bace] focus-visible:ring-0"
+                                        className="h-11 rounded-none border-0 border-b border-gray-200 bg-transparent px-0 pr-9 text-base text-[#1b2929] shadow-none placeholder:text-gray-400 focus-visible:border-[#14bace] focus-visible:ring-0 sm:text-sm"
                                     />
                                     <InputError message={errors.password} />
                                 </div>
 
-                                <div className="flex items-center justify-between pt-1">
+                                <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
                                     <div className="flex items-center space-x-2.5">
                                         <Checkbox
                                             id="remember"
@@ -189,7 +189,7 @@ export default function Login({
                     {/* Testing Convenience: Demo Credentials Pills — hanya di local development */}
                     {isLocalEnv && (
                         <div className="mt-8 rounded-xl border border-dashed border-amber-200 bg-amber-50/70 p-3 text-xs">
-                            <div className="mb-2 flex items-center justify-between font-medium text-amber-700">
+                            <div className="mb-2 flex flex-wrap items-center justify-between gap-1 font-medium text-amber-700">
                                 <span>Akun Demo (Dev Only):</span>
                                 <span className="text-[10px] text-amber-500">
                                     Klik untuk isi otomatis

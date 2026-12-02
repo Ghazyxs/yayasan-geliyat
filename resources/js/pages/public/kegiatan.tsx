@@ -73,12 +73,12 @@ export default function KegiatanPage({ kegiatanList }: KegiatanPageProps) {
             />
 
             {/* Banner Header with Breadcrumbs */}
-            <div className="border-b border-[#e4eaec] bg-gradient-to-r from-[#d1f6fa]/60 via-[#e8f8fa] to-[#f7fcfd] py-10 sm:py-14">
+            <div className="border-b border-[#e4eaec] bg-gradient-to-r from-[#d1f6fa]/60 via-[#e8f8fa] to-[#f7fcfd] py-7 sm:py-12">
                 <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-                    <h1 className="font-poppins text-3xl font-bold text-[#1d2b2d] sm:text-4xl">
+                    <h1 className="font-poppins text-2xl font-bold text-[#1d2b2d] sm:text-3xl lg:text-4xl">
                         {t('Kegiatan Yayasan', 'Foundation Activities')}
                     </h1>
-                    <nav className="mt-2 flex items-center gap-2 font-poppins text-sm text-gray-500">
+                    <nav className="mt-2 flex flex-wrap items-center gap-1.5 font-poppins text-xs text-gray-500 sm:gap-2 sm:text-sm">
                         <Link
                             href="/"
                             prefetch={false}
@@ -86,12 +86,12 @@ export default function KegiatanPage({ kegiatanList }: KegiatanPageProps) {
                         >
                             {t('Beranda', 'Home')}
                         </Link>
-                        <ChevronRight className="size-4 text-gray-400" />
+                        <ChevronRight className="size-3.5 text-gray-400 sm:size-4" />
                         <span className="font-semibold text-[#186972]">
                             {t('Kegiatan', 'Activities')}
                         </span>
                     </nav>
-                    <p className="mt-3 max-w-2xl font-sans text-sm text-gray-600 sm:text-base">
+                    <p className="mt-2.5 max-w-2xl font-sans text-xs leading-relaxed text-gray-600 sm:mt-3 sm:text-base">
                         {t(
                             'Publikasi resmi dan dokumentasi berbagai kegiatan pendampingan belajar, santunan bulanan, serta pembinaan yatim di Ujungberung.',
                             'Official publications and documentation of tutoring, monthly aid, and orphan mentoring activities in Ujungberung.',
@@ -101,11 +101,11 @@ export default function KegiatanPage({ kegiatanList }: KegiatanPageProps) {
             </div>
 
             {/* Filter & Search Bar */}
-            <section className="sticky top-20 z-40 border-b border-[#e4eaec] bg-white py-6 shadow-xs">
+            <section className="z-30 border-b border-[#e4eaec] bg-white py-3.5 shadow-xs sm:sticky sm:top-20 sm:py-5">
                 <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-                    <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+                    <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
                         {/* Category Pills */}
-                        <div className="flex flex-wrap gap-2">
+                        <div className="no-scrollbar -mx-4 flex flex-nowrap gap-2 overflow-x-auto px-4 pb-0.5 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0 sm:pb-0">
                             {categories.map((cat) => {
                                 const active = selectedCategory === cat;
                                 return (
@@ -113,7 +113,7 @@ export default function KegiatanPage({ kegiatanList }: KegiatanPageProps) {
                                         key={cat}
                                         type="button"
                                         onClick={() => setSelectedCategory(cat)}
-                                        className={`rounded-lg px-4 py-2 font-poppins text-sm font-medium transition-colors ${
+                                        className={`shrink-0 rounded-lg px-3.5 py-2 font-poppins text-xs font-medium whitespace-nowrap transition-colors sm:px-4 sm:text-sm ${
                                             active
                                                 ? 'bg-[#186972] text-white shadow-sm'
                                                 : 'border border-[#e4eaec] bg-white text-gray-600 hover:border-[#14bace] hover:text-[#186972]'
@@ -126,7 +126,7 @@ export default function KegiatanPage({ kegiatanList }: KegiatanPageProps) {
                         </div>
 
                         {/* Search Input */}
-                        <div className="relative w-full sm:w-72">
+                        <div className="relative w-full lg:w-72">
                             <Search className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-gray-400" />
                             <input
                                 type="text"
@@ -136,7 +136,7 @@ export default function KegiatanPage({ kegiatanList }: KegiatanPageProps) {
                                 )}
                                 value={searchQuery}
                                 onChange={(e) => setSearchQuery(e.target.value)}
-                                className="w-full rounded-lg border border-[#e4eaec] bg-white py-2 pr-4 pl-10 text-sm text-[#1d2b2d] placeholder:text-gray-400 focus:border-[#14bace] focus:ring-2 focus:ring-[#14bace]/20 focus:outline-none"
+                                className="w-full rounded-lg border border-[#e4eaec] bg-white py-2 pr-4 pl-10 text-base text-[#1d2b2d] placeholder:text-gray-400 focus:border-[#14bace] focus:ring-2 focus:ring-[#14bace]/20 focus:outline-none sm:text-sm"
                             />
                         </div>
                     </div>
@@ -144,11 +144,11 @@ export default function KegiatanPage({ kegiatanList }: KegiatanPageProps) {
             </section>
 
             {/* Kegiatan Cards Grid */}
-            <section className="bg-[#fbfdfd] py-12 sm:py-16">
+            <section className="bg-[#fbfdfd] py-8 sm:py-14">
                 <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
                     {filteredActivities.length === 0 ? (
-                        <div className="rounded-2xl border border-[#e4eaec] bg-white p-8 py-16 text-center">
-                            <p className="font-poppins text-base font-semibold text-gray-700">
+                        <div className="rounded-2xl border border-[#e4eaec] bg-white px-5 py-12 text-center sm:p-8 sm:py-16">
+                            <p className="font-poppins text-sm font-semibold text-gray-700 sm:text-base">
                                 {t(
                                     'Tidak ada kegiatan yang cocok',
                                     'No matching activities found',
@@ -172,7 +172,7 @@ export default function KegiatanPage({ kegiatanList }: KegiatanPageProps) {
                             </button>
                         </div>
                     ) : (
-                        <div className="grid grid-cols-1 gap-8 md:grid-cols-2 lg:grid-cols-3">
+                        <div className="grid grid-cols-1 gap-5 sm:gap-7 md:grid-cols-2 lg:grid-cols-3">
                             {filteredActivities.map((act) => (
                                 <Link
                                     key={act.id}
@@ -181,38 +181,38 @@ export default function KegiatanPage({ kegiatanList }: KegiatanPageProps) {
                                     className="group flex flex-col justify-between overflow-hidden rounded-2xl border border-[#e4eaec] bg-white shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:border-[#14bace]/50 hover:shadow-xl focus:ring-2 focus:ring-[#14bace] focus:outline-hidden"
                                 >
                                     <div>
-                                        <div className="relative h-52 w-full overflow-hidden bg-gray-100">
+                                        <div className="relative aspect-[16/10] w-full overflow-hidden bg-gray-100">
                                             <img
                                                 src={act.gambar}
                                                 alt={act.judul}
                                                 className="size-full object-cover transition-transform duration-300 group-hover:scale-105"
                                             />
-                                            <span className="absolute top-3.5 left-3.5 rounded-md bg-white/95 px-3 py-1 text-[11px] font-bold tracking-wider text-[#087f8c] uppercase shadow-xs">
+                                            <span className="absolute top-3 left-3 rounded-md bg-white/95 px-2.5 py-1 text-[10px] font-bold tracking-wider text-[#087f8c] uppercase shadow-xs sm:top-3.5 sm:left-3.5 sm:px-3 sm:text-[11px]">
                                                 {translateCategory(
                                                     act.kategori,
                                                 )}
                                             </span>
                                         </div>
 
-                                        <div className="p-6">
-                                            <div className="mb-2 flex items-center gap-2 text-xs text-gray-400">
-                                                <Calendar className="size-3.5 text-[#14bace]" />
+                                        <div className="p-4 sm:p-6">
+                                            <div className="mb-1.5 flex items-center gap-2 text-xs text-gray-400 sm:mb-2">
+                                                <Calendar className="size-3.5 shrink-0 text-[#14bace]" />
                                                 <span>
                                                     {act.tanggal_kegiatan}
                                                 </span>
                                             </div>
 
-                                            <h3 className="font-poppins text-lg leading-snug font-bold text-[#1d2b2d] transition-colors group-hover:text-[#14bace]">
+                                            <h3 className="font-poppins text-base leading-snug font-bold text-[#1d2b2d] transition-colors group-hover:text-[#14bace] sm:text-lg">
                                                 {act.judul}
                                             </h3>
 
-                                            <p className="mt-2.5 line-clamp-3 font-sans text-xs leading-relaxed text-gray-600 sm:text-sm">
+                                            <p className="mt-2 line-clamp-3 font-sans text-xs leading-relaxed text-gray-600 sm:mt-2.5 sm:text-sm">
                                                 {act.ringkasan || act.deskripsi}
                                             </p>
                                         </div>
                                     </div>
 
-                                    <div className="flex items-center justify-end border-t border-gray-100 px-6 pt-3 pb-5 text-xs">
+                                    <div className="flex items-center justify-end border-t border-gray-100 px-4 pt-3 pb-4 text-xs sm:px-6 sm:pb-5">
                                         <span className="inline-flex shrink-0 items-center gap-1 font-poppins font-semibold text-[#14bace] transition-transform group-hover:translate-x-0.5">
                                             <span>
                                                 {t('Baca Berita', 'Read News')}

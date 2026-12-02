@@ -189,11 +189,10 @@ export default function AnakYatimAdmin() {
                 {/* Flash Alert Banner */}
                 {bannerMessage && (
                     <div
-                        className={`flex items-center justify-between gap-3 rounded-xl border px-4 py-3 text-sm transition-all ${
-                            bannerMessage.type === 'success'
+                        className={`flex items-center justify-between gap-3 rounded-xl border px-4 py-3 text-sm transition-all ${bannerMessage.type === 'success'
                                 ? 'border-emerald-200 bg-emerald-50/80 text-emerald-800'
                                 : 'border-rose-200 bg-rose-50/80 text-rose-800'
-                        }`}
+                            }`}
                     >
                         <span className="font-medium">
                             {bannerMessage.text}
@@ -278,8 +277,8 @@ export default function AnakYatimAdmin() {
                             </Button>
                         </div>
 
-                        <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3 lg:flex lg:items-center">
-                            <div className="min-w-[165px]">
+                        <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3 xl:flex xl:flex-wrap xl:items-center">
+                            <div className="min-w-0 xl:min-w-[165px]">
                                 <BrandSelect
                                     ariaLabel="Filter Jenis Kelamin"
                                     value={jenisKelamin}
@@ -298,7 +297,7 @@ export default function AnakYatimAdmin() {
                                 />
                             </div>
 
-                            <div className="min-w-[160px]">
+                            <div className="min-w-0 xl:min-w-[160px]">
                                 <BrandSelect
                                     ariaLabel="Filter Jenjang Pendidikan"
                                     value={jenjang}
@@ -316,7 +315,7 @@ export default function AnakYatimAdmin() {
                                 />
                             </div>
 
-                            <div className="min-w-[165px]">
+                            <div className="min-w-0 xl:min-w-[165px]">
                                 <BrandSelect
                                     ariaLabel="Filter Kelurahan"
                                     value={kelurahan}
@@ -389,7 +388,7 @@ export default function AnakYatimAdmin() {
                     ) : (
                         <>
                             <div className="overflow-x-auto">
-                                <table className="w-full text-left text-sm text-slate-800">
+                                <table className="w-full min-w-[780px] text-left text-sm text-slate-800">
                                     <thead className="border-b border-[#e4eaec] bg-[#f8fafb] text-[11px] font-semibold tracking-wider text-slate-500 uppercase">
                                         <tr>
                                             <th className="px-5 py-3.5">
@@ -438,7 +437,7 @@ export default function AnakYatimAdmin() {
                                                             <span>•</span>
                                                             <span>
                                                                 {item.jenis_kelamin ===
-                                                                'L'
+                                                                    'L'
                                                                     ? 'Laki-laki'
                                                                     : 'Perempuan'}
                                                             </span>
@@ -484,25 +483,24 @@ export default function AnakYatimAdmin() {
                                                         </div>
                                                         {(item.no_telepon ||
                                                             item.no_telepon_wali) && (
-                                                            <div className="mt-0.5 text-[11px] text-slate-500">
-                                                                Telp:{' '}
-                                                                {item.no_telepon ||
-                                                                    item.no_telepon_wali}
-                                                            </div>
-                                                        )}
+                                                                <div className="mt-0.5 text-[11px] text-slate-500">
+                                                                    Telp:{' '}
+                                                                    {item.no_telepon ||
+                                                                        item.no_telepon_wali}
+                                                                </div>
+                                                            )}
                                                     </td>
 
                                                     <td className="px-5 py-4 align-top">
                                                         <span
-                                                            className={`inline-flex w-fit items-center rounded-full border px-2.5 py-0.5 text-[11px] font-semibold capitalize ${
-                                                                item.status_santunan ===
-                                                                'menerima'
+                                                            className={`inline-flex w-fit items-center rounded-full border px-2.5 py-0.5 text-[11px] font-semibold capitalize ${item.status_santunan ===
+                                                                    'menerima'
                                                                     ? 'border-teal-200 bg-[#e8f8fa] text-[#087f8c]'
                                                                     : 'border-amber-200 bg-amber-50 text-amber-700'
-                                                            }`}
+                                                                }`}
                                                         >
                                                             {item.status_santunan ===
-                                                            'menerima'
+                                                                'menerima'
                                                                 ? 'Menerima'
                                                                 : 'Menunggu'}
                                                         </span>
@@ -510,14 +508,13 @@ export default function AnakYatimAdmin() {
 
                                                     <td className="px-5 py-4 align-top">
                                                         <span
-                                                            className={`inline-flex items-center rounded-md border px-2 py-0.5 text-[11px] font-medium ${
-                                                                totalDocs === 4
+                                                            className={`inline-flex items-center rounded-md border px-2 py-0.5 text-[11px] font-medium ${totalDocs === 4
                                                                     ? 'border-emerald-200 bg-emerald-50 text-emerald-700'
                                                                     : totalDocs >
                                                                         0
-                                                                      ? 'border-[#cbebf0] bg-[#f7fcfd] text-[#087f8c]'
-                                                                      : 'border-slate-200 bg-slate-50 text-slate-500'
-                                                            }`}
+                                                                        ? 'border-[#cbebf0] bg-[#f7fcfd] text-[#087f8c]'
+                                                                        : 'border-slate-200 bg-slate-50 text-slate-500'
+                                                                }`}
                                                         >
                                                             {totalDocs}/4 berkas
                                                         </span>
@@ -581,7 +578,7 @@ export default function AnakYatimAdmin() {
                                         data anak
                                     </span>
 
-                                    <div className="flex items-center gap-1.5">
+                                    <div className="flex flex-wrap items-center justify-center gap-1.5">
                                         <Button
                                             type="button"
                                             variant="outline"
@@ -625,7 +622,7 @@ export default function AnakYatimAdmin() {
                                                 const nextLink =
                                                     anakYatim.links[
                                                         anakYatim.links.length -
-                                                            1
+                                                        1
                                                     ]?.url;
                                                 if (nextLink) {
                                                     router.get(
@@ -657,7 +654,7 @@ export default function AnakYatimAdmin() {
                     if (!open) setDeletingItem(null);
                 }}
             >
-                <DialogContent className="border border-[#e4eaec] bg-white font-poppins text-slate-800 shadow-xl sm:max-w-md">
+                <DialogContent className="max-h-[90vh] overflow-y-auto border border-[#e4eaec] bg-white font-poppins text-slate-800 shadow-xl sm:max-w-md">
                     {deletingItem && (
                         <>
                             <DialogHeader>

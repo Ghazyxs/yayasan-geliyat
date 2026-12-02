@@ -415,27 +415,27 @@ export default function DonasiPage({
             />
 
             {/* Banner Header with Breadcrumbs */}
-            <div className="border-b border-[#e4eaec] bg-gradient-to-r from-[#d1f6fa]/60 via-[#e8f8fa] to-[#f7fcfd] py-10 sm:py-14">
+            <div className="border-b border-[#e4eaec] bg-gradient-to-r from-[#d1f6fa]/60 via-[#e8f8fa] to-[#f7fcfd] py-7 sm:py-12">
                 <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-                    <h1 className="font-poppins text-3xl font-bold text-slate-800 sm:text-4xl">
+                    <h1 className="font-poppins text-2xl font-bold text-slate-800 sm:text-3xl lg:text-4xl">
                         {t(
                             'Donasi & Sedekah Digital',
                             'Digital Donation & Charity',
                         )}
                     </h1>
-                    <nav className="mt-2 flex items-center gap-2 font-poppins text-sm text-slate-500">
+                    <nav className="mt-2 flex flex-wrap items-center gap-1.5 font-poppins text-xs text-slate-500 sm:gap-2 sm:text-sm">
                         <Link
                             href="/"
                             className="transition-colors hover:text-[#14bace]"
                         >
                             {t('Beranda', 'Home')}
                         </Link>
-                        <ChevronRight className="size-4 text-slate-400" />
+                        <ChevronRight className="size-3.5 text-slate-400 sm:size-4" />
                         <span className="font-semibold text-[#087f8c]">
                             {t('Donasi Digital', 'Digital Donation')}
                         </span>
                     </nav>
-                    <p className="mt-3 max-w-2xl font-sans text-sm text-slate-600 sm:text-base">
+                    <p className="mt-2.5 max-w-2xl font-sans text-xs leading-relaxed text-slate-600 sm:mt-3 sm:text-base">
                         {t(
                             'Penyaluran infaq, sedekah, dan santunan pendidikan yang amanah untuk membina anak-anak yatim dan memberdayakan ibu yatim Yayasan Geliyat Mahdiesa Nahate secara transparan.',
                             'Trustworthy distribution of charity, alms, and educational aid to mentor orphans and empower mothers of orphans at Yayasan Geliyat Mahdiesa Nahate transparently.',
@@ -445,7 +445,7 @@ export default function DonasiPage({
             </div>
 
             {/* Alur Berdonasi & Formulir Donasi */}
-            <section className="bg-[#f8fafb] py-10 sm:py-16">
+            <section className="bg-[#f8fafb] py-8 sm:py-14 lg:py-16">
                 <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
                     {/* Alert Interaktif Hasil Pembayaran */}
                     {globalAlert && (
@@ -524,7 +524,7 @@ export default function DonasiPage({
                                                     </span>
                                                 </div>
                                             )}
-                                            <div className="ml-auto flex flex-wrap items-center gap-2">
+                                            <div className="flex flex-wrap items-center gap-2 sm:ml-auto">
                                                 <span className="inline-flex items-center gap-1 rounded-full bg-[#e8f8fa] px-2.5 py-0.5 text-[11px] font-bold text-[#087f8c]">
                                                     <ShieldCheck className="size-3" />
                                                     {t(
@@ -585,9 +585,9 @@ export default function DonasiPage({
                         </div>
                     )}
 
-                    <div className="grid grid-cols-1 items-stretch gap-8 lg:grid-cols-12">
+                    <div className="grid grid-cols-1 items-stretch gap-6 sm:gap-8 lg:grid-cols-12">
                         {/* Kolom Kiri: Alur Berdonasi */}
-                        <div className="flex flex-col justify-between rounded-3xl border border-[#e4eaec] bg-white p-6 shadow-xs sm:p-8 lg:col-span-5">
+                        <div className="order-2 flex flex-col justify-between rounded-2xl border border-[#e4eaec] bg-white p-4 shadow-xs sm:rounded-3xl sm:p-6 lg:order-1 lg:col-span-5 lg:p-8">
                             <div>
                                 <h2 className="font-poppins text-xl font-bold text-slate-800 sm:text-2xl">
                                     {t(
@@ -638,8 +638,8 @@ export default function DonasiPage({
                         </div>
 
                         {/* Kolom Kanan: Formulir Donasi */}
-                        <div className="lg:col-span-7">
-                            <div className="flex h-full flex-col justify-between rounded-3xl border border-[#e4eaec] bg-white p-6 shadow-xs sm:p-8">
+                        <div className="order-1 lg:order-2 lg:col-span-7">
+                            <div className="flex h-full flex-col justify-between rounded-2xl border border-[#e4eaec] bg-white p-4 shadow-xs sm:rounded-3xl sm:p-6 lg:p-8">
                                 <div>
                                     <div className="border-b border-slate-100 pb-4">
                                         <h2 className="font-poppins text-xl font-bold text-slate-800 sm:text-2xl">
@@ -712,13 +712,13 @@ export default function DonasiPage({
                                                             );
                                                         }
                                                     }}
-                                                    className={`w-full rounded-xl border border-[#e4eaec] px-3.5 py-2.5 font-sans text-sm outline-hidden transition ${
+                                                    className={`w-full rounded-xl border border-[#e4eaec] px-3.5 py-2.5 font-sans text-base outline-hidden transition sm:text-sm ${
                                                         isHambaAllah
                                                             ? 'cursor-not-allowed bg-slate-100 font-medium text-slate-500'
                                                             : 'bg-white text-slate-800 focus:border-[#14bace] focus:ring-2 focus:ring-[#14bace]/20'
                                                     }`}
                                                 />
-                                                <div className="mt-1.5 flex items-center gap-3">
+                                                <div className="mt-1.5 flex flex-wrap items-center gap-3">
                                                     <label className="inline-flex cursor-pointer items-center gap-1 font-poppins text-[11px] text-slate-600 hover:text-[#087f8c]">
                                                         <input
                                                             type="radio"
@@ -837,7 +837,7 @@ export default function DonasiPage({
                                                             );
                                                         }
                                                     }}
-                                                    className="w-full rounded-xl border border-[#e4eaec] bg-white px-3.5 py-2.5 font-sans text-sm text-slate-800 outline-hidden transition focus:border-[#14bace] focus:ring-2 focus:ring-[#14bace]/20"
+                                                    className="w-full rounded-xl border border-[#e4eaec] bg-white px-3.5 py-2.5 font-sans text-base text-slate-800 outline-hidden transition focus:border-[#14bace] focus:ring-2 focus:ring-[#14bace]/20 sm:text-sm"
                                                 />
                                                 <p className="mt-1.5 font-sans text-[11px] text-slate-500">
                                                     {t(
@@ -855,7 +855,7 @@ export default function DonasiPage({
 
                                         {/* Pilihan Nominal Donasi */}
                                         <div>
-                                            <div className="mb-2 flex items-center justify-between">
+                                            <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
                                                 <label className="font-poppins text-xs font-semibold text-slate-700">
                                                     {t(
                                                         'Pilih Nominal Donasi',
@@ -883,7 +883,7 @@ export default function DonasiPage({
                                                     'Pilihan Nominal Donasi',
                                                     'Donation Amount Options',
                                                 )}
-                                                className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 md:grid-cols-4"
+                                                className="grid grid-cols-2 gap-2 sm:grid-cols-3 sm:gap-2.5 md:grid-cols-4"
                                             >
                                                 {daftarNominal.map((nom) => {
                                                     const isSelected =
@@ -902,7 +902,7 @@ export default function DonasiPage({
                                                                     nom,
                                                                 )
                                                             }
-                                                            className={`group relative flex items-center justify-between rounded-xl border px-3.5 py-3 text-left font-poppins text-xs font-semibold transition sm:text-sm ${
+                                                            className={`group relative flex items-center justify-between gap-1 rounded-xl border px-2.5 py-2.5 text-left font-poppins text-xs font-semibold transition sm:px-3.5 sm:py-3 sm:text-sm ${
                                                                 isSelected
                                                                     ? 'border-[#14bace] bg-[#e8f8fa] font-bold text-[#087f8c] shadow-xs ring-2 ring-[#14bace]/25'
                                                                     : 'border-[#e4eaec] bg-white text-slate-700 hover:border-[#14bace]/60 hover:bg-[#f7fcfd] hover:text-[#087f8c]'
@@ -941,7 +941,7 @@ export default function DonasiPage({
                                                     )}
                                                 </label>
                                                 <div className="relative">
-                                                    <span className="absolute top-2.5 left-3.5 font-poppins text-sm font-semibold text-slate-500">
+                                                    <span className="pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 font-poppins text-sm font-semibold text-slate-500">
                                                         Rp
                                                     </span>
                                                     <input
@@ -958,7 +958,7 @@ export default function DonasiPage({
                                                         onChange={
                                                             handleCustomNominalChange
                                                         }
-                                                        className="w-full rounded-xl border border-[#e4eaec] bg-white py-2.5 pr-3.5 pl-10 font-sans text-sm font-semibold text-slate-800 outline-hidden transition focus:border-[#14bace] focus:ring-2 focus:ring-[#14bace]/20"
+                                                        className="w-full rounded-xl border border-[#e4eaec] bg-white py-2.5 pr-3.5 pl-10 font-sans text-base font-semibold text-slate-800 outline-hidden transition focus:border-[#14bace] focus:ring-2 focus:ring-[#14bace]/20 sm:text-sm"
                                                     />
                                                 </div>
                                             </div>
@@ -992,7 +992,7 @@ export default function DonasiPage({
                                                 onChange={(e) =>
                                                     setPesanDoa(e.target.value)
                                                 }
-                                                className="w-full rounded-xl border border-[#e4eaec] bg-white px-3.5 py-2.5 font-sans text-sm text-slate-800 outline-hidden transition focus:border-[#14bace] focus:ring-2 focus:ring-[#14bace]/20"
+                                                className="w-full rounded-xl border border-[#e4eaec] bg-white px-3.5 py-2.5 font-sans text-base text-slate-800 outline-hidden transition focus:border-[#14bace] focus:ring-2 focus:ring-[#14bace]/20 sm:text-sm"
                                             />
                                         </div>
 
