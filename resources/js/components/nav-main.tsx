@@ -5,6 +5,7 @@ import {
     SidebarMenu,
     SidebarMenuButton,
     SidebarMenuItem,
+    useSidebar,
 } from '@/components/ui/sidebar';
 import { useCurrentUrl } from '@/hooks/use-current-url';
 import { toUrl } from '@/lib/utils';
@@ -18,6 +19,7 @@ export function NavMain({
     label?: string;
 }) {
     const { currentUrl } = useCurrentUrl();
+    const { isMobile, setOpenMobile } = useSidebar();
 
     return (
         <SidebarGroup className="px-2 py-0">
@@ -42,7 +44,15 @@ export function NavMain({
                                 tooltip={{ children: item.title }}
                                 className="group/nav relative font-poppins text-xs font-medium text-slate-700 transition-all duration-200 hover:bg-[#e8f8fa]/80 hover:text-[#087f8c] data-[active=true]:bg-[#e8f8fa] data-[active=true]:font-semibold data-[active=true]:text-[#087f8c] [&>svg]:size-[18px]"
                             >
-                                <Link href={item.href} prefetch>
+                                <Link
+                                    href={item.href}
+                                    prefetch
+                                    onClick={() => {
+                                        if (isMobile) {
+                                            setOpenMobile(false);
+                                        }
+                                    }}
+                                >
                                     {active && (
                                         <span
                                             aria-hidden="true"

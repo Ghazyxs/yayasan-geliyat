@@ -212,9 +212,7 @@ export default function KeuanganAdmin({
         tanggalDari !== '' ||
         tanggalSampai !== '';
 
-    const openModalWithTipe = (
-        tipe: 'pemasukan' | 'pengeluaran',
-    ) => {
+    const openModalWithTipe = (tipe: 'pemasukan' | 'pengeluaran') => {
         form.clearErrors();
         if (buktiInputRef.current) {
             buktiInputRef.current.value = '';
@@ -273,15 +271,14 @@ export default function KeuanganAdmin({
                             Pengelolaan Keuangan Yayasan
                         </h1>
                         <p className="mt-1 text-sm text-slate-500">
-                            Catat pemasukan dan pengeluaran kas internal yayasan.
+                            Catat pemasukan dan pengeluaran kas internal
+                            yayasan.
                         </p>
                     </div>
                     <div className="flex flex-wrap items-center gap-2.5">
                         <Button
                             type="button"
-                            onClick={() =>
-                                openModalWithTipe('pemasukan')
-                            }
+                            onClick={() => openModalWithTipe('pemasukan')}
                             className="bg-[#14bace] text-xs font-semibold text-white shadow-xs transition hover:bg-[#0fa0ae]"
                         >
                             + Catat Pemasukan
@@ -289,9 +286,7 @@ export default function KeuanganAdmin({
                         <Button
                             type="button"
                             variant="outline"
-                            onClick={() =>
-                                openModalWithTipe('pengeluaran')
-                            }
+                            onClick={() => openModalWithTipe('pengeluaran')}
                             className="border-rose-200 bg-white text-xs font-semibold text-rose-600 shadow-none hover:bg-rose-50 hover:text-rose-700"
                         >
                             + Catat Pengeluaran
@@ -300,41 +295,41 @@ export default function KeuanganAdmin({
                 </div>
 
                 {/* Ringkasan Keuangan Sederhana (3 Kartu) */}
-                <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
-                    <div className="rounded-xl border border-t-4 border-[#e4eaec] border-t-emerald-500 bg-white p-4 shadow-2xs sm:p-5">
+                <div className="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3">
+                    <div className="rounded-xl border border-t-4 border-[#e4eaec] border-t-emerald-500 bg-white p-3.5 shadow-2xs sm:p-5">
                         <span className="text-xs font-medium text-slate-500">
                             Total Pemasukan
                         </span>
-                        <p className="mt-2 text-xl font-bold break-words text-emerald-700 lg:text-2xl">
+                        <p className="mt-1.5 text-base font-bold break-words text-emerald-700 sm:mt-2 sm:text-xl lg:text-2xl">
                             + {formatRupiah(summaryStats.total_pemasukan)}
                         </p>
-                        <p className="mt-1 text-[11px] text-slate-400">
+                        <p className="mt-1 hidden text-[11px] text-slate-400 sm:block">
                             {summaryStats.jumlah_pemasukan} transaksi pemasukan
                             tercatat
                         </p>
                     </div>
 
-                    <div className="rounded-xl border border-t-4 border-[#e4eaec] border-t-rose-500 bg-white p-4 shadow-2xs sm:p-5">
+                    <div className="rounded-xl border border-t-4 border-[#e4eaec] border-t-rose-500 bg-white p-3.5 shadow-2xs sm:p-5">
                         <span className="text-xs font-medium text-slate-500">
                             Total Pengeluaran
                         </span>
-                        <p className="mt-2 text-xl font-bold break-words text-rose-600 lg:text-2xl">
+                        <p className="mt-1.5 text-base font-bold break-words text-rose-600 sm:mt-2 sm:text-xl lg:text-2xl">
                             - {formatRupiah(summaryStats.total_pengeluaran)}
                         </p>
-                        <p className="mt-1 text-[11px] text-slate-400">
+                        <p className="mt-1 hidden text-[11px] text-slate-400 sm:block">
                             {summaryStats.jumlah_pengeluaran} transaksi
                             pengeluaran tercatat
                         </p>
                     </div>
 
-                    <div className="rounded-xl border border-t-4 border-[#cbebf0] border-t-[#14bace] bg-white p-4 shadow-2xs sm:p-5">
+                    <div className="order-first col-span-2 rounded-xl border border-t-4 border-[#cbebf0] border-t-[#14bace] bg-white p-3.5 shadow-2xs sm:p-5 md:order-last md:col-span-1">
                         <span className="text-xs font-semibold text-[#087f8c]">
                             Saldo Kas Saat Ini
                         </span>
-                        <p className="mt-2 text-xl font-bold break-words text-slate-800 lg:text-2xl">
+                        <p className="mt-1.5 text-xl font-bold break-words text-slate-800 sm:mt-2 lg:text-2xl">
                             {formatRupiah(summaryStats.saldo_kas)}
                         </p>
-                        <p className="mt-1 text-[11px] text-slate-500">
+                        <p className="mt-1 hidden text-[11px] text-slate-500 sm:block">
                             Selisih pemasukan dan pengeluaran aktif yayasan
                         </p>
                     </div>
@@ -347,8 +342,8 @@ export default function KeuanganAdmin({
                             Riwayat Transaksi Keuangan
                         </h2>
                         <p className="text-xs text-slate-500">
-                            Riwayat pemasukan dan
-                            pengeluaran operasional yayasan.
+                            Riwayat pemasukan dan pengeluaran operasional
+                            yayasan.
                         </p>
                     </div>
 
@@ -747,7 +742,6 @@ export default function KeuanganAdmin({
                                     </div>
                                 </div>
 
-
                                 {detailItem.has_bukti_nota &&
                                     detailItem.bukti_nota_url && (
                                         <div className="rounded-xl border border-[#e4eaec] bg-white p-4">
@@ -840,7 +834,6 @@ export default function KeuanganAdmin({
                                 />
                                 <InputError message={form.errors.tipe} />
                             </div>
-
                         </div>
 
                         <div>

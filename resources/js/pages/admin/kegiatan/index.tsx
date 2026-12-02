@@ -218,51 +218,51 @@ export default function KegiatanAdmin({
                 </div>
 
                 {/* Stat Cards */}
-                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-                    <div className="rounded-xl border border-t-4 border-[#e4eaec] border-t-[#14bace] bg-white p-4 shadow-2xs">
+                <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
+                    <div className="rounded-xl border border-t-4 border-[#e4eaec] border-t-[#14bace] bg-white p-3.5 shadow-2xs sm:p-4">
                         <span className="text-xs font-medium text-slate-500">
                             Total Publikasi
                         </span>
-                        <p className="mt-2 text-2xl font-bold text-slate-800">
+                        <p className="mt-1.5 text-xl font-bold text-slate-800 sm:mt-2 sm:text-2xl">
                             {stats.total}
                         </p>
-                        <p className="mt-1 text-[11px] text-slate-400">
+                        <p className="mt-1 hidden text-[11px] text-slate-400 sm:block">
                             Seluruh berita kegiatan & berita umum
                         </p>
                     </div>
 
-                    <div className="rounded-xl border border-t-4 border-[#e4eaec] border-t-[#087f8c] bg-white p-4 shadow-2xs">
+                    <div className="rounded-xl border border-t-4 border-[#e4eaec] border-t-[#087f8c] bg-white p-3.5 shadow-2xs sm:p-4">
                         <span className="text-xs font-medium text-slate-500">
                             Berita Kegiatan
                         </span>
-                        <p className="mt-2 text-2xl font-bold text-slate-800">
+                        <p className="mt-1.5 text-xl font-bold text-slate-800 sm:mt-2 sm:text-2xl">
                             {stats.berita_kegiatan}
                         </p>
-                        <p className="mt-1 text-[11px] text-[#087f8c]">
+                        <p className="mt-1 hidden text-[11px] text-[#087f8c] sm:block">
                             Terhubung ke Beranda & Laporan Tahunan
                         </p>
                     </div>
 
-                    <div className="rounded-xl border border-t-4 border-[#e4eaec] border-t-sky-500 bg-white p-4 shadow-2xs">
+                    <div className="rounded-xl border border-t-4 border-[#e4eaec] border-t-sky-500 bg-white p-3.5 shadow-2xs sm:p-4">
                         <span className="text-xs font-medium text-slate-500">
                             Berita Umum
                         </span>
-                        <p className="mt-2 text-2xl font-bold text-slate-800">
+                        <p className="mt-1.5 text-xl font-bold text-slate-800 sm:mt-2 sm:text-2xl">
                             {stats.berita_umum}
                         </p>
-                        <p className="mt-1 text-[11px] text-slate-400">
+                        <p className="mt-1 hidden text-[11px] text-slate-400 sm:block">
                             Artikel, pengumuman & informasi yayasan
                         </p>
                     </div>
 
-                    <div className="rounded-xl border border-t-4 border-[#e4eaec] border-t-emerald-500 bg-white p-4 shadow-2xs">
+                    <div className="rounded-xl border border-t-4 border-[#e4eaec] border-t-emerald-500 bg-white p-3.5 shadow-2xs sm:p-4">
                         <span className="text-xs font-medium text-slate-500">
                             Kegiatan Tahun Ini
                         </span>
-                        <p className="mt-2 text-2xl font-bold text-slate-800">
+                        <p className="mt-1.5 text-xl font-bold text-slate-800 sm:mt-2 sm:text-2xl">
                             {stats.tahun_ini}
                         </p>
-                        <p className="mt-1 text-[11px] text-emerald-700">
+                        <p className="mt-1 hidden text-[11px] text-emerald-700 sm:block">
                             Masuk ke Rekap Kegiatan Tahunan berjalan
                         </p>
                     </div>

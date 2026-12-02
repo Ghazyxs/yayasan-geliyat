@@ -280,30 +280,30 @@ export default function DonasiAdmin({
                 </div>
 
                 {/* Stat Cards: Total Nominal & Total Transaksi */}
-                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                    <div className="rounded-xl border border-t-4 border-[#e4eaec] border-t-[#14bace] bg-white p-4 shadow-2xs">
+                <div className="grid grid-cols-2 gap-3 sm:gap-4">
+                    <div className="rounded-xl border border-t-4 border-[#e4eaec] border-t-[#14bace] bg-white p-3.5 shadow-2xs sm:p-4">
                         <span className="text-xs font-medium text-slate-500">
                             Total Donasi
                         </span>
-                        <p className="mt-2 text-xl font-bold text-slate-800">
+                        <p className="mt-1.5 text-base font-bold break-words text-slate-800 sm:mt-2 sm:text-xl">
                             {formatRupiah(stats.total_nominal_terverifikasi)}
                         </p>
-                        <p className="mt-1 text-[11px] text-emerald-700">
+                        <p className="mt-1 hidden text-[11px] text-emerald-700 sm:block">
                             Akumulasi nominal donasi terverifikasi
                         </p>
                     </div>
 
-                    <div className="rounded-xl border border-t-4 border-[#e4eaec] border-t-[#087f8c] bg-white p-4 shadow-2xs">
+                    <div className="rounded-xl border border-t-4 border-[#e4eaec] border-t-[#087f8c] bg-white p-3.5 shadow-2xs sm:p-4">
                         <span className="text-xs font-medium text-slate-500">
                             Total Transaksi
                         </span>
-                        <p className="mt-2 text-xl font-bold text-slate-800">
+                        <p className="mt-1.5 text-base font-bold text-slate-800 sm:mt-2 sm:text-xl">
                             {stats.total}{' '}
-                            <span className="text-sm font-medium text-slate-500">
+                            <span className="text-xs font-medium text-slate-500 sm:text-sm">
                                 Transaksi
                             </span>
                         </p>
-                        <p className="mt-1 text-[11px] text-slate-500">
+                        <p className="mt-1 hidden text-[11px] text-slate-500 sm:block">
                             {stats.terverifikasi} donasi terverifikasi
                         </p>
                     </div>
@@ -340,7 +340,10 @@ export default function DonasiAdmin({
                                     applyFilters({ status_verifikasi: val });
                                 }}
                                 options={[
-                                    { value: '', label: 'Menunggu & Terverifikasi' },
+                                    {
+                                        value: '',
+                                        label: 'Menunggu & Terverifikasi',
+                                    },
                                     { value: 'semua', label: 'Semua Status' },
                                     { value: 'menunggu', label: 'Menunggu' },
                                     {
@@ -835,7 +838,8 @@ export default function DonasiAdmin({
                                     Batalkan Donasi Terverifikasi
                                 </DialogTitle>
                                 <DialogDescription className="text-xs text-slate-500">
-                                    Donasi akan berstatus Dibatalkan dan dikeluarkan dari total donasi terverifikasi.
+                                    Donasi akan berstatus Dibatalkan dan
+                                    dikeluarkan dari total donasi terverifikasi.
                                 </DialogDescription>
                             </DialogHeader>
 
