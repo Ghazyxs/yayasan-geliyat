@@ -58,13 +58,13 @@ export default function Welcome({
 
         const timer = window.setInterval(() => {
             setActiveSlide((prev) => (prev + 1) % slideCount);
-        }, 5000);
+        }, 3000);
 
         return () => window.clearInterval(timer);
     }, [slideCount, isPaused]);
 
     return (
-        <PublicLayout>
+        <PublicLayout overlayHeader>
             <Head
                 title={t(
                     'Yayasan Geliyat Mahdiesa Nahate - Gerakan Peduli Yatim',
@@ -73,7 +73,7 @@ export default function Welcome({
             />
 
             {/* Hero Section */}
-            <section className="relative overflow-hidden border-b border-[#e4eaec] bg-[#0d2a2e] py-10 sm:py-20 lg:py-24">
+            <section className="relative overflow-hidden border-b border-[#e4eaec] bg-[#0d2a2e] pt-28 pb-12 sm:pt-36 sm:pb-20 lg:pt-40 lg:pb-24">
                 {/* Full-bleed Cover Background */}
                 <img
                     src="/images/hero-cover.jpg"
@@ -386,106 +386,106 @@ export default function Welcome({
                     </div>
 
                     <div className="space-y-10 sm:space-y-16">
-                    {bidangList.map((rawBidang, idx) => {
-                        const bidang = translateBidang(rawBidang);
-                        const detailHref = `/bidang/${bidang.kode}`;
+                        {bidangList.map((rawBidang, idx) => {
+                            const bidang = translateBidang(rawBidang);
+                            const detailHref = `/bidang/${bidang.kode}`;
 
-                        return (
-                            <div
-                                key={bidang.id}
-                                className="grid grid-cols-1 items-center gap-6 rounded-3xl border border-transparent p-1 transition-colors sm:p-2 lg:grid-cols-12 lg:gap-10"
-                            >
-                                {/* Image side */}
+                            return (
                                 <div
-                                    className={`lg:col-span-5 ${idx % 2 === 1 ? 'lg:order-2' : ''}`}
+                                    key={bidang.id}
+                                    className="grid grid-cols-1 items-center gap-6 rounded-3xl border border-transparent p-1 transition-colors sm:p-2 lg:grid-cols-12 lg:gap-10"
                                 >
-                                    <Link
-                                        href={detailHref}
-                                        prefetch={false}
-                                        className="group relative block overflow-hidden rounded-2xl border border-[#e4eaec] shadow-md focus:ring-2 focus:ring-[#14bace] focus:outline-hidden sm:rounded-3xl"
+                                    {/* Image side */}
+                                    <div
+                                        className={`lg:col-span-5 ${idx % 2 === 1 ? 'lg:order-2' : ''}`}
                                     >
-                                        <img
-                                            src={bidang.gambar}
-                                            alt={bidang.nama}
-                                            loading="lazy"
-                                            decoding="async"
-                                            className={`aspect-[4/3] w-full object-cover transition-transform duration-300 group-hover:scale-105 lg:h-80 ${getBidangImagePosition(bidang.kode)}`}
-                                        />
-                                        <div className="absolute inset-0 bg-gradient-to-t from-[#1d2b2d]/40 via-transparent to-transparent opacity-0 transition-opacity duration-300 group-hover:opacity-100" />
-                                        <div className="absolute right-4 bottom-4 inline-flex items-center gap-1.5 rounded-full bg-white/95 px-3.5 py-1.5 font-poppins text-xs font-semibold text-[#1d2b2d] opacity-0 shadow-sm transition-all duration-300 group-hover:opacity-100">
-                                            <span>
-                                                {t(
-                                                    'Lihat Detail',
-                                                    'View Details',
-                                                )}
-                                            </span>
-                                            <ArrowRight className="size-3.5 text-[#14bace]" />
-                                        </div>
-                                    </Link>
-                                </div>
-
-                                {/* Details side */}
-                                <div
-                                    className={`flex flex-col items-start lg:col-span-7 ${idx % 2 === 1 ? 'lg:order-1' : ''}`}
-                                >
-                                    <Link
-                                        href={detailHref}
-                                        prefetch={false}
-                                        className="group"
-                                    >
-                                        <h2 className="font-poppins text-2xl font-bold text-[#1d2b2d] transition-colors group-hover:text-[#14bace] sm:text-3xl">
-                                            {bidang.nama}
-                                        </h2>
-                                    </Link>
-
-                                    <p className="mt-1 font-poppins text-xs font-semibold text-[#186972] sm:text-sm">
-                                        {bidang.subjudul}
-                                    </p>
-                                    <p className="mt-3 font-sans text-sm leading-relaxed text-gray-600">
-                                        {bidang.deskripsi_lengkap ||
-                                            bidang.deskripsi}
-                                    </p>
-
-                                    {/* Programs sub-list */}
-                                    {bidang.program_kerja.length > 0 && (
-                                        <div className="mt-6 w-full border-t border-gray-100 pt-4">
-                                            <p className="font-poppins text-xs font-bold tracking-wider text-gray-400 uppercase">
-                                                {t(
-                                                    'Program Kerja Utama:',
-                                                    'Key Work Programs:',
-                                                )}
-                                            </p>
-                                            <ol className="mt-2.5 list-decimal space-y-1.5 pl-4 font-sans text-xs text-gray-700 sm:text-sm">
-                                                {bidang.program_kerja.map(
-                                                    (prog) => (
-                                                        <li key={prog.nama}>
-                                                            {prog.nama}
-                                                        </li>
-                                                    ),
-                                                )}
-                                            </ol>
-                                        </div>
-                                    )}
-
-                                    <div className="mt-8 flex flex-wrap items-center gap-3">
                                         <Link
                                             href={detailHref}
                                             prefetch={false}
-                                            className="inline-flex items-center gap-2 rounded-xl bg-[#14bace] px-5 py-2.5 font-poppins text-xs font-semibold text-white shadow-sm transition hover:bg-[#087f8c] sm:text-sm"
+                                            className="group relative block overflow-hidden rounded-2xl border border-[#e4eaec] shadow-md focus:ring-2 focus:ring-[#14bace] focus:outline-hidden sm:rounded-3xl"
                                         >
-                                            <span>
-                                                {t(
-                                                    'Lihat Detail Bidang',
-                                                    'View Division Details',
-                                                )}
-                                            </span>
-                                            <ArrowRight className="size-3.5" />
+                                            <img
+                                                src={bidang.gambar}
+                                                alt={bidang.nama}
+                                                loading="lazy"
+                                                decoding="async"
+                                                className={`aspect-[4/3] w-full object-cover transition-transform duration-300 group-hover:scale-105 lg:h-80 ${getBidangImagePosition(bidang.kode)}`}
+                                            />
+                                            <div className="absolute inset-0 bg-gradient-to-t from-[#1d2b2d]/40 via-transparent to-transparent opacity-0 transition-opacity duration-300 group-hover:opacity-100" />
+                                            <div className="absolute right-4 bottom-4 inline-flex items-center gap-1.5 rounded-full bg-white/95 px-3.5 py-1.5 font-poppins text-xs font-semibold text-[#1d2b2d] opacity-0 shadow-sm transition-all duration-300 group-hover:opacity-100">
+                                                <span>
+                                                    {t(
+                                                        'Lihat Detail',
+                                                        'View Details',
+                                                    )}
+                                                </span>
+                                                <ArrowRight className="size-3.5 text-[#14bace]" />
+                                            </div>
                                         </Link>
                                     </div>
+
+                                    {/* Details side */}
+                                    <div
+                                        className={`flex flex-col items-start lg:col-span-7 ${idx % 2 === 1 ? 'lg:order-1' : ''}`}
+                                    >
+                                        <Link
+                                            href={detailHref}
+                                            prefetch={false}
+                                            className="group"
+                                        >
+                                            <h2 className="font-poppins text-2xl font-bold text-[#1d2b2d] transition-colors group-hover:text-[#14bace] sm:text-3xl">
+                                                {bidang.nama}
+                                            </h2>
+                                        </Link>
+
+                                        <p className="mt-1 font-poppins text-xs font-semibold text-[#186972] sm:text-sm">
+                                            {bidang.subjudul}
+                                        </p>
+                                        <p className="mt-3 font-sans text-sm leading-relaxed text-gray-600">
+                                            {bidang.deskripsi_lengkap ||
+                                                bidang.deskripsi}
+                                        </p>
+
+                                        {/* Programs sub-list */}
+                                        {bidang.program_kerja.length > 0 && (
+                                            <div className="mt-6 w-full border-t border-gray-100 pt-4">
+                                                <p className="font-poppins text-xs font-bold tracking-wider text-gray-400 uppercase">
+                                                    {t(
+                                                        'Program Kerja Utama:',
+                                                        'Key Work Programs:',
+                                                    )}
+                                                </p>
+                                                <ol className="mt-2.5 list-decimal space-y-1.5 pl-4 font-sans text-xs text-gray-700 sm:text-sm">
+                                                    {bidang.program_kerja.map(
+                                                        (prog) => (
+                                                            <li key={prog.nama}>
+                                                                {prog.nama}
+                                                            </li>
+                                                        ),
+                                                    )}
+                                                </ol>
+                                            </div>
+                                        )}
+
+                                        <div className="mt-8 flex flex-wrap items-center gap-3">
+                                            <Link
+                                                href={detailHref}
+                                                prefetch={false}
+                                                className="inline-flex items-center gap-2 rounded-xl bg-[#14bace] px-5 py-2.5 font-poppins text-xs font-semibold text-white shadow-sm transition hover:bg-[#087f8c] sm:text-sm"
+                                            >
+                                                <span>
+                                                    {t(
+                                                        'Lihat Detail Bidang',
+                                                        'View Division Details',
+                                                    )}
+                                                </span>
+                                                <ArrowRight className="size-3.5" />
+                                            </Link>
+                                        </div>
+                                    </div>
                                 </div>
-                            </div>
-                        );
-                    })}
+                            );
+                        })}
                     </div>
                 </div>
             </section>

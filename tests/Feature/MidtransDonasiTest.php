@@ -339,7 +339,6 @@ test('midtrans settlement for orang tua asuh verifies donation without posting t
         'kelurahan' => 'Cigending',
         'alamat_detail' => 'Jl. Cigending No. 10',
         'nama_ibu_kandung' => 'Ibu Aminah',
-        'nama_wali' => 'Ibu Aminah',
         'status_binaan' => 'aktif',
         'created_by' => $admin->id,
     ]);

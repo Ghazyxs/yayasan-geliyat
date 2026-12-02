@@ -1,5 +1,5 @@
-import { Head, Link } from '@inertiajs/react';
-import { ChevronRight, Quote } from 'lucide-react';
+import { Head } from '@inertiajs/react';
+import { Quote } from 'lucide-react';
 import BaganOrganisasi from '@/components/public/bagan-organisasi';
 import PublicLayout from '@/layouts/public-layout';
 import { useLanguage } from '@/hooks/use-language';
@@ -25,7 +25,7 @@ export default function ProfilPage() {
     );
 
     return (
-        <PublicLayout>
+        <PublicLayout overlayHeader>
             <Head
                 title={t(
                     'Profil Yayasan - Yayasan Geliyat Mahdiesa Nahate',
@@ -33,24 +33,12 @@ export default function ProfilPage() {
                 )}
             />
 
-            {/* Banner Header with Breadcrumbs */}
-            <div className="border-b border-[#e4eaec] bg-gradient-to-r from-[#d1f6fa]/60 via-[#e8f8fa] to-[#f7fcfd] py-7 sm:py-12">
-                <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+            {/* Banner Header */}
+            <div className="border-b border-[#e4eaec] bg-gradient-to-r from-[#d1f6fa]/60 via-[#e8f8fa] to-[#f7fcfd] pt-24 pb-8 sm:pt-32 sm:pb-12">
+                <div className="mx-auto max-w-7xl px-4 text-center sm:px-6 lg:px-8">
                     <h1 className="font-poppins text-2xl font-bold text-[#1d2b2d] sm:text-3xl lg:text-4xl">
                         {t('Profil Yayasan', 'Foundation Profile')}
                     </h1>
-                    <nav className="mt-2 flex flex-wrap items-center gap-1.5 font-poppins text-xs text-gray-500 sm:gap-2 sm:text-sm">
-                        <Link
-                            href="/"
-                            className="transition-colors hover:text-[#14bace]"
-                        >
-                            {t('Beranda', 'Home')}
-                        </Link>
-                        <ChevronRight className="size-3.5 text-gray-400 sm:size-4" />
-                        <span className="font-semibold text-[#186972]">
-                            {t('Profil Yayasan', 'Foundation Profile')}
-                        </span>
-                    </nav>
                 </div>
             </div>
 

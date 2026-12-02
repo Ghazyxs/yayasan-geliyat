@@ -1,6 +1,7 @@
 import { createInertiaApp } from '@inertiajs/react';
 import { resolvePageComponent } from 'laravel-vite-plugin/inertia-helpers';
 import type { ComponentType, ReactNode } from 'react';
+import { PageTransitionLoader } from '@/components/page-transition-loader';
 import { Toaster } from '@/components/ui/sonner';
 import { initializeTheme } from '@/hooks/use-appearance';
 
@@ -90,12 +91,13 @@ void createInertiaApp({
         return (
             <>
                 {app}
+                <PageTransitionLoader />
                 <Toaster />
             </>
         );
     },
     progress: {
-        color: '#4B5563',
+        color: '#14bace',
     },
 });
 

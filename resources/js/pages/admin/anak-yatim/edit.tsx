@@ -47,8 +47,6 @@ export default function AnakYatimEdit({
         alamat_detail: '',
         nama_ibu_kandung: anak.nama_ibu_kandung || '',
         no_telepon: anak.no_telepon || '',
-        nama_wali: anak.nama_wali || '',
-        no_telepon_wali: anak.no_telepon_wali || '',
         foto_anak: null,
         foto_kk: null,
         foto_akta_kelahiran: null,
@@ -511,54 +509,6 @@ export default function AnakYatimEdit({
                                     />
                                     <InputError
                                         message={form.errors.no_telepon}
-                                    />
-                                </div>
-
-                                <div className="space-y-1.5">
-                                    <Label
-                                        htmlFor="nama_wali"
-                                        className="text-xs font-medium text-slate-700"
-                                    >
-                                        Nama Wali / Pengasuh
-                                    </Label>
-                                    <Input
-                                        id="nama_wali"
-                                        value={form.data.nama_wali}
-                                        onChange={(e) =>
-                                            form.setData(
-                                                'nama_wali',
-                                                e.target.value,
-                                            )
-                                        }
-                                        placeholder="Nama Ibu / Wali"
-                                        className="border-[#e4eaec] bg-white text-slate-800 shadow-none placeholder:text-slate-400 focus-visible:border-[#14bace] focus-visible:ring-2 focus-visible:ring-[#14bace]/20"
-                                    />
-                                    <InputError
-                                        message={form.errors.nama_wali}
-                                    />
-                                </div>
-
-                                <div className="space-y-1.5">
-                                    <Label
-                                        htmlFor="no_telepon_wali"
-                                        className="text-xs font-medium text-slate-700"
-                                    >
-                                        No. Telepon / WhatsApp Wali
-                                    </Label>
-                                    <Input
-                                        id="no_telepon_wali"
-                                        value={form.data.no_telepon_wali}
-                                        onChange={(e) =>
-                                            form.setData(
-                                                'no_telepon_wali',
-                                                e.target.value,
-                                            )
-                                        }
-                                        placeholder="Contoh: 081234567890"
-                                        className="border-[#e4eaec] bg-white text-slate-800 shadow-none placeholder:text-slate-400 focus-visible:border-[#14bace] focus-visible:ring-2 focus-visible:ring-[#14bace]/20"
-                                    />
-                                    <InputError
-                                        message={form.errors.no_telepon_wali}
                                     />
                                 </div>
                             </div>

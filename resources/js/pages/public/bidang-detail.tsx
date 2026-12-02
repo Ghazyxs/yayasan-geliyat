@@ -3,7 +3,6 @@ import {
     ArrowLeft,
     ArrowRight,
     Calendar,
-    ChevronRight,
     Clock,
     MapPin,
     UserCheck,
@@ -48,31 +47,16 @@ export default function BidangDetailPage({
     };
 
     return (
-        <PublicLayout>
+        <PublicLayout overlayHeader>
             <Head
                 title={`${bidang.nama} - ${t('Bidang Program Yayasan Geliyat', 'Program Division of Yayasan Geliyat')}`}
             />
 
-            {/* Top Banner & Breadcrumbs */}
-            <div className="border-b border-[#e4eaec] bg-gradient-to-r from-[#d1f6fa]/60 via-[#e8f8fa] to-[#f7fcfd] py-8 sm:py-12">
+            {/* Top Banner */}
+            <div className="border-b border-[#e4eaec] bg-gradient-to-r from-[#d1f6fa]/60 via-[#e8f8fa] to-[#f7fcfd] pt-24 pb-8 sm:pt-32 sm:pb-12">
                 <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-                    {/* Breadcrumb navigation */}
-                    <nav className="flex flex-wrap items-center gap-2 font-poppins text-xs text-gray-500 sm:text-sm">
-                        <Link
-                            href="/"
-                            prefetch={false}
-                            className="transition-colors hover:text-[#14bace]"
-                        >
-                            {t('Beranda', 'Home')}
-                        </Link>
-                        <ChevronRight className="size-3.5 text-gray-400" />
-                        <span className="font-semibold text-[#186972]">
-                            {bidang.nama}
-                        </span>
-                    </nav>
-
                     {/* Back Button */}
-                    <div className="mt-4">
+                    <div>
                         <button
                             type="button"
                             onClick={handleBack}

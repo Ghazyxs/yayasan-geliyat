@@ -1,5 +1,5 @@
 import { Head, Link } from '@inertiajs/react';
-import { ArrowLeft, ArrowRight, Calendar, ChevronRight } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Calendar } from 'lucide-react';
 import PublicLayout from '@/layouts/public-layout';
 import { useLanguage } from '@/hooks/use-language';
 import { type KegiatanData } from './kegiatan';
@@ -80,39 +80,16 @@ export default function KegiatanDetailPage({
             : [kegiatan.isi_berita || kegiatan.deskripsi];
 
     return (
-        <PublicLayout>
+        <PublicLayout overlayHeader>
             <Head
                 title={`${kegiatan.judul} - ${t('Berita & Kegiatan Geliyat', 'Geliyat News & Activities')}`}
             />
 
-            {/* Article Header & Breadcrumb Banner */}
-            <div className="border-b border-[#e4eaec] bg-gradient-to-r from-[#d1f6fa]/60 via-[#e8f8fa] to-[#f7fcfd] py-8 sm:py-12">
+            {/* Article Header Banner */}
+            <div className="border-b border-[#e4eaec] bg-gradient-to-r from-[#d1f6fa]/60 via-[#e8f8fa] to-[#f7fcfd] pt-24 pb-8 sm:pt-32 sm:pb-12">
                 <div className="mx-auto max-w-5xl px-4 sm:px-6 lg:px-8">
-                    {/* Breadcrumbs */}
-                    <nav className="flex flex-wrap items-center gap-2 font-poppins text-xs text-gray-500 sm:text-sm">
-                        <Link
-                            href="/"
-                            prefetch={false}
-                            className="transition-colors hover:text-[#14bace]"
-                        >
-                            {t('Beranda', 'Home')}
-                        </Link>
-                        <ChevronRight className="size-3.5 text-gray-400" />
-                        <Link
-                            href="/kegiatan"
-                            prefetch={false}
-                            className="transition-colors hover:text-[#14bace]"
-                        >
-                            {t('Kegiatan', 'Activities')}
-                        </Link>
-                        <ChevronRight className="size-3.5 text-gray-400" />
-                        <span className="line-clamp-1 font-semibold text-[#186972]">
-                            {kegiatan.judul}
-                        </span>
-                    </nav>
-
                     {/* Back Button */}
-                    <div className="mt-4">
+                    <div>
                         <Link
                             href="/kegiatan"
                             prefetch={false}

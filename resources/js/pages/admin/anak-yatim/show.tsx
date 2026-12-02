@@ -210,24 +210,6 @@ export default function AnakYatimShow({ anak }: ShowPageProps) {
                                         {anak.no_telepon || '-'}
                                     </span>
                                 </div>
-
-                                <div>
-                                    <span className="block text-xs text-slate-400">
-                                        Nama wali / pengasuh
-                                    </span>
-                                    <span className="mt-0.5 block text-sm font-semibold text-slate-800">
-                                        {anak.nama_wali}
-                                    </span>
-                                </div>
-
-                                <div>
-                                    <span className="block text-xs text-slate-400">
-                                        No. telepon / WhatsApp wali
-                                    </span>
-                                    <span className="mt-0.5 block text-sm font-semibold text-slate-800">
-                                        {anak.no_telepon_wali || '-'}
-                                    </span>
-                                </div>
                             </div>
                         </section>
 

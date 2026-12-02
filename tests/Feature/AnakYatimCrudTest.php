@@ -88,8 +88,6 @@ function payloadAnakValid(array $overrides = []): array
         'alamat_detail' => 'Jl. Cigending Raya No. 12 RT 01 RW 04',
         'nama_ibu_kandung' => 'Ibu Aminah',
         'no_telepon' => '081234567890',
-        'nama_wali' => 'Ibu Aminah',
-        'no_telepon_wali' => '081234567890',
         'status_binaan' => 'aktif',
     ], $overrides);
 }
@@ -97,7 +95,6 @@ function payloadAnakValid(array $overrides = []): array
 function payloadTambahAnak(array $overrides = []): array
 {
     $payload = payloadAnakValid();
-    unset($payload['nama_wali'], $payload['no_telepon_wali']);
 
     return array_merge($payload, [
         'foto_anak' => buatJpgAnakTest(),
@@ -141,7 +138,6 @@ test('super admin can perform full crud with private document uploads and encryp
         ->assertSessionHas('success');
 
     $anak = AnakYatim::where('nama_lengkap', 'Rizky Ramadhan')->firstOrFail();
-    expect($anak->nama_wali)->toBeNull();
     expect($anak->anak_ke)->toBe(1);
     expect($anak->status_santunan)->toBe(AnakYatim::STATUS_SANTUNAN_MENERIMA);
     expect($anak->tempat_lahir)->toBe('Bandung');

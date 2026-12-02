@@ -20,7 +20,6 @@ function buatAnakTest(array $attributes = []): AnakYatim
         'jenjang' => 'SD',
         'kelurahan' => 'Kutoanyar',
         'nama_ibu_kandung' => 'Ibu Fulanah',
-        'nama_wali' => 'Ibu Fulanah',
         'status_binaan' => 'aktif',
     ], $attributes));
 }

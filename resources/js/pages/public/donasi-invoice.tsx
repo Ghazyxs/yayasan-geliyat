@@ -5,7 +5,6 @@ import {
     ArrowLeft,
     Ban,
     CheckCircle2,
-    ChevronRight,
     Clock,
     CreditCard,
     Heart,
@@ -251,7 +250,7 @@ export default function DonasiInvoicePage({
     };
 
     return (
-        <PublicLayout>
+        <PublicLayout overlayHeader>
             <Head
                 title={
                     isVerified
@@ -260,29 +259,10 @@ export default function DonasiInvoicePage({
                 }
             />
 
-            {/* Header Breadcrumb (disembunyikan saat cetak) */}
-            <div className="border-b border-[#e4eaec] bg-gradient-to-r from-[#d1f6fa]/60 via-[#e8f8fa] to-[#f7fcfd] py-8 sm:py-10 print:hidden">
-                <div className="mx-auto max-w-4xl px-4 sm:px-6 lg:px-8">
-                    <nav className="flex flex-wrap items-center gap-2 font-poppins text-xs text-slate-500 sm:text-sm">
-                        <Link
-                            href="/"
-                            className="transition-colors hover:text-[#14bace]"
-                        >
-                            {t('Beranda', 'Home')}
-                        </Link>
-                        <ChevronRight className="size-4 text-slate-400" />
-                        <Link
-                            href="/donasi"
-                            className="transition-colors hover:text-[#14bace]"
-                        >
-                            {t('Donasi Digital', 'Digital Donation')}
-                        </Link>
-                        <ChevronRight className="size-4 text-slate-400" />
-                        <span className="font-semibold text-[#087f8c]">
-                            {donasi.kode_donasi}
-                        </span>
-                    </nav>
-                    <h1 className="mt-3 font-poppins text-2xl font-bold text-[#1d2b2d] sm:text-3xl">
+            {/* Header Banner (disembunyikan saat cetak) */}
+            <div className="border-b border-[#e4eaec] bg-gradient-to-r from-[#d1f6fa]/60 via-[#e8f8fa] to-[#f7fcfd] pt-24 pb-8 sm:pt-32 sm:pb-10 print:hidden">
+                <div className="mx-auto max-w-4xl px-4 text-center sm:px-6 lg:px-8">
+                    <h1 className="font-poppins text-2xl font-bold text-[#1d2b2d] sm:text-3xl">
                         {isVerified
                             ? t(
                                   'Bukti Invoice Donasi Resmi',

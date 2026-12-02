@@ -1,5 +1,5 @@
 import { Head, Link } from '@inertiajs/react';
-import { ArrowLeft, Calendar, ChevronRight, User } from 'lucide-react';
+import { ArrowLeft, Calendar, User } from 'lucide-react';
 import PublicLayout from '@/layouts/public-layout';
 import { useLanguage } from '@/hooks/use-language';
 import type { BeritaUmumItem } from './berita-umum';
@@ -24,33 +24,6 @@ export default function BeritaUmumDetail({
             <Head
                 title={`${berita.judul} - ${t('Berita Umum Yayasan Geliyat Mahdiesa Nahate', 'General News - Yayasan Geliyat Mahdiesa Nahate')}`}
             />
-
-            {/* Breadcrumbs */}
-            <div className="border-b border-[#e4eaec] bg-[#f7fcfd] py-4 sm:py-5">
-                <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-                    <nav className="flex flex-wrap items-center gap-1.5 font-poppins text-xs text-gray-500 sm:gap-2 sm:text-sm">
-                        <Link
-                            href="/"
-                            prefetch={false}
-                            className="transition-colors hover:text-[#14bace]"
-                        >
-                            {t('Beranda', 'Home')}
-                        </Link>
-                        <ChevronRight className="size-4 text-gray-400" />
-                        <Link
-                            href="/berita-umum"
-                            prefetch={false}
-                            className="transition-colors hover:text-[#14bace]"
-                        >
-                            {t('Berita Umum', 'General News')}
-                        </Link>
-                        <ChevronRight className="size-4 text-gray-400" />
-                        <span className="line-clamp-1 font-semibold text-[#186972]">
-                            {berita.judul}
-                        </span>
-                    </nav>
-                </div>
-            </div>
 
             {/* Article Content */}
             <section className="py-8 sm:py-14">

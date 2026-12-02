@@ -8,6 +8,8 @@ import {
     Clock,
     ShieldCheck,
     Loader2,
+    Info,
+    X,
 } from 'lucide-react';
 import PublicLayout from '@/layouts/public-layout';
 import { useLanguage } from '@/hooks/use-language';
@@ -96,6 +98,52 @@ const ALUR_BERDONASI_EN = [
     },
 ];
 
+const ALUR_BERDONASI_MOBILE_ID = [
+    {
+        num: '1',
+        title: 'Isi Data',
+        desc: 'Masukkan nama (atau Hamba Allah) & email aktif.',
+    },
+    {
+        num: '2',
+        title: 'Pilih Nominal',
+        desc: 'Pilih nominal tersedia atau isi bebas.',
+    },
+    {
+        num: '3',
+        title: 'Bayar Online',
+        desc: 'Tersedia QRIS, Transfer Bank, & e-Wallet.',
+    },
+    {
+        num: '4',
+        title: 'Terima Invoice',
+        desc: 'Bukti resmi otomatis dikirim ke email.',
+    },
+];
+
+const ALUR_BERDONASI_MOBILE_EN = [
+    {
+        num: '1',
+        title: 'Fill Details',
+        desc: 'Enter your name (or Anonymous) & active email.',
+    },
+    {
+        num: '2',
+        title: 'Choose Amount',
+        desc: 'Pick a preset amount or enter a custom one.',
+    },
+    {
+        num: '3',
+        title: 'Pay Online',
+        desc: 'Supports QRIS, Bank Transfer, & e-Wallet.',
+    },
+    {
+        num: '4',
+        title: 'Get Invoice',
+        desc: 'Official receipt is emailed automatically.',
+    },
+];
+
 export default function DonasiPage({
     nominalOptions = DEFAULT_NOMINAL_OPTIONS,
     midtransClientKey = null,
@@ -113,6 +161,38 @@ export default function DonasiPage({
             : DEFAULT_NOMINAL_OPTIONS;
 
     const alurBerdonasi = t(ALUR_BERDONASI_ID, ALUR_BERDONASI_EN);
+    const alurBerdonasiMobile = t(
+        ALUR_BERDONASI_MOBILE_ID,
+        ALUR_BERDONASI_MOBILE_EN,
+    );
+
+    const [showMobileFlowModal, setShowMobileFlowModal] = useState(false);
+
+    useEffect(() => {
+        if (typeof window === 'undefined') return;
+        const mq = window.matchMedia('(max-width: 1023px)');
+        if (mq.matches) {
+            setShowMobileFlowModal(true);
+        }
+        const handleChange = (e: MediaQueryListEvent) => {
+            if (!e.matches) {
+                setShowMobileFlowModal(false);
+            }
+        };
+        mq.addEventListener('change', handleChange);
+        return () => mq.removeEventListener('change', handleChange);
+    }, []);
+
+    useEffect(() => {
+        if (!showMobileFlowModal) return;
+        const handleKeyDown = (e: KeyboardEvent) => {
+            if (e.key === 'Escape') {
+                setShowMobileFlowModal(false);
+            }
+        };
+        window.addEventListener('keydown', handleKeyDown);
+        return () => window.removeEventListener('keydown', handleKeyDown);
+    }, [showMobileFlowModal]);
 
     // Form state
     const [isHambaAllah, setIsHambaAllah] = useState(false);
@@ -203,6 +283,11 @@ export default function DonasiPage({
             errors.nama_donatur = t(
                 'Nama donatur wajib diisi.',
                 'Donor name is required.',
+            );
+        } else if (!/^[\p{L} ]+$/u.test(donorName)) {
+            errors.nama_donatur = t(
+                'Nama donatur hanya boleh berisi huruf dan spasi.',
+                'Donor name may only contain letters and spaces.',
             );
         }
 
@@ -406,7 +491,7 @@ export default function DonasiPage({
     const activeNominalError = fieldErrors.nominal || nominalError;
 
     return (
-        <PublicLayout>
+        <PublicLayout overlayHeader>
             <Head
                 title={t(
                     'Donasi Digital - Yayasan Geliyat Mahdiesa Nahate',
@@ -414,28 +499,16 @@ export default function DonasiPage({
                 )}
             />
 
-            {/* Banner Header with Breadcrumbs */}
-            <div className="border-b border-[#e4eaec] bg-gradient-to-r from-[#d1f6fa]/60 via-[#e8f8fa] to-[#f7fcfd] py-7 sm:py-12">
-                <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+            {/* Banner Header */}
+            <div className="border-b border-[#e4eaec] bg-gradient-to-r from-[#d1f6fa]/60 via-[#e8f8fa] to-[#f7fcfd] pt-24 pb-8 sm:pt-32 sm:pb-12">
+                <div className="mx-auto max-w-7xl px-4 text-center sm:px-6 lg:px-8">
                     <h1 className="font-poppins text-2xl font-bold text-slate-800 sm:text-3xl lg:text-4xl">
                         {t(
                             'Donasi & Sedekah Digital',
                             'Digital Donation & Charity',
                         )}
                     </h1>
-                    <nav className="mt-2 flex flex-wrap items-center gap-1.5 font-poppins text-xs text-slate-500 sm:gap-2 sm:text-sm">
-                        <Link
-                            href="/"
-                            className="transition-colors hover:text-[#14bace]"
-                        >
-                            {t('Beranda', 'Home')}
-                        </Link>
-                        <ChevronRight className="size-3.5 text-slate-400 sm:size-4" />
-                        <span className="font-semibold text-[#087f8c]">
-                            {t('Donasi Digital', 'Digital Donation')}
-                        </span>
-                    </nav>
-                    <p className="mt-2.5 max-w-2xl font-sans text-xs leading-relaxed text-slate-600 sm:mt-3 sm:text-base">
+                    <p className="mx-auto mt-2.5 max-w-2xl font-sans text-xs leading-relaxed text-slate-600 sm:mt-3 sm:text-base">
                         {t(
                             'Penyaluran infaq, sedekah, dan santunan pendidikan yang amanah untuk membina anak-anak yatim dan memberdayakan ibu yatim Yayasan Geliyat Mahdiesa Nahate secara transparan.',
                             'Trustworthy distribution of charity, alms, and educational aid to mentor orphans and empower mothers of orphans at Yayasan Geliyat Mahdiesa Nahate transparently.',
@@ -586,8 +659,8 @@ export default function DonasiPage({
                     )}
 
                     <div className="grid grid-cols-1 items-stretch gap-6 sm:gap-8 lg:grid-cols-12">
-                        {/* Kolom Kiri: Alur Berdonasi */}
-                        <div className="order-2 flex flex-col justify-between rounded-2xl border border-[#e4eaec] bg-white p-4 shadow-xs sm:rounded-3xl sm:p-6 lg:order-1 lg:col-span-5 lg:p-8">
+                        {/* Kolom Kiri: Alur Berdonasi (Desktop Only — di mobile tampil sebagai popup) */}
+                        <div className="hidden flex-col justify-between rounded-2xl border border-[#e4eaec] bg-white p-4 shadow-xs sm:rounded-3xl sm:p-6 lg:order-1 lg:col-span-5 lg:flex lg:p-8">
                             <div>
                                 <h2 className="font-poppins text-xl font-bold text-slate-800 sm:text-2xl">
                                     {t(
@@ -642,12 +715,29 @@ export default function DonasiPage({
                             <div className="flex h-full flex-col justify-between rounded-2xl border border-[#e4eaec] bg-white p-4 shadow-xs sm:rounded-3xl sm:p-6 lg:p-8">
                                 <div>
                                     <div className="border-b border-slate-100 pb-4">
-                                        <h2 className="font-poppins text-xl font-bold text-slate-800 sm:text-2xl">
-                                            {t(
-                                                'Formulir Donasi',
-                                                'Donation Form',
-                                            )}
-                                        </h2>
+                                        <div className="flex items-start justify-between gap-3">
+                                            <h2 className="font-poppins text-xl font-bold text-slate-800 sm:text-2xl">
+                                                {t(
+                                                    'Formulir Donasi',
+                                                    'Donation Form',
+                                                )}
+                                            </h2>
+                                            <button
+                                                type="button"
+                                                onClick={() =>
+                                                    setShowMobileFlowModal(true)
+                                                }
+                                                className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-[#cbebf0] bg-[#f7fcfd] px-2.5 py-1.5 font-poppins text-[11px] font-semibold text-[#087f8c] transition hover:bg-[#e8f8fa] lg:hidden"
+                                            >
+                                                <Info className="size-3.5" />
+                                                <span>
+                                                    {t(
+                                                        'Alur Donasi',
+                                                        'How It Works',
+                                                    )}
+                                                </span>
+                                            </button>
+                                        </div>
                                         <p className="mt-1 font-sans text-xs text-slate-500 sm:text-sm">
                                             {t(
                                                 'Lengkapi identitas donatur dan pilih nominal donasi yang ingin Anda salurkan:',
@@ -694,10 +784,27 @@ export default function DonasiPage({
                                                             : namaDonatur
                                                     }
                                                     onChange={(e) => {
-                                                        setNamaDonatur(
-                                                            e.target.value,
-                                                        );
+                                                        const nextVal =
+                                                            e.target.value;
+                                                        setNamaDonatur(nextVal);
                                                         if (
+                                                            nextVal.trim() !==
+                                                                '' &&
+                                                            !/^[\p{L} ]+$/u.test(
+                                                                nextVal,
+                                                            )
+                                                        ) {
+                                                            setFieldErrors(
+                                                                (prev) => ({
+                                                                    ...prev,
+                                                                    nama_donatur:
+                                                                        t(
+                                                                            'Nama donatur hanya boleh berisi huruf dan spasi.',
+                                                                            'Donor name may only contain letters and spaces.',
+                                                                        ),
+                                                                }),
+                                                            );
+                                                        } else if (
                                                             fieldErrors.nama_donatur
                                                         ) {
                                                             setFieldErrors(
@@ -1035,6 +1142,82 @@ export default function DonasiPage({
                     </div>
                 </div>
             </section>
+
+            {/* Popup Alur Berdonasi Khusus Mobile */}
+            {showMobileFlowModal && (
+                <div
+                    className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4 backdrop-blur-[2px] lg:hidden"
+                    role="dialog"
+                    aria-modal="true"
+                    aria-labelledby="mobile-alur-donasi-title"
+                    onClick={() => setShowMobileFlowModal(false)}
+                >
+                    <div
+                        className="w-full max-w-sm rounded-2xl border border-[#e4eaec] bg-white p-5 shadow-xl"
+                        onClick={(e) => e.stopPropagation()}
+                    >
+                        <div className="flex items-start justify-between gap-3">
+                            <div>
+                                <h2
+                                    id="mobile-alur-donasi-title"
+                                    className="font-poppins text-base font-bold text-slate-800"
+                                >
+                                    {t(
+                                        'Alur Berdonasi Online',
+                                        'Online Donation Flow',
+                                    )}
+                                </h2>
+                                <p className="mt-0.5 text-xs text-slate-500">
+                                    {t(
+                                        '4 langkah singkat menyalurkan donasi:',
+                                        '4 quick steps to donate:',
+                                    )}
+                                </p>
+                            </div>
+                            <button
+                                type="button"
+                                onClick={() => setShowMobileFlowModal(false)}
+                                aria-label={t('Tutup popup', 'Close popup')}
+                                className="inline-flex size-8 shrink-0 items-center justify-center rounded-lg border border-slate-200 text-slate-500 transition hover:bg-slate-100 hover:text-slate-700"
+                            >
+                                <X className="size-4" />
+                            </button>
+                        </div>
+
+                        <div className="mt-4 space-y-2.5">
+                            {alurBerdonasiMobile.map((step) => (
+                                <div
+                                    key={step.num}
+                                    className="flex items-start gap-2.5 rounded-xl border border-[#e4eaec] bg-[#fbfdfd] p-3"
+                                >
+                                    <span className="inline-flex size-5 shrink-0 items-center justify-center rounded-full bg-[#e8f8fa] font-poppins text-xs font-bold text-[#087f8c]">
+                                        {step.num}
+                                    </span>
+                                    <div className="min-w-0 flex-1">
+                                        <h3 className="font-poppins text-xs font-bold text-slate-800">
+                                            {step.title}
+                                        </h3>
+                                        <p className="mt-0.5 text-[11px] leading-snug text-slate-500">
+                                            {step.desc}
+                                        </p>
+                                    </div>
+                                </div>
+                            ))}
+                        </div>
+
+                        <button
+                            type="button"
+                            onClick={() => setShowMobileFlowModal(false)}
+                            className="mt-4 w-full rounded-xl bg-[#14bace] px-4 py-2.5 font-poppins text-xs font-semibold text-white transition hover:bg-[#087f8c]"
+                        >
+                            {t(
+                                'Mengerti, Lanjut Berdonasi',
+                                'Got It, Continue to Donate',
+                            )}
+                        </button>
+                    </div>
+                </div>
+            )}
         </PublicLayout>
     );
 }

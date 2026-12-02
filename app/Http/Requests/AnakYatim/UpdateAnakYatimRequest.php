@@ -25,7 +25,7 @@ class UpdateAnakYatimRequest extends FormRequest
 
     protected function prepareForValidation(): void
     {
-        foreach (['nik', 'no_kk', 'no_telepon', 'no_telepon_wali', 'alamat_detail'] as $field) {
+        foreach (['nik', 'no_kk', 'no_telepon', 'alamat_detail'] as $field) {
             if ($this->has($field) && is_string($this->input($field)) && trim($this->input($field)) === '') {
                 $this->merge([$field => null]);
             }
@@ -62,8 +62,6 @@ class UpdateAnakYatimRequest extends FormRequest
             'alamat_detail' => ['nullable', 'string', 'max:1000'],
             'nama_ibu_kandung' => ['required', 'string', 'max:255'],
             'no_telepon' => ['nullable', 'string', 'max:30', 'regex:/^[0-9+\-\s()]+$/'],
-            'nama_wali' => ['nullable', 'string', 'max:255'],
-            'no_telepon_wali' => ['nullable', 'string', 'max:30', 'regex:/^[0-9+\-\s()]+$/'],
             'foto_anak' => $dokumenRule,
             'foto_kk' => $dokumenRule,
             'foto_akta_kelahiran' => $dokumenRule,
@@ -103,7 +101,6 @@ class UpdateAnakYatimRequest extends FormRequest
             'kelurahan.required' => 'Kelurahan domisili wajib diisi.',
             'nama_ibu_kandung.required' => 'Nama ibu kandung wajib diisi.',
             'no_telepon.regex' => 'Format nomor telepon tidak valid.',
-            'no_telepon_wali.regex' => 'Format nomor telepon wali tidak valid.',
             'foto_anak.mimes' => 'Foto anak harus berformat PDF, PNG, atau JPG.',
             'foto_anak.mimetypes' => 'Tipe MIME foto anak harus PDF, PNG, atau JPG.',
             'foto_anak.max' => 'Ukuran berkas foto anak maksimal 5 MB.',

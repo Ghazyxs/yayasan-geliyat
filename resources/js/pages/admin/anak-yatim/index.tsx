@@ -478,16 +478,12 @@ export default function AnakYatimAdmin() {
                                                                 }
                                                             </div>
                                                         )}
-                                                        <div className="mt-0.5 text-xs text-slate-500">
-                                                            Wali:{' '}
-                                                            {item.nama_wali}
-                                                        </div>
-                                                        {(item.no_telepon ||
-                                                            item.no_telepon_wali) && (
+                                                        {item.no_telepon && (
                                                             <div className="mt-0.5 text-[11px] text-slate-500">
                                                                 Telp:{' '}
-                                                                {item.no_telepon ||
-                                                                    item.no_telepon_wali}
+                                                                {
+                                                                    item.no_telepon
+                                                                }
                                                             </div>
                                                         )}
                                                     </td>
