@@ -29,6 +29,27 @@
             html.dark {
                 background-color: oklch(0.145 0 0);
             }
+
+            @keyframes geliyat-spin {
+                to {
+                    transform: rotate(360deg);
+                }
+            }
+
+            #initial-page-loader {
+                position: fixed;
+                inset: 0;
+                z-index: 9999;
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                background-color: #fbfdfd;
+                transition: opacity 0.2s ease-out;
+            }
+
+            html.dark #initial-page-loader {
+                background-color: #0d1416;
+            }
         </style>
 
         <link rel="icon" href="/favicon.ico" sizes="any">
@@ -44,6 +65,15 @@
         </x-inertia::head>
     </head>
     <body class="font-sans antialiased">
+        <div id="initial-page-loader" role="status" aria-label="Memuat halaman">
+            <div style="display:flex;flex-direction:column;align-items:center;gap:14px;">
+                <div style="position:relative;width:64px;height:64px;display:flex;align-items:center;justify-content:center;">
+                    <div style="position:absolute;inset:0;border-radius:9999px;border:3px solid rgba(20,186,206,0.2);"></div>
+                    <div style="position:absolute;inset:0;border-radius:9999px;border:3px solid transparent;border-top-color:#14bace;border-right-color:#186972;animation:geliyat-spin 0.8s linear infinite;"></div>
+                    <img src="/images/logo.png" alt="Yayasan Geliyat" style="width:40px;height:40px;border-radius:9999px;object-fit:contain;" />
+                </div>
+            </div>
+        </div>
         <x-inertia::app />
     </body>
 </html>

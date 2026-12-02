@@ -25,8 +25,6 @@ export interface AnakYatimItem {
     kelurahan: string;
     nama_ibu_kandung: string | null;
     no_telepon: string | null;
-    nama_wali: string | null;
-    no_telepon_wali: string | null;
     status_binaan: 'aktif' | 'alumni' | 'nonaktif';
     donasi_count?: number;
     bidang: BidangItem[];
@@ -60,8 +58,6 @@ export interface AnakFormData {
     alamat_detail: string;
     nama_ibu_kandung: string;
     no_telepon: string;
-    nama_wali: string;
-    no_telepon_wali: string;
     foto_anak: File | null;
     foto_kk: File | null;
     foto_akta_kelahiran: File | null;

@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Head, Link } from '@inertiajs/react';
-import { Search, Calendar, ChevronRight, ArrowRight } from 'lucide-react';
+import { Search, Calendar, ArrowRight } from 'lucide-react';
 import PublicLayout from '@/layouts/public-layout';
 import { useLanguage } from '@/hooks/use-language';
 
@@ -64,7 +64,7 @@ export default function KegiatanPage({ kegiatanList }: KegiatanPageProps) {
     });
 
     return (
-        <PublicLayout>
+        <PublicLayout overlayHeader>
             <Head
                 title={t(
                     'Kegiatan & Berita - Yayasan Geliyat',
@@ -72,36 +72,23 @@ export default function KegiatanPage({ kegiatanList }: KegiatanPageProps) {
                 )}
             />
 
-            {/* Banner Header with Breadcrumbs */}
-            <div className="border-b border-[#e4eaec] bg-gradient-to-r from-[#d1f6fa]/60 via-[#e8f8fa] to-[#f7fcfd] py-7 sm:py-12">
-                <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+            {/* Banner Header */}
+            <div className="border-b border-[#e4eaec] bg-gradient-to-r from-[#d1f6fa]/60 via-[#e8f8fa] to-[#f7fcfd] pt-24 pb-8 sm:pt-32 sm:pb-12">
+                <div className="mx-auto max-w-7xl px-4 text-center sm:px-6 lg:px-8">
                     <h1 className="font-poppins text-2xl font-bold text-[#1d2b2d] sm:text-3xl lg:text-4xl">
                         {t('Kegiatan Yayasan', 'Foundation Activities')}
                     </h1>
-                    <nav className="mt-2 flex flex-wrap items-center gap-1.5 font-poppins text-xs text-gray-500 sm:gap-2 sm:text-sm">
-                        <Link
-                            href="/"
-                            prefetch={false}
-                            className="transition-colors hover:text-[#14bace]"
-                        >
-                            {t('Beranda', 'Home')}
-                        </Link>
-                        <ChevronRight className="size-3.5 text-gray-400 sm:size-4" />
-                        <span className="font-semibold text-[#186972]">
-                            {t('Kegiatan', 'Activities')}
-                        </span>
-                    </nav>
-                    <p className="mt-2.5 max-w-2xl font-sans text-xs leading-relaxed text-gray-600 sm:mt-3 sm:text-base">
+                    <p className="mx-auto mt-2.5 max-w-2xl font-sans text-xs leading-relaxed text-gray-600 sm:mt-3 sm:text-base">
                         {t(
-                            'Publikasi resmi dan dokumentasi berbagai kegiatan pendampingan belajar, santunan bulanan, serta pembinaan yatim di Ujungberung.',
-                            'Official publications and documentation of tutoring, monthly aid, and orphan mentoring activities in Ujungberung.',
+                            'Publikasi resmi dan dokumentasi berbagai kegiatan pendampingan belajar, santunan bulanan, serta pembinaan yatim.',
+                            'Official publications and documentation of tutoring, monthly aid, and orphan mentoring activities.',
                         )}
                     </p>
                 </div>
             </div>
 
             {/* Filter & Search Bar */}
-            <section className="z-30 border-b border-[#e4eaec] bg-white py-3.5 shadow-xs sm:sticky sm:top-20 sm:py-5">
+            <section className="z-30 border-b border-[#e4eaec] bg-white py-3.5 shadow-xs sm:sticky sm:top-24 sm:py-5">
                 <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
                     <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
                         {/* Category Pills */}

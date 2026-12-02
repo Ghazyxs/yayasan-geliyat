@@ -70,7 +70,6 @@ test('anak yatim has many to many relation with bidang via anak_yatim_bidang piv
         'kelurahan' => 'Cigending',
         'alamat_detail' => 'Jl. Nagrog No. 12',
         'nama_ibu_kandung' => 'Ibu Maryam',
-        'nama_wali' => 'Ibu Maryam',
         'status_binaan' => 'aktif',
         'created_by' => $user->id,
     ]);
@@ -115,7 +114,6 @@ test('nik and no_kk are encrypted in database and hidden from serialization', fu
         'kelurahan' => 'Pasanggrahan',
         'alamat_detail' => 'Kp. Babakan RT 01',
         'nama_ibu_kandung' => 'Ibu Aminah',
-        'nama_wali' => 'Bapak Ahmad',
         'created_by' => $user->id,
     ]);
 

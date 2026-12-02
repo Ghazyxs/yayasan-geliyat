@@ -80,10 +80,10 @@ export default function PublicNavbar() {
     return (
         <header
             ref={navRef}
-            className="sticky top-0 z-50 w-full border-b border-[#e4eaec] bg-white/95 backdrop-blur-md transition-all"
+            className="pointer-events-none fixed inset-x-0 top-0 z-50 w-full px-3 py-2.5 sm:px-6 sm:py-3 lg:px-8"
         >
-            <div className="mx-auto max-w-7xl px-3 sm:px-6 lg:px-8">
-                <div className="flex h-16 items-center justify-between gap-2 sm:h-20">
+            <div className="pointer-events-auto mx-auto max-w-7xl rounded-2xl border border-[#e4eaec]/90 bg-white/92 px-3 shadow-lg shadow-[#1d2b2d]/10 backdrop-blur-md transition-all sm:rounded-3xl sm:px-6">
+                <div className="flex h-14 items-center justify-between gap-2 sm:h-[68px]">
                     {/* Brand / Logo */}
                     <Link
                         href="/"
@@ -142,7 +142,9 @@ export default function PublicNavbar() {
                                                     setKegiatanDropdownOpen(
                                                         (prev) => !prev,
                                                     );
-                                                    setProfilDropdownOpen(false);
+                                                    setProfilDropdownOpen(
+                                                        false,
+                                                    );
                                                 }}
                                                 aria-label={t(
                                                     'Buka submenu Kegiatan',
@@ -506,7 +508,7 @@ export default function PublicNavbar() {
 
             {/* Mobile Dropdown Menu */}
             {mobileMenuOpen && (
-                <div className="animate-in max-h-[calc(100dvh-4rem)] space-y-1.5 overflow-y-auto border-t border-[#e4eaec] bg-white px-4 pt-3 pb-6 shadow-lg duration-200 slide-in-from-top-2 md:hidden">
+                <div className="pointer-events-auto mx-auto mt-2 max-h-[calc(100dvh-5.5rem)] max-w-7xl animate-in space-y-1.5 overflow-y-auto rounded-2xl border border-[#e4eaec] bg-white/95 px-4 pt-3 pb-5 shadow-xl ring-1 ring-black/5 backdrop-blur-md duration-200 slide-in-from-top-2 md:hidden">
                     {navItems.map((item) => {
                         const label = t(item.labelId, item.labelEn);
 

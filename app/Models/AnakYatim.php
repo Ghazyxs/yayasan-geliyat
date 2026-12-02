@@ -33,8 +33,6 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property string|null $alamat_detail
  * @property string|null $nama_ibu_kandung
  * @property string|null $no_telepon
- * @property string $nama_wali
- * @property string|null $no_telepon_wali
  * @property string|null $foto
  * @property string|null $foto_kk
  * @property string|null $foto_akta_kelahiran
@@ -57,8 +55,6 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
     'alamat_detail',
     'nama_ibu_kandung',
     'no_telepon',
-    'nama_wali',
-    'no_telepon_wali',
     'foto',
     'foto_kk',
     'foto_akta_kelahiran',

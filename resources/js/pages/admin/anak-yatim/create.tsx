@@ -18,10 +18,7 @@ interface CreatePageProps {
     kelurahanList: string[];
 }
 
-type CreateFormData = Omit<
-    AnakFormData,
-    'nama_wali' | 'no_telepon_wali' | 'update_sensitive'
->;
+type CreateFormData = Omit<AnakFormData, 'update_sensitive'>;
 
 const STEPS = [
     {

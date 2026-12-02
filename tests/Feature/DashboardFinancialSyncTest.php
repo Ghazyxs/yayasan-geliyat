@@ -54,7 +54,6 @@ beforeEach(function () {
         'kelurahan' => 'Cigending',
         'alamat_detail' => 'Jl. Pasir',
         'nama_ibu_kandung' => 'Ibu Aminah',
-        'nama_wali' => 'Ibu Aminah',
         'status_binaan' => 'aktif',
         'created_by' => $this->adminKemanusiaan->id,
     ]);
@@ -347,7 +346,6 @@ test('super admin dashboard provides 6-month trend charts and 5-kelurahan distri
         'kelurahan' => 'Pasirjati',
         'alamat_detail' => 'Jl. Pasirjati',
         'nama_ibu_kandung' => 'Ibu Siti',
-        'nama_wali' => 'Ibu Siti',
         'status_binaan' => 'aktif',
         'created_by' => $this->superAdmin->id,
     ]);
@@ -365,7 +363,6 @@ test('super admin dashboard provides 6-month trend charts and 5-kelurahan distri
         'kelurahan' => 'Antapani',
         'alamat_detail' => 'Jl. Antapani',
         'nama_ibu_kandung' => 'Ibu Rina',
-        'nama_wali' => 'Ibu Rina',
         'status_binaan' => 'aktif',
         'created_by' => $this->superAdmin->id,
     ]);
@@ -382,7 +379,6 @@ test('super admin dashboard provides 6-month trend charts and 5-kelurahan distri
         'kelurahan' => 'Cigending',
         'alamat_detail' => 'Jl. Cigending',
         'nama_ibu_kandung' => 'Ibu Dewi',
-        'nama_wali' => 'Ibu Dewi',
         'status_binaan' => 'nonaktif',
         'created_by' => $this->superAdmin->id,
     ]);
@@ -483,7 +479,6 @@ test('regular admin dashboard scopes kelurahan, child trends, and donation trend
         'kelurahan' => 'Pasirwangi',
         'alamat_detail' => 'Jl. Pasirwangi',
         'nama_ibu_kandung' => 'Ibu Ani',
-        'nama_wali' => 'Ibu Ani',
         'status_binaan' => 'aktif',
         'created_by' => $this->superAdmin->id,
     ]);

@@ -85,7 +85,6 @@ beforeEach(function () {
         'kelurahan' => 'Cigending',
         'alamat_detail' => 'Jl. Cigending No. 5',
         'nama_ibu_kandung' => 'Ibu Siti',
-        'nama_wali' => 'Ibu Siti',
         'status_binaan' => 'aktif',
         'created_by' => $this->adminKemanusiaan->id,
     ]);
@@ -103,7 +102,6 @@ beforeEach(function () {
         'kelurahan' => 'Pasanggrahan',
         'alamat_detail' => 'Jl. Pasanggrahan No. 9',
         'nama_ibu_kandung' => 'Ibu Sari',
-        'nama_wali' => 'Bapak Hendra',
         'status_binaan' => 'aktif',
         'created_by' => $this->adminPendidikan->id,
     ]);
@@ -124,7 +122,7 @@ test('public donor can view simplified donation page and submit preset nominal d
 
     // 2. Donatur mengajukan donasi menggunakan pilihan nominal (termasuk Rp5.000) tanpa jenis_donasi, rekening_tujuan, dan bukti_transfer
     $response = $this->post(route('donasi.store'), [
-        'nama_donatur' => 'H. Abdullah Syakir',
+        'nama_donatur' => 'Abdullah Syakir',
         'email' => 'abdullah.syakir@example.com',
         'nominal' => 5000,
         'pesan_doa' => 'Semoga ananda sehat dan semangat belajar.',
@@ -132,13 +130,13 @@ test('public donor can view simplified donation page and submit preset nominal d
 
     $response->assertRedirect(route('donasi'))
         ->assertSessionHas('success')
-        ->assertSessionHas('donasi_submitted', fn (array $submitted) => $submitted['nama_donatur'] === 'H. Abdullah Syakir'
+        ->assertSessionHas('donasi_submitted', fn (array $submitted) => $submitted['nama_donatur'] === 'Abdullah Syakir'
             && $submitted['nominal'] === 5000
             && $submitted['status_verifikasi'] === Donasi::STATUS_MENUNGGU
         );
 
     // 3. Donasi tersimpan di database dengan status 'menunggu'
-    $donasi = Donasi::where('nama_donatur', 'H. Abdullah Syakir')->firstOrFail();
+    $donasi = Donasi::where('nama_donatur', 'Abdullah Syakir')->firstOrFail();
     expect($donasi->status_verifikasi)->toBe(Donasi::STATUS_MENUNGGU);
     expect($donasi->nominal)->toBe(5000);
     expect($donasi->email_donatur)->toBe('abdullah.syakir@example.com');
@@ -166,6 +164,14 @@ test('public donor can view simplified donation page and submit preset nominal d
     ])->assertRedirect(route('donasi'))
         ->assertSessionHasErrors('nominal');
 
+    // 4c. Nama donatur mengandung angka ditolak oleh validasi
+    $this->from(route('donasi'))->post(route('donasi.store'), [
+        'nama_donatur' => 'Rafi Ghazy 202',
+        'email' => 'rafi@example.com',
+        'nominal' => 10000,
+    ])->assertRedirect(route('donasi'))
+        ->assertSessionHasErrors('nama_donatur');
+
     // 5. Donasi berstatus menunggu TIDAK menghasilkan transaksi pemasukan
     expect(TransaksiKeuangan::count())->toBe(0);
     expect(TransaksiKeuangan::saldo())->toBe(0);
@@ -190,7 +196,7 @@ test('file upload validation rejects invalid mime types, oversized files, and ma
     $doubleExtFile = buatFileJpgTest('bukti.php.jpg');
 
     $this->from(route('donasi'))->post(route('donasi.store'), [
-        'nama_donatur' => 'Penyerang 2',
+        'nama_donatur' => 'Penyerang Kedua',
         'email' => 'penyerang2@example.com',
         'jenis_donasi' => Donasi::JENIS_DONASI_UMUM,
         'rekening_tujuan' => 'BSI - 7256194821',

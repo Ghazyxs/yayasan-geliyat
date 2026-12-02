@@ -5,16 +5,24 @@ import WhatsAppFloat from '@/components/whatsapp-float';
 
 interface PublicLayoutProps {
     children: ReactNode;
+    overlayHeader?: boolean;
 }
 
-export default function PublicLayout({ children }: PublicLayoutProps) {
+export default function PublicLayout({
+    children,
+    overlayHeader = false,
+}: PublicLayoutProps) {
     return (
         <div className="flex min-h-screen flex-col overflow-x-clip bg-[#fbfdfd] font-sans text-[#1d2b2d] antialiased selection:bg-[#14bace]/20 selection:text-[#087f8c]">
             {/* Top Navigation */}
             <PublicNavbar />
 
             {/* Main Content Area */}
-            <main className="w-full min-w-0 flex-1">{children}</main>
+            <main
+                className={`w-full min-w-0 flex-1 ${overlayHeader ? '' : 'pt-20 sm:pt-24'}`}
+            >
+                {children}
+            </main>
 
             {/* Footer */}
             <PublicFooter />

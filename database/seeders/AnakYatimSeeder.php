@@ -33,8 +33,6 @@ class AnakYatimSeeder extends Seeder
                 'alamat_detail' => 'Jl. Cigending Dalam RT 03 RW 05 Kec. Ujungberung',
                 'nama_ibu_kandung' => 'Ibu Siti Maryam',
                 'no_telepon' => '081223344551',
-                'nama_wali' => 'Ibu Siti Maryam',
-                'no_telepon_wali' => '081223344551',
                 'status_binaan' => 'aktif',
                 'bidang_kodes' => [
                     Bidang::PENDIDIKAN => 'Mengikuti les matematika dan bahasa Inggris rutin setiap akhir pekan.',
@@ -55,8 +53,6 @@ class AnakYatimSeeder extends Seeder
                 'alamat_detail' => 'Kp. Pasirwangi RT 02 RW 07 Kec. Ujungberung',
                 'nama_ibu_kandung' => 'Ibu Halimah',
                 'no_telepon' => '081223344552',
-                'nama_wali' => 'Ibu Halimah',
-                'no_telepon_wali' => '081223344552',
                 'status_binaan' => 'aktif',
                 'bidang_kodes' => [
                     Bidang::KEAGAMAAN => 'Peserta aktif pembinaan tahfidz Al-Qur\'an Juz 30 & Juz 29.',
@@ -77,8 +73,6 @@ class AnakYatimSeeder extends Seeder
                 'alamat_detail' => 'Jl. Pasanggrahan Indah RT 04 RW 02 Kec. Ujungberung',
                 'nama_ibu_kandung' => 'Ibu Nurjanah',
                 'no_telepon' => '081223344553',
-                'nama_wali' => 'Bapak Dedi Supriadi',
-                'no_telepon_wali' => '081223344553',
                 'status_binaan' => 'aktif',
                 'bidang_kodes' => [
                     Bidang::KEAGAMAAN => 'Mengikuti kajian adab dan halaqah tahfidz remaja.',
@@ -99,8 +93,6 @@ class AnakYatimSeeder extends Seeder
                 'alamat_detail' => 'Komp. Pasirjati RT 01 RW 09 Kec. Ujungberung',
                 'nama_ibu_kandung' => 'Ibu Rohmah',
                 'no_telepon' => '081223344554',
-                'nama_wali' => 'Ibu Rohmah',
-                'no_telepon_wali' => '081223344554',
                 'status_binaan' => 'aktif',
                 'bidang_kodes' => [
                     Bidang::PENDIDIKAN => 'Penerima beasiswa pendidikan jenjang SMA dan kelas Bahasa Inggris.',
@@ -121,8 +113,6 @@ class AnakYatimSeeder extends Seeder
                 'alamat_detail' => 'Jl. Pasirendah RT 06 RW 03 Kec. Ujungberung',
                 'nama_ibu_kandung' => 'Ibu Nenden',
                 'no_telepon' => '081223344555',
-                'nama_wali' => 'Ibu Nenden',
-                'no_telepon_wali' => '081223344555',
                 'status_binaan' => 'aktif',
                 'bidang_kodes' => [
                     Bidang::PENDIDIKAN => 'Pendampingan belajar calistung lanjutan dan matematika dasar.',
@@ -143,8 +133,6 @@ class AnakYatimSeeder extends Seeder
                 'alamat_detail' => 'Jl. Nagrog RT 05 RW 08 Kel. Cigending',
                 'nama_ibu_kandung' => 'Ibu Yayah',
                 'no_telepon' => '081223344556',
-                'nama_wali' => 'Ibu Yayah',
-                'no_telepon_wali' => '081223344556',
                 'status_binaan' => 'aktif',
                 'bidang_kodes' => [
                     Bidang::PENDIDIKAN => 'Pendampingan persiapan seleksi masuk perguruan tinggi.',

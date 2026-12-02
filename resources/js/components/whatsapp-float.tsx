@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { ChevronDown, MessageCircle, X } from 'lucide-react';
+import { ChevronDown, Headset, X } from 'lucide-react';
 import { useLanguage } from '@/hooks/use-language';
 
 interface FaqItem {
@@ -102,7 +102,6 @@ export default function WhatsAppFloat() {
         : defaultWaText;
 
     const whatsappUrl = `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(waText)}`;
-    const label = t('Hubungi Kami', 'Contact Us');
 
     const clearCloseTimer = () => {
         if (closeTimerRef.current) {
@@ -250,7 +249,15 @@ export default function WhatsAppFloat() {
                             rel="noopener noreferrer"
                             className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#25D366] px-4 py-2.5 font-poppins text-xs font-semibold text-white shadow-sm transition-colors hover:bg-[#1ebe5d]"
                         >
-                            <MessageCircle className="size-4" />
+                            <svg
+                                xmlns="http://www.w3.org/2000/svg"
+                                viewBox="0 0 24 24"
+                                fill="currentColor"
+                                className="size-4 shrink-0"
+                                aria-hidden="true"
+                            >
+                                <path d="M12.031 2c-5.516 0-9.969 4.453-9.969 9.969 0 1.766.469 3.484 1.344 5l-1.406 5.141 5.281-1.391c1.469.797 3.109 1.219 4.75 1.219 5.516 0 9.969-4.453 9.969-9.969S17.547 2 12.031 2zm5.813 14.125c-.25.703-1.438 1.344-2 1.422-.516.078-1.188.109-1.922-.125-.453-.141-1.031-.344-1.766-.656-3.078-1.328-5.094-4.438-5.25-4.641-.156-.203-1.25-1.656-1.25-3.156s.781-2.234 1.063-2.547c.281-.313.609-.391.813-.391s.406 0 .578.016c.188.016.438-.078.688.531.25.609.859 2.094.938 2.25.078.156.125.344.031.547-.094.203-.141.328-.297.5-.156.172-.313.391-.453.516-.156.156-.313.328-.141.641.172.313.781 1.297 1.672 2.094 1.156 1.031 2.125 1.344 2.438 1.5.313.156.484.125.672-.078.188-.203.781-.906.984-1.219.203-.313.406-.266.688-.156.281.109 1.797.844 2.109 1s.516.234.594.359c.078.125.078.734-.172 1.438z" />
+                            </svg>
                             <span>
                                 {activeFaq
                                     ? t(
@@ -272,24 +279,14 @@ export default function WhatsAppFloat() {
                 type="button"
                 onClick={() => setIsOpen((prev) => !prev)}
                 aria-expanded={isOpen}
-                aria-label={t(
-                    'Buka FAQ & Hubungi Kami via WhatsApp',
-                    'Open FAQ & Contact Us via WhatsApp',
-                )}
-                className="group flex size-12 items-center justify-center rounded-full bg-[#25D366] text-white shadow-lg ring-1 ring-black/5 transition-all duration-200 hover:-translate-y-0.5 hover:bg-[#1ebe5d] hover:shadow-xl active:scale-95 sm:h-auto sm:w-auto sm:gap-2.5 sm:px-4 sm:py-2.5"
+                aria-label={t('Buka Helpdesk & FAQ', 'Open Helpdesk & FAQ')}
+                title={t('Helpdesk & FAQ', 'Helpdesk & FAQ')}
+                className="group flex size-12 items-center justify-center rounded-full bg-[#14bace] text-white shadow-lg ring-1 ring-white/20 transition-all duration-200 hover:-translate-y-0.5 hover:bg-[#0fa4b7] hover:shadow-xl active:scale-95 sm:size-14"
             >
-                <svg
-                    xmlns="http://www.w3.org/2000/svg"
-                    viewBox="0 0 24 24"
-                    fill="currentColor"
-                    className="size-6 shrink-0 transition-transform duration-200 group-hover:scale-105"
+                <Headset
+                    className="size-6 shrink-0 transition-transform duration-200 group-hover:scale-105 sm:size-7"
                     aria-hidden="true"
-                >
-                    <path d="M12.031 2c-5.516 0-9.969 4.453-9.969 9.969 0 1.766.469 3.484 1.344 5l-1.406 5.141 5.281-1.391c1.469.797 3.109 1.219 4.75 1.219 5.516 0 9.969-4.453 9.969-9.969S17.547 2 12.031 2zm5.813 14.125c-.25.703-1.438 1.344-2 1.422-.516.078-1.188.109-1.922-.125-.453-.141-1.031-.344-1.766-.656-3.078-1.328-5.094-4.438-5.25-4.641-.156-.203-1.25-1.656-1.25-3.156s.781-2.234 1.063-2.547c.281-.313.609-.391.813-.391s.406 0 .578.016c.188.016.438-.078.688.531.25.609.859 2.094.938 2.25.078.156.125.344.031.547-.094.203-.141.328-.297.5-.156.172-.313.391-.453.516-.156.156-.313.328-.141.641.172.313.781 1.297 1.672 2.094 1.156 1.031 2.125 1.344 2.438 1.5.313.156.484.125.672-.078.188-.203.781-.906.984-1.219.203-.313.406-.266.688-.156.281.109 1.797.844 2.109 1s.516.234.594.359c.078.125.078.734-.172 1.438z" />
-                </svg>
-                <span className="hidden font-poppins text-sm font-semibold tracking-wide whitespace-nowrap sm:inline">
-                    {label}
-                </span>
+                />
             </button>
         </div>
     );

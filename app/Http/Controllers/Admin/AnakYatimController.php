@@ -106,9 +106,7 @@ class AnakYatimController extends Controller
                     ->orWhere('tempat_lahir', 'like', $like)
                     ->orWhere('kelurahan', 'like', $like)
                     ->orWhere('nama_ibu_kandung', 'like', $like)
-                    ->orWhere('nama_wali', 'like', $like)
-                    ->orWhere('no_telepon', 'like', $like)
-                    ->orWhere('no_telepon_wali', 'like', $like);
+                    ->orWhere('no_telepon', 'like', $like);
             });
         }
 
@@ -376,8 +374,6 @@ class AnakYatimController extends Controller
                 'kelurahan' => $validated['kelurahan'],
                 'nama_ibu_kandung' => $validated['nama_ibu_kandung'],
                 'no_telepon' => $validated['no_telepon'] ?? null,
-                'nama_wali' => $validated['nama_wali'] ?? null,
-                'no_telepon_wali' => $validated['no_telepon_wali'] ?? null,
                 'status_binaan' => $validated['status_binaan'] ?? $anak_yatim->status_binaan ?? 'aktif',
             ], $newUploads);
 

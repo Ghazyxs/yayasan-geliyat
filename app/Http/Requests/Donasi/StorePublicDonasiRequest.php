@@ -45,7 +45,7 @@ class StorePublicDonasiRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'nama_donatur' => ['required', 'string', 'max:255'],
+            'nama_donatur' => ['required', 'string', 'max:255', 'regex:/\A[\p{L} ]+\z/u'],
             'no_whatsapp' => ['nullable', 'string', 'max:30', 'regex:/^[0-9+\-\s()]{8,25}$/'],
             'email' => ['required', 'email', 'max:255'],
             'nominal' => ['required', 'integer', 'min:1000', 'max:500000000'],
@@ -114,6 +114,7 @@ class StorePublicDonasiRequest extends FormRequest
     {
         return [
             'nama_donatur.required' => 'Nama donatur wajib diisi.',
+            'nama_donatur.regex' => 'Nama donatur hanya boleh berisi huruf dan spasi.',
             'email.required' => 'Alamat email wajib diisi untuk pengiriman bukti invoice.',
             'email.email' => 'Format alamat email tidak valid.',
             'no_whatsapp.required' => 'Nomor WhatsApp wajib diisi.',
