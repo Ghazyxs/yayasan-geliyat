@@ -116,11 +116,11 @@ export default function BidangDetailPage({
 
                         {/* Hero Image */}
                         <div className="lg:col-span-5">
-                            <div className="overflow-hidden rounded-3xl border border-[#e4eaec] bg-white p-2 shadow-lg">
+                            <div className="overflow-hidden rounded-2xl border border-[#e4eaec] bg-white p-1.5 shadow-lg sm:rounded-3xl sm:p-2">
                                 <img
                                     src={bidang.gambar}
                                     alt={bidang.nama}
-                                    className={`aspect-[4/3] w-full rounded-2xl object-cover sm:h-80 ${getBidangImagePosition(bidang.kode)}`}
+                                    className={`aspect-[4/3] w-full rounded-xl object-cover sm:rounded-2xl lg:h-80 ${getBidangImagePosition(bidang.kode)}`}
                                 />
                             </div>
                         </div>
@@ -129,13 +129,13 @@ export default function BidangDetailPage({
             </div>
 
             {/* Main Content: Deskripsi Lengkap, Tujuan, Program Kerja & Informasi */}
-            <section className="bg-[#fbfdfd] py-12 sm:py-16">
+            <section className="bg-[#fbfdfd] py-8 sm:py-14 lg:py-16">
                 <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-                    <div className="grid grid-cols-1 gap-10 lg:grid-cols-12">
+                    <div className="grid grid-cols-1 gap-6 sm:gap-8 lg:grid-cols-12 lg:gap-10">
                         {/* Left Column (8 cols): Deskripsi, Tujuan, Program Kerja */}
-                        <div className="space-y-10 lg:col-span-8">
+                        <div className="space-y-6 sm:space-y-10 lg:col-span-8">
                             {/* Deskripsi Lengkap */}
-                            <div className="rounded-2xl border border-[#e4eaec] bg-white p-6 shadow-xs sm:p-8">
+                            <div className="rounded-2xl border border-[#e4eaec] bg-white p-4 shadow-xs sm:p-6 lg:p-8">
                                 <div className="mb-4">
                                     <h2 className="font-poppins text-lg font-bold text-[#1d2b2d] sm:text-xl">
                                         {t(
@@ -152,7 +152,7 @@ export default function BidangDetailPage({
 
                             {/* Tujuan Bidang */}
                             {bidang.tujuan.length > 0 && (
-                                <div className="rounded-2xl border border-[#e4eaec] bg-white p-6 shadow-xs sm:p-8">
+                                <div className="rounded-2xl border border-[#e4eaec] bg-white p-4 shadow-xs sm:p-6 lg:p-8">
                                     <div className="mb-5">
                                         <h2 className="font-poppins text-lg font-bold text-[#1d2b2d] sm:text-xl">
                                             {t(
@@ -184,7 +184,7 @@ export default function BidangDetailPage({
                             {/* Program Kerja */}
                             <div
                                 id="program-kerja"
-                                className="scroll-mt-24 rounded-2xl border border-[#e4eaec] bg-white p-6 shadow-xs sm:p-8"
+                                className="scroll-mt-24 rounded-2xl border border-[#e4eaec] bg-white p-4 shadow-xs sm:p-6 lg:p-8"
                             >
                                 <div className="mb-6">
                                     <h2 className="font-poppins text-lg font-bold text-[#1d2b2d] sm:text-xl">
@@ -229,9 +229,9 @@ export default function BidangDetailPage({
 
                         {/* Right Column (4 cols): Informasi Pelaksanaan & Ringkasan Unit */}
                         <div className="space-y-6 lg:col-span-4">
-                            <div className="sticky top-28 space-y-6">
+                            <div className="space-y-6 lg:sticky lg:top-28">
                                 {/* Informasi Bidang Card */}
-                                <div className="rounded-2xl border border-[#e4eaec] bg-white p-6 shadow-xs">
+                                <div className="rounded-2xl border border-[#e4eaec] bg-white p-4 shadow-xs sm:p-6">
                                     <h3 className="border-b border-gray-100 pb-3 font-poppins text-base font-bold text-[#1d2b2d]">
                                         {t(
                                             'Informasi Pelaksanaan',
@@ -369,7 +369,7 @@ export default function BidangDetailPage({
                                         'Activity Documentation',
                                     )}
                                 </span>
-                                <h2 className="mt-1 font-poppins text-2xl font-bold text-[#1d2b2d]">
+                                <h2 className="mt-1 font-poppins text-xl font-bold text-[#1d2b2d] sm:text-2xl">
                                     {t(
                                         `Kegiatan pada ${bidang.nama}`,
                                         `Activities in ${bidang.nama}`,
@@ -391,7 +391,7 @@ export default function BidangDetailPage({
                             </Link>
                         </div>
 
-                        <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
+                        <div className="grid grid-cols-1 gap-5 sm:gap-6 md:grid-cols-2 lg:grid-cols-3">
                             {kegiatanTerkait.map((act) => (
                                 <Link
                                     key={act.id}
@@ -400,7 +400,7 @@ export default function BidangDetailPage({
                                     className="group flex flex-col justify-between overflow-hidden rounded-2xl border border-[#e4eaec] bg-[#fbfdfd] shadow-xs transition-all duration-200 hover:-translate-y-0.5 hover:border-[#14bace]/50 hover:shadow-md"
                                 >
                                     <div>
-                                        <div className="relative h-48 w-full overflow-hidden bg-gray-100">
+                                        <div className="relative aspect-[16/10] w-full overflow-hidden bg-gray-100">
                                             <img
                                                 src={act.gambar}
                                                 alt={act.judul}

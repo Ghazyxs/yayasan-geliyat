@@ -231,7 +231,7 @@ export default function DonasiShow({ donasi }: ShowDonasiProps) {
                                         <span className="text-slate-400">
                                             ID Transaksi Midtrans
                                         </span>
-                                        <p className="mt-0.5 font-mono text-xs font-semibold text-slate-800">
+                                        <p className="mt-0.5 font-mono text-xs font-semibold break-all text-slate-800">
                                             {donasi.midtrans_transaction_id}
                                         </p>
                                     </div>
@@ -299,7 +299,7 @@ export default function DonasiShow({ donasi }: ShowDonasiProps) {
                                             href={donasi.bukti_transfer_url}
                                             target="_blank"
                                             rel="noreferrer"
-                                            className="text-xs font-semibold text-[#087f8c] underline hover:text-[#14bace]"
+                                            className="shrink-0 text-xs font-semibold text-[#087f8c] underline hover:text-[#14bace]"
                                         >
                                             Buka di Tab Baru
                                         </a>
@@ -369,7 +369,7 @@ export default function DonasiShow({ donasi }: ShowDonasiProps) {
 
             {/* MODAL KONFIRMASI VERIFIKASI DONASI */}
             <Dialog open={isVerifyOpen} onOpenChange={setIsVerifyOpen}>
-                <DialogContent className="border-[#e4eaec] bg-white font-poppins text-slate-800 sm:max-w-md">
+                <DialogContent className="max-h-[90vh] overflow-y-auto border-[#e4eaec] bg-white font-poppins text-slate-800 sm:max-w-md">
                     <form onSubmit={handleVerifySubmit}>
                         <DialogHeader>
                             <DialogTitle className="text-base font-bold text-slate-800">
@@ -453,7 +453,7 @@ export default function DonasiShow({ donasi }: ShowDonasiProps) {
 
             {/* MODAL BATALKAN DONASI TERVERIFIKASI (SUPER ADMIN) */}
             <Dialog open={isCancelOpen} onOpenChange={setIsCancelOpen}>
-                <DialogContent className="border-[#e4eaec] bg-white font-poppins text-slate-800 sm:max-w-md">
+                <DialogContent className="max-h-[90vh] overflow-y-auto border-[#e4eaec] bg-white font-poppins text-slate-800 sm:max-w-md">
                     <form onSubmit={handleCancelSubmit}>
                         <DialogHeader>
                             <DialogTitle className="text-base font-bold text-slate-800">

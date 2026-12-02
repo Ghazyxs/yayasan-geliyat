@@ -62,12 +62,12 @@ export default function BidangPage({ bidangList }: BidangPageProps) {
             />
 
             {/* Banner Header with Breadcrumbs */}
-            <div className="border-b border-[#e4eaec] bg-gradient-to-r from-[#d1f6fa]/60 via-[#e8f8fa] to-[#f7fcfd] py-10 sm:py-14">
+            <div className="border-b border-[#e4eaec] bg-gradient-to-r from-[#d1f6fa]/60 via-[#e8f8fa] to-[#f7fcfd] py-7 sm:py-12">
                 <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-                    <h1 className="font-poppins text-3xl font-bold text-[#1d2b2d] sm:text-4xl">
+                    <h1 className="font-poppins text-2xl font-bold text-[#1d2b2d] sm:text-3xl lg:text-4xl">
                         {t('Bidang Yayasan', 'Foundation Divisions')}
                     </h1>
-                    <nav className="mt-2 flex items-center gap-2 font-poppins text-sm text-gray-500">
+                    <nav className="mt-2 flex flex-wrap items-center gap-1.5 font-poppins text-xs text-gray-500 sm:gap-2 sm:text-sm">
                         <Link
                             href="/"
                             prefetch={false}
@@ -75,12 +75,12 @@ export default function BidangPage({ bidangList }: BidangPageProps) {
                         >
                             {t('Beranda', 'Home')}
                         </Link>
-                        <ChevronRight className="size-4 text-gray-400" />
+                        <ChevronRight className="size-3.5 text-gray-400 sm:size-4" />
                         <span className="font-semibold text-[#186972]">
                             {t('Empat Bidang', 'Four Divisions')}
                         </span>
                     </nav>
-                    <p className="mt-4 max-w-3xl font-sans text-sm leading-relaxed text-gray-600 sm:text-base">
+                    <p className="mt-3 max-w-3xl font-sans text-xs leading-relaxed text-gray-600 sm:mt-4 sm:text-base">
                         {t(
                             'Yayasan Geliyat Mahdiesa Nahate mengelola empat bidang utama — Pendidikan, Keagamaan, Kemanusiaan, dan Pengembangan Ekonomi — untuk membina anak yatim dan memberdayakan ibu yatim secara berkelanjutan.',
                             'Yayasan Geliyat Mahdiesa Nahate manages four core divisions — Education, Religious, Humanitarian, and Economic Development — to mentor orphans and empower mothers of orphans sustainably.',
@@ -90,8 +90,8 @@ export default function BidangPage({ bidangList }: BidangPageProps) {
             </div>
 
             {/* List of Fields from Database */}
-            <section className="bg-white py-16 sm:py-20">
-                <div className="mx-auto max-w-7xl space-y-16 px-4 sm:px-6 lg:px-8">
+            <section className="bg-white py-10 sm:py-16 lg:py-20">
+                <div className="mx-auto max-w-7xl space-y-10 px-4 sm:space-y-16 sm:px-6 lg:px-8">
                     {bidangList.map((rawBidang, idx) => {
                         const bidang = translateBidang(rawBidang);
                         const detailHref = `/bidang/${bidang.kode}`;
@@ -99,7 +99,7 @@ export default function BidangPage({ bidangList }: BidangPageProps) {
                         return (
                             <div
                                 key={bidang.id}
-                                className="grid grid-cols-1 items-center gap-10 rounded-3xl border border-transparent p-2 transition-colors lg:grid-cols-12"
+                                className="grid grid-cols-1 items-center gap-6 rounded-3xl border border-transparent p-1 transition-colors sm:p-2 lg:grid-cols-12 lg:gap-10"
                             >
                                 {/* Image side */}
                                 <div
@@ -108,12 +108,12 @@ export default function BidangPage({ bidangList }: BidangPageProps) {
                                     <Link
                                         href={detailHref}
                                         prefetch={false}
-                                        className="group relative block overflow-hidden rounded-3xl border border-[#e4eaec] shadow-md focus:ring-2 focus:ring-[#14bace] focus:outline-hidden"
+                                        className="group relative block overflow-hidden rounded-2xl border border-[#e4eaec] shadow-md focus:ring-2 focus:ring-[#14bace] focus:outline-hidden sm:rounded-3xl"
                                     >
                                         <img
                                             src={bidang.gambar}
                                             alt={bidang.nama}
-                                            className={`aspect-[4/3] w-full object-cover transition-transform duration-300 group-hover:scale-105 sm:h-80 ${getBidangImagePosition(bidang.kode)}`}
+                                            className={`aspect-[4/3] w-full object-cover transition-transform duration-300 group-hover:scale-105 lg:h-80 ${getBidangImagePosition(bidang.kode)}`}
                                         />
                                         <div className="absolute inset-0 bg-gradient-to-t from-[#1d2b2d]/40 via-transparent to-transparent opacity-0 transition-opacity duration-300 group-hover:opacity-100" />
                                         <div className="absolute right-4 bottom-4 inline-flex items-center gap-1.5 rounded-full bg-white/95 px-3.5 py-1.5 font-poppins text-xs font-semibold text-[#1d2b2d] opacity-0 shadow-sm transition-all duration-300 group-hover:opacity-100">

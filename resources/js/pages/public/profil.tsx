@@ -34,19 +34,19 @@ export default function ProfilPage() {
             />
 
             {/* Banner Header with Breadcrumbs */}
-            <div className="border-b border-[#e4eaec] bg-gradient-to-r from-[#d1f6fa]/60 via-[#e8f8fa] to-[#f7fcfd] py-10 sm:py-14">
+            <div className="border-b border-[#e4eaec] bg-gradient-to-r from-[#d1f6fa]/60 via-[#e8f8fa] to-[#f7fcfd] py-7 sm:py-12">
                 <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-                    <h1 className="font-poppins text-3xl font-bold text-[#1d2b2d] sm:text-4xl">
+                    <h1 className="font-poppins text-2xl font-bold text-[#1d2b2d] sm:text-3xl lg:text-4xl">
                         {t('Profil Yayasan', 'Foundation Profile')}
                     </h1>
-                    <nav className="mt-2 flex items-center gap-2 font-poppins text-sm text-gray-500">
+                    <nav className="mt-2 flex flex-wrap items-center gap-1.5 font-poppins text-xs text-gray-500 sm:gap-2 sm:text-sm">
                         <Link
                             href="/"
                             className="transition-colors hover:text-[#14bace]"
                         >
                             {t('Beranda', 'Home')}
                         </Link>
-                        <ChevronRight className="size-4 text-gray-400" />
+                        <ChevronRight className="size-3.5 text-gray-400 sm:size-4" />
                         <span className="font-semibold text-[#186972]">
                             {t('Profil Yayasan', 'Foundation Profile')}
                         </span>
@@ -55,12 +55,12 @@ export default function ProfilPage() {
             </div>
 
             {/* Latar Belakang Yayasan */}
-            <section className="bg-white py-16 sm:py-20">
+            <section className="bg-white py-10 sm:py-16 lg:py-20">
                 <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-                    <div className="grid grid-cols-1 items-center gap-12 lg:grid-cols-12">
+                    <div className="grid grid-cols-1 items-center gap-8 lg:grid-cols-12 lg:gap-12">
                         {/* Identitas & Nilai Filosofis */}
                         <div className="lg:col-span-5">
-                            <div className="rounded-3xl border border-[#e4eaec] bg-[#fbfdfd] p-8 shadow-sm">
+                            <div className="rounded-2xl border border-[#e4eaec] bg-[#fbfdfd] p-5 shadow-sm sm:rounded-3xl sm:p-8">
                                 <div className="flex flex-col items-center text-center">
                                     <div className="mb-5 flex size-28 items-center justify-center rounded-2xl border border-[#e4eaec] bg-white p-3">
                                         <img
@@ -133,33 +133,33 @@ export default function ProfilPage() {
             </section>
 
             {/* Visi & Misi Section */}
-            <section className="border-t border-[#e4eaec] bg-[#f7fcfd] py-16 sm:py-20">
+            <section className="border-t border-[#e4eaec] bg-[#f7fcfd] py-10 sm:py-16 lg:py-20">
                 <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-                    <div className="grid grid-cols-1 gap-10 md:grid-cols-2">
+                    <div className="grid grid-cols-1 gap-6 sm:gap-10 md:grid-cols-2">
                         {/* Visi */}
-                        <div className="flex flex-col justify-between rounded-3xl border border-[#e4eaec] bg-white p-8 shadow-sm sm:p-10">
+                        <div className="flex flex-col justify-between rounded-2xl border border-[#e4eaec] bg-white p-5 shadow-sm sm:rounded-3xl sm:p-8 lg:p-10">
                             <div>
-                                <h3 className="font-poppins text-2xl font-bold text-[#1d2b2d]">
+                                <h3 className="font-poppins text-xl font-bold text-[#1d2b2d] sm:text-2xl">
                                     {t('Visi Yayasan', 'Foundation Vision')}
                                 </h3>
-                                <blockquote className="mt-6 rounded-2xl border-l-4 border-[#14bace] bg-[#f7fcfd] p-5 font-sans text-base leading-relaxed font-medium text-[#1b373b] sm:text-lg">
+                                <blockquote className="mt-4 rounded-2xl border-l-4 border-[#14bace] bg-[#f7fcfd] p-4 font-sans text-sm leading-relaxed font-medium text-[#1b373b] sm:mt-6 sm:p-5 sm:text-lg">
                                     {t(
                                         '"Menjadi Yayasan yang Amanah, profesional, dan berkelanjutan dalam membina serta memberdayakan anak yatim agar tumbuh menjadi generasi yang beriman, berilmu, mandiri, dan bermanfaat bagi masyarakat."',
                                         '"To become a trustworthy, professional, and sustainable foundation in mentoring and empowering orphans so they grow into a faithful, knowledgeable, independent, and beneficial generation for society."',
                                     )}
                                 </blockquote>
                             </div>
-                            <div className="mt-8 border-t border-gray-100 pt-6 text-xs text-gray-500">
+                            <div className="mt-6 border-t border-gray-100 pt-4 text-xs text-gray-500 sm:mt-8 sm:pt-6">
                                 Yayasan Geliyat Mahdiesa Nahate
                             </div>
                         </div>
 
                         {/* Misi */}
-                        <div className="rounded-3xl border border-[#e4eaec] bg-white p-8 shadow-sm sm:p-10">
-                            <h3 className="font-poppins text-2xl font-bold text-[#1d2b2d]">
+                        <div className="rounded-2xl border border-[#e4eaec] bg-white p-5 shadow-sm sm:rounded-3xl sm:p-8 lg:p-10">
+                            <h3 className="font-poppins text-xl font-bold text-[#1d2b2d] sm:text-2xl">
                                 {t('Misi Yayasan', 'Foundation Mission')}
                             </h3>
-                            <ol className="mt-6 list-decimal space-y-3.5 pl-5 font-sans text-sm text-gray-600 sm:text-base">
+                            <ol className="mt-4 list-decimal space-y-3 pl-5 font-sans text-sm text-gray-600 sm:mt-6 sm:space-y-3.5 sm:text-base">
                                 {daftarMisi.map((misi, idx) => (
                                     <li key={idx} className="leading-relaxed">
                                         {misi}
@@ -172,10 +172,10 @@ export default function ProfilPage() {
             </section>
 
             {/* Struktur Organisasi Yayasan */}
-            <section className="border-t border-[#e4eaec] bg-white py-16 sm:py-20">
+            <section className="border-t border-[#e4eaec] bg-white py-10 sm:py-16 lg:py-20">
                 <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
                     <div className="text-center">
-                        <h2 className="font-poppins text-2xl font-bold text-[#1d2b2d] sm:text-3xl">
+                        <h2 className="font-poppins text-xl font-bold text-[#1d2b2d] sm:text-3xl">
                             {t(
                                 'Struktur Organisasi Yayasan',
                                 'Foundation Organizational Structure',
@@ -184,9 +184,9 @@ export default function ProfilPage() {
                         <div className="mx-auto mt-3 h-1 w-16 rounded-full bg-[#14bace]"></div>
                     </div>
 
-                    <div className="mt-10 rounded-3xl border border-[#e4eaec] bg-[#fbfdfd] p-4 shadow-sm sm:p-8">
+                    <div className="mt-8 rounded-2xl border border-[#e4eaec] bg-[#fbfdfd] p-3 shadow-sm sm:mt-10 sm:rounded-3xl sm:p-8">
                         <BaganOrganisasi />
-                        <p className="mt-3 text-center font-sans text-xs text-gray-400 lg:hidden">
+                        <p className="mt-3 text-center font-sans text-xs text-gray-400 xl:hidden">
                             {t(
                                 'Geser ke kanan atau kiri untuk melihat seluruh bagan organisasi.',
                                 'Scroll horizontally to view the full organizational chart.',

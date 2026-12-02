@@ -6,12 +6,12 @@ export default function PublicFooter() {
     const { t } = useLanguage();
 
     return (
-        <footer className="w-full border-t border-[#293236] bg-[#1b2124] pt-16 pb-8 text-white">
+        <footer className="w-full border-t border-[#293236] bg-[#1b2124] pt-12 pb-8 text-white sm:pt-16">
             <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
                 {/* Main Row */}
-                <div className="grid grid-cols-1 gap-10 border-b border-[#2e373b] pb-12 md:grid-cols-2 lg:grid-cols-12">
+                <div className="grid grid-cols-1 gap-8 border-b border-[#2e373b] pb-10 sm:gap-10 sm:pb-12 md:grid-cols-2 lg:grid-cols-12">
                     {/* Brand Column */}
-                    <div className="flex flex-col gap-4 lg:col-span-4">
+                    <div className="flex flex-col gap-4 lg:col-span-5">
                         <div className="flex items-center gap-3">
                             <img
                                 src="/images/logo.png"
@@ -41,65 +41,8 @@ export default function PublicFooter() {
                         </div>
                     </div>
 
-                    {/* Column 1: Bidang & Program */}
-                    <div className="flex flex-col gap-4 lg:col-span-2">
-                        <h4 className="font-poppins text-xs font-bold tracking-wider text-[#14bace] uppercase">
-                            {t('Bidang Program', 'Program Divisions')}
-                        </h4>
-                        <ul className="flex flex-col gap-2.5 text-sm text-gray-300">
-                            <li>
-                                <Link
-                                    href="/bidang/pendidikan"
-                                    prefetch={false}
-                                    className="transition-colors hover:text-white hover:underline"
-                                >
-                                    {t(
-                                        'BINAYA (Pendidikan)',
-                                        'BINAYA (Education)',
-                                    )}
-                                </Link>
-                            </li>
-                            <li>
-                                <Link
-                                    href="/bidang/keagamaan"
-                                    prefetch={false}
-                                    className="transition-colors hover:text-white hover:underline"
-                                >
-                                    {t(
-                                        'BINATUYA (Keagamaan)',
-                                        'BINATUYA (Religious)',
-                                    )}
-                                </Link>
-                            </li>
-                            <li>
-                                <Link
-                                    href="/bidang/kemanusiaan"
-                                    prefetch={false}
-                                    className="transition-colors hover:text-white hover:underline"
-                                >
-                                    {t(
-                                        'SATIN & UBAY (Kemanusiaan)',
-                                        'SATIN & UBAY (Humanitarian)',
-                                    )}
-                                </Link>
-                            </li>
-                            <li>
-                                <Link
-                                    href="/bidang/ekonomi"
-                                    prefetch={false}
-                                    className="transition-colors hover:text-white hover:underline"
-                                >
-                                    {t(
-                                        'Pengembangan Ekonomi',
-                                        'Economic Development',
-                                    )}
-                                </Link>
-                            </li>
-                        </ul>
-                    </div>
-
-                    {/* Column 2: Tentang Kami */}
-                    <div className="flex flex-col gap-4 lg:col-span-2">
+                    {/* Column 1: Tentang Kami */}
+                    <div className="flex flex-col gap-4 lg:col-span-3">
                         <h4 className="font-poppins text-xs font-bold tracking-wider text-[#14bace] uppercase">
                             {t('Tentang Kami', 'About Us')}
                         </h4>
@@ -205,7 +148,7 @@ export default function PublicFooter() {
                 </div>
 
                 {/* Bottom Row */}
-                <div className="flex flex-col items-center justify-between gap-4 pt-6 text-xs text-gray-400 sm:flex-row">
+                <div className="flex flex-col items-center justify-between gap-3 pt-6 text-center text-xs text-gray-400 sm:flex-row sm:gap-4 sm:text-left">
                     <p>
                         {t(
                             '© 2026 Yayasan Geliyat Mahdiesa Nahate. Hak Cipta Dilindungi Undang-Undang.',

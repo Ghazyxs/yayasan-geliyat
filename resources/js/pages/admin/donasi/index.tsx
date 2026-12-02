@@ -313,9 +313,9 @@ export default function DonasiAdmin({
                 <div className="rounded-xl border border-[#e4eaec] bg-white p-4 shadow-2xs">
                     <form
                         onSubmit={handleSearchSubmit}
-                        className="grid grid-cols-1 gap-3 md:grid-cols-12"
+                        className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-12"
                     >
-                        <div className="flex gap-2 md:col-span-4">
+                        <div className="flex gap-2 sm:col-span-2 xl:col-span-4">
                             <input
                                 type="text"
                                 value={searchInput}
@@ -331,7 +331,7 @@ export default function DonasiAdmin({
                             </Button>
                         </div>
 
-                        <div className="md:col-span-2">
+                        <div className="xl:col-span-2">
                             <BrandSelect
                                 ariaLabel="Filter Status Verifikasi"
                                 value={statusFilter}
@@ -355,7 +355,7 @@ export default function DonasiAdmin({
                             />
                         </div>
 
-                        <div className="md:col-span-2">
+                        <div className="xl:col-span-2">
                             <BrandSelect
                                 ariaLabel="Filter Metode Pembayaran"
                                 value={metodeFilter}
@@ -377,7 +377,7 @@ export default function DonasiAdmin({
                             />
                         </div>
 
-                        <div className="md:col-span-2">
+                        <div className="xl:col-span-2">
                             <DateInput
                                 pickerLabel="Pilih tanggal awal"
                                 value={tanggalDari}
@@ -392,7 +392,7 @@ export default function DonasiAdmin({
                             />
                         </div>
 
-                        <div className="flex items-center gap-2 md:col-span-2">
+                        <div className="flex items-center gap-2 xl:col-span-2">
                             <DateInput
                                 pickerLabel="Pilih tanggal akhir"
                                 value={tanggalSampai}
@@ -423,7 +423,7 @@ export default function DonasiAdmin({
                 {/* Data Table */}
                 <div className="overflow-hidden rounded-xl border border-[#e4eaec] bg-white shadow-2xs">
                     <div className="overflow-x-auto">
-                        <table className="w-full border-collapse text-left text-xs">
+                        <table className="w-full min-w-[820px] border-collapse text-left text-xs">
                             <thead>
                                 <tr className="border-b border-[#e4eaec] bg-[#f8fafb] text-[11px] font-semibold tracking-wider text-slate-500 uppercase">
                                     <th className="px-4 py-3.5">
@@ -736,7 +736,7 @@ export default function DonasiAdmin({
                 open={verifyTarget !== null}
                 onOpenChange={(open) => !open && setVerifyTarget(null)}
             >
-                <DialogContent className="border-[#e4eaec] bg-white font-poppins text-slate-800 sm:max-w-md">
+                <DialogContent className="max-h-[90vh] overflow-y-auto border-[#e4eaec] bg-white font-poppins text-slate-800 sm:max-w-md">
                     {verifyTarget && (
                         <form onSubmit={handleVerifySubmit}>
                             <DialogHeader>
@@ -827,7 +827,7 @@ export default function DonasiAdmin({
                 open={cancelTarget !== null}
                 onOpenChange={(open) => !open && setCancelTarget(null)}
             >
-                <DialogContent className="border-[#e4eaec] bg-white font-poppins text-slate-800 sm:max-w-md">
+                <DialogContent className="max-h-[90vh] overflow-y-auto border-[#e4eaec] bg-white font-poppins text-slate-800 sm:max-w-md">
                     {cancelTarget && (
                         <form onSubmit={handleCancelSubmit}>
                             <DialogHeader>

@@ -41,7 +41,7 @@ export default function KegiatanShow({ item }: ShowKegiatanProps) {
                         </span>
                     </div>
 
-                    <h1 className="mt-2 text-2xl font-bold tracking-tight text-slate-800 sm:text-3xl">
+                    <h1 className="mt-2 text-xl font-bold tracking-tight break-words text-slate-800 sm:text-3xl">
                         {item.judul}
                     </h1>
                     <p className="mt-1 text-sm text-slate-500">
@@ -92,7 +92,7 @@ export default function KegiatanShow({ item }: ShowKegiatanProps) {
                         </div>
                     )}
 
-                    <article className="space-y-3 rounded-2xl border border-[#e4eaec] bg-white p-6 text-sm leading-relaxed text-slate-700 shadow-2xs">
+                    <article className="space-y-3 rounded-2xl border border-[#e4eaec] bg-white p-4 text-sm leading-relaxed text-slate-700 shadow-2xs sm:p-6">
                         {paragraphs.length > 0 ? (
                             paragraphs.map((para, idx) => (
                                 <p key={idx}>{para}</p>
@@ -105,7 +105,7 @@ export default function KegiatanShow({ item }: ShowKegiatanProps) {
                     </article>
 
                     {item.dokumentasi.length > 0 && (
-                        <section className="space-y-4 rounded-2xl border border-[#e4eaec] bg-white p-6 shadow-2xs">
+                        <section className="space-y-4 rounded-2xl border border-[#e4eaec] bg-white p-4 shadow-2xs sm:p-6">
                             <h2 className="text-sm font-bold text-slate-800">
                                 Galeri Dokumentasi ({item.dokumentasi.length}{' '}
                                 foto)

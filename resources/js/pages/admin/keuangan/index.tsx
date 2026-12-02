@@ -300,12 +300,12 @@ export default function KeuanganAdmin({
                 </div>
 
                 {/* Ringkasan Keuangan Sederhana (3 Kartu) */}
-                <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-                    <div className="rounded-xl border border-t-4 border-[#e4eaec] border-t-emerald-500 bg-white p-5 shadow-2xs">
+                <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
+                    <div className="rounded-xl border border-t-4 border-[#e4eaec] border-t-emerald-500 bg-white p-4 shadow-2xs sm:p-5">
                         <span className="text-xs font-medium text-slate-500">
                             Total Pemasukan
                         </span>
-                        <p className="mt-2 text-2xl font-bold text-emerald-700">
+                        <p className="mt-2 text-xl font-bold break-words text-emerald-700 lg:text-2xl">
                             + {formatRupiah(summaryStats.total_pemasukan)}
                         </p>
                         <p className="mt-1 text-[11px] text-slate-400">
@@ -314,11 +314,11 @@ export default function KeuanganAdmin({
                         </p>
                     </div>
 
-                    <div className="rounded-xl border border-t-4 border-[#e4eaec] border-t-rose-500 bg-white p-5 shadow-2xs">
+                    <div className="rounded-xl border border-t-4 border-[#e4eaec] border-t-rose-500 bg-white p-4 shadow-2xs sm:p-5">
                         <span className="text-xs font-medium text-slate-500">
                             Total Pengeluaran
                         </span>
-                        <p className="mt-2 text-2xl font-bold text-rose-600">
+                        <p className="mt-2 text-xl font-bold break-words text-rose-600 lg:text-2xl">
                             - {formatRupiah(summaryStats.total_pengeluaran)}
                         </p>
                         <p className="mt-1 text-[11px] text-slate-400">
@@ -327,11 +327,11 @@ export default function KeuanganAdmin({
                         </p>
                     </div>
 
-                    <div className="rounded-xl border border-t-4 border-[#cbebf0] border-t-[#14bace] bg-white p-5 shadow-2xs">
+                    <div className="rounded-xl border border-t-4 border-[#cbebf0] border-t-[#14bace] bg-white p-4 shadow-2xs sm:p-5">
                         <span className="text-xs font-semibold text-[#087f8c]">
                             Saldo Kas Saat Ini
                         </span>
-                        <p className="mt-2 text-2xl font-bold text-slate-800">
+                        <p className="mt-2 text-xl font-bold break-words text-slate-800 lg:text-2xl">
                             {formatRupiah(summaryStats.saldo_kas)}
                         </p>
                         <p className="mt-1 text-[11px] text-slate-500">
@@ -383,9 +383,10 @@ export default function KeuanganAdmin({
                                 </div>
 
                                 {/* Penanggalan dengan Pemisah */}
-                                <div className="flex items-center gap-2">
+                                <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:items-center">
                                     <DateInput
-                                        pickerLabel="Pilih tanggal awal" containerClassName="w-36"
+                                        pickerLabel="Pilih tanggal awal"
+                                        containerClassName="w-full sm:w-36"
                                         value={tanggalDari}
                                         onChange={(e) => {
                                             const val = e.target.value;
@@ -396,11 +397,12 @@ export default function KeuanganAdmin({
                                         aria-label="Filter Dari Tanggal"
                                         className="h-9 w-full rounded-lg border border-[#cbebf0] bg-[#f7fcfd] px-2.5 text-xs text-[#087f8c] focus:border-[#14bace] focus:ring-2 focus:ring-[#14bace]/20 focus:outline-hidden"
                                     />
-                                    <span className="text-xs font-semibold text-slate-400">
+                                    <span className="text-center text-xs font-semibold text-slate-400">
                                         s/d
                                     </span>
                                     <DateInput
-                                        pickerLabel="Pilih tanggal akhir" containerClassName="w-36"
+                                        pickerLabel="Pilih tanggal akhir"
+                                        containerClassName="w-full sm:w-36"
                                         value={tanggalSampai}
                                         onChange={(e) => {
                                             const val = e.target.value;
@@ -432,7 +434,7 @@ export default function KeuanganAdmin({
                     {/* Data Table */}
                     <div className="overflow-hidden rounded-xl border border-[#e4eaec] bg-white shadow-2xs">
                         <div className="overflow-x-auto">
-                            <table className="w-full border-collapse text-left text-xs">
+                            <table className="w-full min-w-[780px] border-collapse text-left text-xs">
                                 <thead>
                                     <tr className="border-b border-[#e4eaec] bg-[#f8fafb] text-[11px] font-semibold tracking-wider text-slate-500 uppercase">
                                         <th className="px-4 py-3.5">

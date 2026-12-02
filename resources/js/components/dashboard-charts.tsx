@@ -375,7 +375,8 @@ export function DualAreaChart({ data, formatCurrency }: DualAreaChartProps) {
                 </div>
             </div>
 
-            <div className="relative">
+            <div className="overflow-x-auto pb-1">
+                <div className="relative min-w-[460px]">
                 {activeData && activeX !== null && (
                     <div
                         className="pointer-events-none absolute top-0 z-10 min-w-44 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs shadow-lg"
@@ -568,6 +569,7 @@ export function DualAreaChart({ data, formatCurrency }: DualAreaChartProps) {
                         );
                     })}
                 </svg>
+                </div>
             </div>
         </div>
     );
@@ -635,8 +637,8 @@ export function KelurahanSpiderChart({ data }: KelurahanSpiderChartProps) {
             {/* Spider / Radar SVG */}
             <div className="relative flex justify-center lg:col-span-7">
                 <svg
-                    viewBox="0 0 380 326"
-                    className="w-full max-w-[380px] overflow-visible select-none"
+                    viewBox="-45 0 470 326"
+                    className="w-full max-w-[440px] select-none"
                     role="img"
                     aria-label="Spider chart sebaran anak binaan aktif di 5 kelurahan"
                 >

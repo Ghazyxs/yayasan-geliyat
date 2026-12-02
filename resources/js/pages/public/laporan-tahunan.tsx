@@ -53,30 +53,30 @@ export default function LaporanTahunanPage({
             />
 
             {/* Banner Header Formal */}
-            <div className="border-b border-[#e4eaec] bg-gradient-to-r from-[#d1f6fa]/60 via-[#e8f8fa] to-[#f7fcfd] py-10 sm:py-14">
+            <div className="border-b border-[#e4eaec] bg-gradient-to-r from-[#d1f6fa]/60 via-[#e8f8fa] to-[#f7fcfd] py-7 sm:py-12">
                 <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
                     <div className="max-w-3xl">
-                        <h1 className="font-poppins text-3xl font-extrabold tracking-tight text-[#1d2b2d] sm:text-4xl">
+                        <h1 className="font-poppins text-2xl font-extrabold tracking-tight text-[#1d2b2d] sm:text-3xl lg:text-4xl">
                             {t(
                                 'Laporan Kegiatan Tahunan Yayasan Geliyat',
                                 'Annual Activity Report of Yayasan Geliyat',
                             )}
                         </h1>
 
-                        <nav className="mt-2 flex items-center gap-2 font-poppins text-sm text-slate-500">
+                        <nav className="mt-2 flex flex-wrap items-center gap-1.5 font-poppins text-xs text-slate-500 sm:gap-2 sm:text-sm">
                             <Link
                                 href="/"
                                 className="transition-colors hover:text-[#14bace]"
                             >
                                 {t('Beranda', 'Home')}
                             </Link>
-                            <ChevronRight className="size-4 text-slate-400" />
+                            <ChevronRight className="size-3.5 text-slate-400 sm:size-4" />
                             <span className="font-semibold text-[#087f8c]">
                                 {t('Laporan Tahunan', 'Annual Report')}
                             </span>
                         </nav>
 
-                        <p className="mt-3 font-sans text-sm leading-relaxed text-slate-600 sm:text-base">
+                        <p className="mt-2.5 font-sans text-xs leading-relaxed text-slate-600 sm:mt-3 sm:text-base">
                             {t(
                                 'Arsip dokumen resmi laporan pertanggungjawaban kegiatan, program kerja, dan pembinaan anak yatim yang disusun secara formal dan berkala oleh pengurus Yayasan Geliyat Mahdiesa Nahate.',
                                 'Official archive of activity accountability reports, work programs, and orphan mentoring compiled formally and periodically by the board of Yayasan Geliyat Mahdiesa Nahate.',
@@ -87,10 +87,10 @@ export default function LaporanTahunanPage({
             </div>
 
             {/* Konten Arsip Dokumen Laporan */}
-            <main className="bg-[#f8fafb] py-10 sm:py-16">
+            <main className="bg-[#f8fafb] py-8 sm:py-14 lg:py-16">
                 <div className="mx-auto max-w-5xl px-4 sm:px-6 lg:px-8">
                     {/* Filter Pilihan Tahun Sederhana */}
-                    <div className="mb-8 flex flex-col gap-3 rounded-2xl border border-[#e4eaec] bg-white p-4 shadow-xs sm:flex-row sm:items-center sm:justify-between sm:p-5">
+                    <div className="mb-6 flex flex-col gap-3 rounded-2xl border border-[#e4eaec] bg-white p-4 shadow-xs sm:mb-8 sm:flex-row sm:items-center sm:justify-between sm:p-5">
                         <div className="flex items-center gap-2 text-xs font-semibold text-slate-600 sm:text-sm">
                             <Calendar className="size-4 text-[#087f8c]" />
                             <span>
@@ -105,7 +105,7 @@ export default function LaporanTahunanPage({
                             <button
                                 type="button"
                                 onClick={() => setFilterYear('all')}
-                                className={`rounded-xl px-4 py-2 font-poppins text-xs font-bold transition ${
+                                className={`rounded-xl px-3 py-1.5 font-poppins text-xs font-bold transition sm:px-4 sm:py-2 ${
                                     filterYear === 'all'
                                         ? 'bg-[#087f8c] text-white shadow-xs'
                                         : 'border border-[#e4eaec] bg-slate-50 text-slate-600 hover:bg-white hover:text-[#087f8c]'
@@ -119,7 +119,7 @@ export default function LaporanTahunanPage({
                                     key={year}
                                     type="button"
                                     onClick={() => setFilterYear(year)}
-                                    className={`rounded-xl px-4 py-2 font-poppins text-xs font-bold transition ${
+                                    className={`rounded-xl px-3 py-1.5 font-poppins text-xs font-bold transition sm:px-4 sm:py-2 ${
                                         filterYear === year
                                             ? 'bg-[#087f8c] text-white shadow-xs'
                                             : 'border border-[#e4eaec] bg-slate-50 text-slate-600 hover:bg-white hover:text-[#087f8c]'
@@ -133,21 +133,21 @@ export default function LaporanTahunanPage({
 
                     {/* Daftar Dokumen Laporan Resmi */}
                     {filteredReports.length > 0 ? (
-                        <div className="space-y-6">
+                        <div className="space-y-5 sm:space-y-6">
                             {filteredReports.map((doc) => (
                                 <article
                                     key={doc.tahun}
-                                    className="group relative rounded-3xl border border-[#e4eaec] bg-white p-6 shadow-xs transition hover:border-[#14bace]/50 hover:shadow-md sm:p-8"
+                                    className="group relative rounded-2xl border border-[#e4eaec] bg-white p-4 shadow-xs transition hover:border-[#14bace]/50 hover:shadow-md sm:rounded-3xl sm:p-6 lg:p-8"
                                 >
-                                    <div className="flex flex-col gap-6 sm:flex-row sm:items-start sm:justify-between">
+                                    <div className="flex flex-col gap-5 sm:flex-row sm:items-start sm:justify-between sm:gap-6">
                                         {/* Kolom Kiri: Ikon & Informasi Dokumen */}
-                                        <div className="flex items-start gap-4">
-                                            <div className="flex size-14 shrink-0 items-center justify-center rounded-2xl bg-rose-50 text-rose-600 ring-1 ring-rose-100">
-                                                <FileText className="size-7" />
+                                        <div className="flex min-w-0 items-start gap-3 sm:gap-4">
+                                            <div className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-rose-50 text-rose-600 ring-1 ring-rose-100 sm:size-14 sm:rounded-2xl">
+                                                <FileText className="size-5 sm:size-7" />
                                             </div>
 
-                                            <div className="space-y-2">
-                                                <div className="flex flex-wrap items-center gap-2">
+                                            <div className="min-w-0 space-y-2">
+                                                <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
                                                     <span className="rounded-full bg-[#e8f8fa] px-2.5 py-0.5 font-poppins text-[11px] font-bold text-[#087f8c]">
                                                         {t(
                                                             `Tahun ${doc.tahun}`,
@@ -161,20 +161,20 @@ export default function LaporanTahunanPage({
                                                         )}
                                                     </span>
                                                     {doc.nomor_dokumen && (
-                                                        <span className="font-mono text-[11px] text-slate-400">
+                                                        <span className="font-mono text-[11px] break-all text-slate-400">
                                                             No:{' '}
                                                             {doc.nomor_dokumen}
                                                         </span>
                                                     )}
                                                 </div>
 
-                                                <h2 className="font-poppins text-lg font-bold text-slate-800 transition group-hover:text-[#087f8c] sm:text-xl">
+                                                <h2 className="font-poppins text-base font-bold text-slate-800 transition group-hover:text-[#087f8c] sm:text-xl">
                                                     {doc.judul}
                                                 </h2>
 
-                                                <div className="flex flex-wrap items-center gap-4 text-xs text-slate-500">
+                                                <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-slate-500">
                                                     <div className="flex items-center gap-1.5">
-                                                        <Calendar className="size-3.5 text-slate-400" />
+                                                        <Calendar className="size-3.5 shrink-0 text-slate-400" />
                                                         <span>
                                                             {t(
                                                                 'Penerbitan:',
@@ -186,7 +186,7 @@ export default function LaporanTahunanPage({
                                                         </span>
                                                     </div>
                                                     <div className="flex items-center gap-1.5">
-                                                        <Building2 className="size-3.5 text-slate-400" />
+                                                        <Building2 className="size-3.5 shrink-0 text-slate-400" />
                                                         <span>
                                                             {
                                                                 doc.jumlah_kegiatan
@@ -208,14 +208,14 @@ export default function LaporanTahunanPage({
                                         </div>
 
                                         {/* Kolom Kanan: Tombol Aksi PDF */}
-                                        <div className="flex shrink-0 flex-row gap-2.5 sm:flex-col sm:items-end">
+                                        <div className="grid shrink-0 grid-cols-2 gap-2 sm:flex sm:flex-col sm:items-end sm:gap-2.5">
                                             <a
                                                 href={doc.preview_url}
                                                 target="_blank"
                                                 rel="noopener noreferrer"
-                                                className="inline-flex w-full items-center justify-center gap-2 rounded-xl border border-[#087f8c] bg-white px-4 py-2.5 font-poppins text-xs font-bold text-[#087f8c] shadow-xs transition hover:bg-[#e8f8fa] active:scale-95 sm:w-36"
+                                                className="inline-flex w-full items-center justify-center gap-1.5 rounded-xl border border-[#087f8c] bg-white px-3 py-2.5 font-poppins text-xs font-bold text-[#087f8c] shadow-xs transition hover:bg-[#e8f8fa] active:scale-95 sm:w-36 sm:gap-2 sm:px-4"
                                             >
-                                                <Eye className="size-4" />
+                                                <Eye className="size-4 shrink-0" />
                                                 <span>
                                                     {t('Lihat PDF', 'View PDF')}
                                                 </span>
@@ -223,9 +223,9 @@ export default function LaporanTahunanPage({
 
                                             <a
                                                 href={doc.download_url}
-                                                className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#087f8c] px-4 py-2.5 font-poppins text-xs font-bold text-white shadow-xs transition hover:bg-[#066570] active:scale-95 sm:w-36"
+                                                className="inline-flex w-full items-center justify-center gap-1.5 rounded-xl bg-[#087f8c] px-3 py-2.5 font-poppins text-xs font-bold text-white shadow-xs transition hover:bg-[#066570] active:scale-95 sm:w-36 sm:gap-2 sm:px-4"
                                             >
-                                                <Download className="size-4" />
+                                                <Download className="size-4 shrink-0" />
                                                 <span>
                                                     {t(
                                                         'Unduh PDF',

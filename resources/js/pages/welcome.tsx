@@ -73,7 +73,7 @@ export default function Welcome({
             />
 
             {/* Hero Section */}
-            <section className="relative overflow-hidden border-b border-[#e4eaec] bg-[#0d2a2e] py-16 sm:py-24">
+            <section className="relative overflow-hidden border-b border-[#e4eaec] bg-[#0d2a2e] py-10 sm:py-20 lg:py-24">
                 {/* Full-bleed Cover Background */}
                 <img
                     src="/images/hero-cover.jpg"
@@ -84,7 +84,7 @@ export default function Welcome({
                 <div className="absolute inset-0 bg-gradient-to-r from-[#0b2327]/90 via-[#0d2a2e]/75 to-[#0d2a2e]/45" />
 
                 <div className="relative z-10 mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-                    <div className="grid grid-cols-1 items-center gap-12 lg:grid-cols-12">
+                    <div className="grid grid-cols-1 items-center gap-8 lg:grid-cols-12 lg:gap-12">
                         {/* Text Content */}
                         <div className="flex flex-col items-start lg:col-span-7">
                             <h1 className="font-poppins text-3xl leading-[1.15] font-bold tracking-tight text-white drop-shadow-sm sm:text-5xl lg:text-6xl">
@@ -95,18 +95,18 @@ export default function Welcome({
                                 {t('Mereka', '')}
                             </h1>
 
-                            <p className="mt-6 max-w-xl font-sans text-base leading-relaxed text-white/90 sm:text-lg">
+                            <p className="mt-4 max-w-xl font-sans text-sm leading-relaxed text-white/90 sm:mt-6 sm:text-lg">
                                 {t(
                                     'Yayasan Geliyat Mahdiesa Nahate hadir sebagai gerakan kepedulian untuk membina dan memberdayakan anak yatim serta ibu yatim secara amanah, profesional, dan berkelanjutan di Kota Bandung.',
                                     'Yayasan Geliyat Mahdiesa Nahate is a caring movement dedicated to mentoring and empowering orphans and mothers of orphans in a trustworthy, professional, and sustainable manner in Bandung City.',
                                 )}
                             </p>
 
-                            <div className="mt-8 flex flex-wrap items-center gap-4">
+                            <div className="mt-6 flex w-full flex-col gap-3 sm:mt-8 sm:w-auto sm:flex-row sm:flex-wrap sm:items-center sm:gap-4">
                                 <Link
                                     href="/donasi"
                                     prefetch={false}
-                                    className="flex items-center gap-2.5 rounded-xl bg-[#14bace] px-6 py-3.5 font-poppins text-base font-semibold text-white shadow-lg shadow-black/20 transition-all duration-150 hover:bg-[#0fa4b7] active:scale-95"
+                                    className="flex w-full items-center justify-center gap-2.5 rounded-xl bg-[#14bace] px-5 py-3 font-poppins text-sm font-semibold text-white shadow-lg shadow-black/20 transition-all duration-150 hover:bg-[#0fa4b7] active:scale-95 sm:w-auto sm:px-6 sm:py-3.5 sm:text-base"
                                 >
                                     <span>
                                         {t('Donasi Sekarang', 'Donate Now')}
@@ -117,7 +117,7 @@ export default function Welcome({
                                 <Link
                                     href="/profil"
                                     prefetch={false}
-                                    className="rounded-xl border border-white/30 bg-white/95 px-6 py-3.5 font-poppins text-base font-medium text-[#1d2b2d] shadow-md transition-colors duration-150 hover:bg-white"
+                                    className="flex w-full items-center justify-center rounded-xl border border-white/30 bg-white/95 px-5 py-3 font-poppins text-sm font-medium text-[#1d2b2d] shadow-md transition-colors duration-150 hover:bg-white sm:w-auto sm:px-6 sm:py-3.5 sm:text-base"
                                 >
                                     <span>
                                         {t(
@@ -205,7 +205,7 @@ export default function Welcome({
                                                                     </div>
                                                                 )}
                                                             </div>
-                                                            <div className="p-6">
+                                                            <div className="p-4 sm:p-6">
                                                                 <div className="flex items-center justify-between gap-2">
                                                                     <p className="font-poppins text-xs font-semibold tracking-wider text-[#186972] uppercase">
                                                                         {slide.tipe ===
@@ -372,11 +372,11 @@ export default function Welcome({
             {/* Bidang Yayasan Section */}
             <section
                 id="bidang"
-                className="border-b border-[#e4eaec] bg-white py-16 sm:py-20"
+                className="border-b border-[#e4eaec] bg-white py-12 sm:py-20"
             >
                 <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-                    <div className="mx-auto mb-14 max-w-2xl text-center">
-                        <h2 className="font-poppins text-3xl font-bold text-[#1d2b2d]">
+                    <div className="mx-auto mb-10 max-w-2xl text-center sm:mb-14">
+                        <h2 className="font-poppins text-2xl font-bold text-[#1d2b2d] sm:text-3xl">
                             {t(
                                 'Empat Bidang di Geliyat',
                                 'Four Divisions at Geliyat',
@@ -385,7 +385,7 @@ export default function Welcome({
                         <div className="mx-auto mt-3 h-1 w-16 rounded-full bg-[#14bace]"></div>
                     </div>
 
-                    <div className="space-y-16">
+                    <div className="space-y-10 sm:space-y-16">
                     {bidangList.map((rawBidang, idx) => {
                         const bidang = translateBidang(rawBidang);
                         const detailHref = `/bidang/${bidang.kode}`;
@@ -393,7 +393,7 @@ export default function Welcome({
                         return (
                             <div
                                 key={bidang.id}
-                                className="grid grid-cols-1 items-center gap-10 rounded-3xl border border-transparent p-2 transition-colors lg:grid-cols-12"
+                                className="grid grid-cols-1 items-center gap-6 rounded-3xl border border-transparent p-1 transition-colors sm:p-2 lg:grid-cols-12 lg:gap-10"
                             >
                                 {/* Image side */}
                                 <div
@@ -402,14 +402,14 @@ export default function Welcome({
                                     <Link
                                         href={detailHref}
                                         prefetch={false}
-                                        className="group relative block overflow-hidden rounded-3xl border border-[#e4eaec] shadow-md focus:ring-2 focus:ring-[#14bace] focus:outline-hidden"
+                                        className="group relative block overflow-hidden rounded-2xl border border-[#e4eaec] shadow-md focus:ring-2 focus:ring-[#14bace] focus:outline-hidden sm:rounded-3xl"
                                     >
                                         <img
                                             src={bidang.gambar}
                                             alt={bidang.nama}
                                             loading="lazy"
                                             decoding="async"
-                                            className={`aspect-[4/3] w-full object-cover transition-transform duration-300 group-hover:scale-105 sm:h-80 ${getBidangImagePosition(bidang.kode)}`}
+                                            className={`aspect-[4/3] w-full object-cover transition-transform duration-300 group-hover:scale-105 lg:h-80 ${getBidangImagePosition(bidang.kode)}`}
                                         />
                                         <div className="absolute inset-0 bg-gradient-to-t from-[#1d2b2d]/40 via-transparent to-transparent opacity-0 transition-opacity duration-300 group-hover:opacity-100" />
                                         <div className="absolute right-4 bottom-4 inline-flex items-center gap-1.5 rounded-full bg-white/95 px-3.5 py-1.5 font-poppins text-xs font-semibold text-[#1d2b2d] opacity-0 shadow-sm transition-all duration-300 group-hover:opacity-100">
@@ -491,11 +491,11 @@ export default function Welcome({
             </section>
 
             {/* Kegiatan Terbaru Section */}
-            <section className="bg-[#fbfdfd] py-16 sm:py-24">
+            <section className="bg-[#fbfdfd] py-12 sm:py-20 lg:py-24">
                 <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-                    <div className="mb-12 flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
+                    <div className="mb-8 flex flex-col justify-between gap-3 sm:mb-12 sm:flex-row sm:items-end sm:gap-4">
                         <div>
-                            <h2 className="font-poppins text-3xl font-bold text-[#1d2b2d]">
+                            <h2 className="font-poppins text-2xl font-bold text-[#1d2b2d] sm:text-3xl">
                                 {t('Kegiatan Terbaru', 'Latest Activities')}
                             </h2>
                         </div>
@@ -522,7 +522,7 @@ export default function Welcome({
                             )}
                         </div>
                     ) : (
-                        <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-4">
+                        <div className="grid grid-cols-1 gap-5 sm:gap-6 md:grid-cols-2 lg:grid-cols-4">
                             {kegiatanTerbaru.map((act) => (
                                 <Link
                                     key={act.id}
@@ -530,7 +530,7 @@ export default function Welcome({
                                     prefetch={false}
                                     className="group flex flex-col overflow-hidden rounded-2xl border border-[#e4eaec] bg-white shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:border-[#14bace]/50 hover:shadow-xl"
                                 >
-                                    <div className="relative h-44 w-full overflow-hidden bg-gray-100">
+                                    <div className="relative aspect-[16/10] w-full overflow-hidden bg-gray-100">
                                         <img
                                             src={act.gambar}
                                             alt={act.judul}
