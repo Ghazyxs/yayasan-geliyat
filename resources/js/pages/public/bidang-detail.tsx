@@ -78,9 +78,28 @@ export default function BidangDetailPage({
                                 {bidang.subjudul}
                             </p>
 
-                            <p className="mt-4 max-w-2xl font-sans text-sm leading-relaxed text-gray-600 sm:text-base">
-                                {bidang.deskripsi}
-                            </p>
+                            {/* Quick Metrics */}
+                            <div className="mt-5 grid max-w-sm grid-cols-2 gap-3">
+                                <div className="rounded-xl border border-[#e4eaec] bg-white/85 px-4 py-3 shadow-2xs">
+                                    <p className="font-poppins text-2xl font-bold text-[#087f8c]">
+                                        {bidang.program_kerja.length}
+                                    </p>
+                                    <p className="mt-0.5 font-sans text-xs font-medium text-gray-500">
+                                        {t('Program Kerja', 'Work Programs')}
+                                    </p>
+                                </div>
+                                <div className="rounded-xl border border-[#e4eaec] bg-white/85 px-4 py-3 shadow-2xs">
+                                    <p className="font-poppins text-2xl font-bold text-[#14bace]">
+                                        5
+                                    </p>
+                                    <p className="mt-0.5 font-sans text-xs font-medium text-gray-500">
+                                        {t(
+                                            'Kelurahan Binaan',
+                                            'Mentored Subdistricts',
+                                        )}
+                                    </p>
+                                </div>
+                            </div>
 
                             <div className="mt-6 flex flex-wrap items-center gap-3">
                                 <a
@@ -306,32 +325,6 @@ export default function BidangDetailPage({
                                                     }
                                                 </p>
                                             </div>
-                                        </div>
-                                    </div>
-
-                                    {/* Quick Metrics */}
-                                    <div className="mt-6 grid grid-cols-2 gap-3 border-t border-gray-100 pt-4">
-                                        <div className="rounded-xl bg-[#f7fcfd] p-3 text-center">
-                                            <p className="font-poppins text-xl font-bold text-[#087f8c]">
-                                                {bidang.program_kerja.length}
-                                            </p>
-                                            <p className="font-sans text-[11px] text-gray-500">
-                                                {t(
-                                                    'Program Kerja',
-                                                    'Work Programs',
-                                                )}
-                                            </p>
-                                        </div>
-                                        <div className="rounded-xl bg-[#f7fcfd] p-3 text-center">
-                                            <p className="font-poppins text-xl font-bold text-[#14bace]">
-                                                5
-                                            </p>
-                                            <p className="font-sans text-[11px] text-gray-500">
-                                                {t(
-                                                    'Kelurahan Binaan',
-                                                    'Mentored Subdistricts',
-                                                )}
-                                            </p>
                                         </div>
                                     </div>
                                 </div>

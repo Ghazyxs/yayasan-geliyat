@@ -1,37 +1,146 @@
 import { Head } from '@inertiajs/react';
+import { ChevronLeft, ChevronRight } from 'lucide-react';
+import { useRef, useState } from 'react';
+import type { KeyboardEvent, TouchEvent } from 'react';
+import { Button } from '@/components/ui/button';
 import PublicLayout from '@/layouts/public-layout';
 import { useLanguage } from '@/hooks/use-language';
+import {
+    pembinaYayasan,
+    pengawasYayasan,
+    pimpinanBidangYayasan,
+} from '@/lib/pimpinan-yayasan';
 
 interface PimpinanItem {
     jabatanId: string;
     jabatanEn: string;
     nama: string;
-    foto: string;
+    foto?: string;
 }
 
-const daftarPimpinan: PimpinanItem[] = [
+const kelompokPimpinan: {
+    judulId: string;
+    judulEn: string;
+    anggota: PimpinanItem[];
+}[] = [
     {
-        jabatanId: 'Ketua Yayasan',
-        jabatanEn: 'Chairperson of the Foundation',
-        nama: 'Nina Mahdiah, S.Ag., M.Sos.',
-        foto: '/images/pimpinan/ketua.jpg',
+        judulId: 'Pimpinan Yayasan',
+        judulEn: 'Foundation Leadership',
+        anggota: [
+            {
+                jabatanId: 'Ketua Yayasan',
+                jabatanEn: 'Chairperson of the Foundation',
+                nama: 'Nina Mahdiah, S.Ag., M.Sos.',
+                foto: '/images/pimpinan/ketua.jpg',
+            },
+            {
+                jabatanId: 'Sekretaris Yayasan',
+                jabatanEn: 'Secretary of the Foundation',
+                nama: 'Juaningsih',
+                foto: '/images/pimpinan/sekretaris.jpg',
+            },
+            {
+                jabatanId: 'Bendahara Yayasan',
+                jabatanEn: 'Treasurer of the Foundation',
+                nama: 'Dewi Yulia',
+                foto: '/images/pimpinan/bendahara.jpg',
+            },
+        ],
     },
     {
-        jabatanId: 'Sekretaris Yayasan',
-        jabatanEn: 'Secretary of the Foundation',
-        nama: 'Juaningsih',
-        foto: '/images/pimpinan/sekretaris.jpg',
+        judulId: 'Pengawas Yayasan',
+        judulEn: 'Foundation Supervisory Board',
+        anggota: [pengawasYayasan.ketua, ...pengawasYayasan.anggota],
     },
     {
-        jabatanId: 'Bendahara Yayasan',
-        jabatanEn: 'Treasurer of the Foundation',
-        nama: 'Dewi Yulia',
-        foto: '/images/pimpinan/bendahara.jpg',
+        judulId: 'Pembina Yayasan',
+        judulEn: 'Foundation Board of Trustees',
+        anggota: [pembinaYayasan.ketua, pembinaYayasan.anggota],
+    },
+    {
+        judulId: 'Pimpinan Bidang Yayasan',
+        judulEn: 'Foundation Department Heads',
+        anggota: Object.values(pimpinanBidangYayasan),
     },
 ];
 
+const categoryArrowClassName =
+    'size-11 rounded-lg border-[#cde3e6] bg-white text-[#186972] shadow-none hover:bg-[#e8f8fa] hover:text-[#15545c] focus-visible:ring-[#087f8c]/40';
+
 export default function ProfilPimpinanPage() {
     const { t } = useLanguage();
+    const [{ activeIndex, direction }, setSelection] = useState<{
+        activeIndex: number;
+        direction?: 'next' | 'previous';
+    }>({ activeIndex: 0 });
+    const swipeStart = useRef<{ x: number; y: number } | null>(null);
+    const groupCount = kelompokPimpinan.length;
+    const { judulId, judulEn, anggota } = kelompokPimpinan[activeIndex];
+
+    function selectGroup(index: number) {
+        const wrappedIndex = (index + groupCount) % groupCount;
+
+        setSelection((current) =>
+            current.activeIndex === wrappedIndex
+                ? current
+                : {
+                      activeIndex: wrappedIndex,
+                      direction:
+                          index > current.activeIndex ? 'next' : 'previous',
+                  },
+        );
+    }
+
+    function handleCategoryKeyDown(event: KeyboardEvent<HTMLDivElement>) {
+        let nextIndex: number;
+
+        switch (event.key) {
+            case 'ArrowLeft':
+                nextIndex = activeIndex - 1;
+                break;
+            case 'ArrowRight':
+                nextIndex = activeIndex + 1;
+                break;
+            case 'Home':
+                nextIndex = 0;
+                break;
+            case 'End':
+                nextIndex = groupCount - 1;
+                break;
+            default:
+                return;
+        }
+
+        event.preventDefault();
+        selectGroup(nextIndex);
+    }
+
+    function handleTouchStart(event: TouchEvent<HTMLDivElement>) {
+        const touch = event.touches[0];
+        swipeStart.current =
+            event.touches.length === 1 && touch
+                ? { x: touch.clientX, y: touch.clientY }
+                : null;
+    }
+
+    function handleTouchEnd(event: TouchEvent<HTMLDivElement>) {
+        const start = swipeStart.current;
+        const end = event.changedTouches[0];
+        swipeStart.current = null;
+
+        if (!start || !end) {
+            return;
+        }
+
+        const deltaX = end.clientX - start.x;
+        const deltaY = end.clientY - start.y;
+
+        if (Math.abs(deltaX) < 48 || Math.abs(deltaX) <= Math.abs(deltaY)) {
+            return;
+        }
+
+        selectGroup(activeIndex + (deltaX < 0 ? 1 : -1));
+    }
 
     return (
         <PublicLayout overlayHeader>
@@ -53,59 +162,110 @@ export default function ProfilPimpinanPage() {
                     </h1>
                     <p className="mx-auto mt-2.5 max-w-2xl font-sans text-xs leading-relaxed text-gray-600 sm:mt-3 sm:text-base">
                         {t(
-                            'Susunan pimpinan utama Yayasan Geliyat Mahdiesa Nahate yang mengemban amanah kepemimpinan, administrasi, dan pengelolaan yayasan.',
-                            'The core leadership board of Yayasan Geliyat Mahdiesa Nahate entrusted with the leadership, administration, and management of the foundation.',
+                            'Kenali pimpinan, pengawas, pembina, dan ketua bidang Yayasan Geliyat Mahdiesa Nahate.',
+                            'Meet the leadership, supervisors, trustees, and department heads of Yayasan Geliyat Mahdiesa Nahate.',
                         )}
                     </p>
                 </div>
             </div>
 
-            {/* Daftar Pimpinan Yayasan */}
-            <section className="bg-white py-10 sm:py-16 lg:py-20">
-                <div className="mx-auto max-w-4xl px-4 sm:px-6 lg:px-8">
-                    <h2 className="font-poppins text-lg font-bold tracking-wide text-[#1d2b2d] uppercase sm:text-2xl">
-                        {t('Pimpinan Yayasan', 'Foundation Leadership')}
-                    </h2>
-                    <div className="mt-2 h-1 w-16 rounded-full bg-[#14bace]" />
+            <div className="bg-white py-8 sm:py-12 lg:py-16">
+                <section
+                    aria-labelledby="kategori-pimpinan-aktif"
+                    className="mx-auto max-w-4xl px-4 sm:px-6 lg:px-8"
+                >
+                    <div
+                        role="group"
+                        aria-label={t(
+                            'Kategori pimpinan',
+                            'Leadership categories',
+                        )}
+                        onKeyDown={handleCategoryKeyDown}
+                        className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-2 rounded-xl border border-[#e4eaec] bg-[#f7fcfd] p-2 sm:gap-4 sm:p-3"
+                    >
+                        <Button
+                            type="button"
+                            size="icon"
+                            variant="outline"
+                            aria-label={t(
+                                'Kategori sebelumnya',
+                                'Previous category',
+                            )}
+                            onClick={() => selectGroup(activeIndex - 1)}
+                            className={categoryArrowClassName}
+                        >
+                            <ChevronLeft
+                                aria-hidden="true"
+                                className="size-5"
+                            />
+                        </Button>
+                        <h2
+                            id="kategori-pimpinan-aktif"
+                            aria-live="polite"
+                            className="text-center font-poppins text-base leading-snug font-bold text-[#1d2b2d] sm:text-xl"
+                        >
+                            {t(judulId, judulEn)}
+                        </h2>
+                        <Button
+                            type="button"
+                            size="icon"
+                            variant="outline"
+                            aria-label={t(
+                                'Kategori berikutnya',
+                                'Next category',
+                            )}
+                            onClick={() => selectGroup(activeIndex + 1)}
+                            className={categoryArrowClassName}
+                        >
+                            <ChevronRight
+                                aria-hidden="true"
+                                className="size-5"
+                            />
+                        </Button>
+                    </div>
 
-                    <div className="mt-8 divide-y divide-[#e4eaec] sm:mt-10">
-                        {daftarPimpinan.map((pimpinan) => {
-                            const jabatan = t(
-                                pimpinan.jabatanId,
-                                pimpinan.jabatanEn,
-                            );
-                            return (
-                                <article
-                                    key={pimpinan.jabatanId}
-                                    className="flex flex-col items-center gap-4 py-7 text-center first:pt-0 last:pb-0 sm:flex-row sm:items-start sm:gap-8 sm:py-8 sm:text-left"
+                    <div
+                        className="mt-6 touch-pan-y touch-pinch-zoom sm:mt-8"
+                        onTouchStart={handleTouchStart}
+                        onTouchEnd={handleTouchEnd}
+                        onTouchCancel={() => {
+                            swipeStart.current = null;
+                        }}
+                    >
+                        <ul
+                            key={judulId}
+                            data-direction={direction}
+                            className="grid grid-cols-1 gap-x-8 motion-safe:data-[direction]:animate-in motion-safe:data-[direction]:duration-200 motion-safe:data-[direction]:fade-in motion-safe:data-[direction=next]:slide-in-from-right-3 motion-safe:data-[direction=previous]:slide-in-from-left-3 sm:grid-cols-2 has-[img]:sm:grid-cols-3"
+                        >
+                            {anggota.map((pimpinan) => (
+                                <li
+                                    key={pimpinan.nama}
+                                    className="flex min-w-0 items-center gap-4 border-b border-[#e4eaec] py-4 sm:has-[img]:flex-col sm:has-[img]:border-b-0 sm:has-[img]:text-center"
                                 >
-                                    {/* Foto Pimpinan */}
-                                    <div className="aspect-[3/4] w-40 shrink-0 overflow-hidden rounded-lg border border-[#e4eaec] bg-[#f7fcfd] sm:w-44">
+                                    {pimpinan.foto && (
                                         <img
                                             src={pimpinan.foto}
-                                            alt={`${pimpinan.nama} - ${jabatan}`}
-                                            className="size-full object-cover object-top"
+                                            alt={pimpinan.nama}
+                                            className="aspect-[3/4] w-16 shrink-0 rounded-lg border border-[#e4eaec] bg-[#f7fcfd] object-cover object-top sm:w-full sm:max-w-40"
                                         />
-                                    </div>
-
-                                    {/* Jabatan & Nama */}
-                                    <div className="pt-1">
-                                        <h3 className="font-poppins text-lg font-bold text-[#1d2b2d] sm:text-xl">
-                                            {jabatan}
-                                        </h3>
-                                        <p className="mt-1.5 font-sans text-base font-medium text-gray-800">
+                                    )}
+                                    <div>
+                                        <h3 className="font-poppins text-base leading-snug font-bold text-[#1d2b2d] sm:text-lg">
                                             {pimpinan.nama}
-                                        </p>
-                                        <p className="mt-1 font-sans text-sm text-gray-500">
-                                            Yayasan Geliyat Mahdiesa Nahate
+                                        </h3>
+                                        <p className="mt-1 font-sans text-sm leading-snug text-[#385457]">
+                                            {t(
+                                                pimpinan.jabatanId,
+                                                pimpinan.jabatanEn,
+                                            )}
                                         </p>
                                     </div>
-                                </article>
-                            );
-                        })}
+                                </li>
+                            ))}
+                        </ul>
                     </div>
-                </div>
-            </section>
+                </section>
+            </div>
         </PublicLayout>
     );
 }
