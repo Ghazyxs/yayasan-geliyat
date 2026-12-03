@@ -1,4 +1,9 @@
 import { useLanguage } from '@/hooks/use-language';
+import {
+    pembinaYayasan,
+    pengawasYayasan,
+    pimpinanBidangYayasan,
+} from '@/lib/pimpinan-yayasan';
 
 interface OrgNodeProps {
     x: number;
@@ -144,7 +149,7 @@ export default function BaganOrganisasi() {
             leftX: 18,
             rightX: 190,
             ketuaRole: [t('Ketua Bidang Pendidikan', 'Head of Education')],
-            ketuaName: 'Hindun Purnama',
+            ketuaName: pimpinanBidangYayasan.pendidikan.nama,
             bendaharaRole: [
                 t('Bendahara Bidang', 'Treasurer of'),
                 t('Pendidikan', 'Education'),
@@ -167,7 +172,7 @@ export default function BaganOrganisasi() {
             ketuaRole: [
                 t('Ketua Bidang Keagamaan', 'Head of Religious Affairs'),
             ],
-            ketuaName: 'Siti Solihah',
+            ketuaName: pimpinanBidangYayasan.keagamaan.nama,
             bendaharaRole: [
                 t('Bendahara Bidang', 'Treasurer of'),
                 t('Keagamaan', 'Religious Affairs'),
@@ -188,7 +193,7 @@ export default function BaganOrganisasi() {
             leftX: 722,
             rightX: 894,
             ketuaRole: [t('Ketua Bidang Kemanusiaan', 'Head of Humanity')],
-            ketuaName: 'Vivi Ratnawati',
+            ketuaName: pimpinanBidangYayasan.kemanusiaan.nama,
             bendaharaRole: [
                 t('Bendahara Bidang', 'Treasurer of'),
                 t('Kemanusiaan', 'Humanity'),
@@ -212,7 +217,7 @@ export default function BaganOrganisasi() {
                 t('Ketua Bidang Pengembangan', 'Head of Economic'),
                 t('Ekonomi', 'Development'),
             ],
-            ketuaName: 'Sri Amelia Rahayu',
+            ketuaName: pimpinanBidangYayasan.ekonomi.nama,
             bendaharaRole: [
                 t('Bendahara Bidang', 'Treasurer of Economic'),
                 t('Pengembangan Ekonomi', 'Development'),
@@ -342,7 +347,7 @@ export default function BaganOrganisasi() {
                         roleLines={[
                             t('Anggota Pembina', 'Board of Trustees Member'),
                         ]}
-                        name="Fahmi Ayatullah Assidqie, M.Sos."
+                        name={pembinaYayasan.anggota.nama}
                         {...palette.anggotaPembina}
                     />
                     <OrgNode
@@ -351,7 +356,7 @@ export default function BaganOrganisasi() {
                         w={230}
                         h={66}
                         roleLines={[t('Ketua Pembina', 'Chair of Trustees')]}
-                        name="Bahrul Hayat, S.Ag., M.Sos."
+                        name={pembinaYayasan.ketua.nama}
                         {...palette.ketuaPembina}
                     />
                     <OrgNode
@@ -360,7 +365,7 @@ export default function BaganOrganisasi() {
                         w={190}
                         h={66}
                         roleLines={[t('Ketua Pengawas', 'Chief Supervisor')]}
-                        name="Ali Nurdin"
+                        name={pengawasYayasan.ketua.nama}
                         {...palette.ketuaPengawas}
                     />
 
@@ -371,7 +376,7 @@ export default function BaganOrganisasi() {
                         w={176}
                         h={62}
                         roleLines={[t('Anggota Pengawas', 'Supervisor Member')]}
-                        name="Cucum Sumiati, S.P."
+                        name={pengawasYayasan.anggota[0].nama}
                         {...palette.anggotaPengawas}
                     />
                     <OrgNode
@@ -380,7 +385,7 @@ export default function BaganOrganisasi() {
                         w={176}
                         h={62}
                         roleLines={[t('Anggota Pengawas', 'Supervisor Member')]}
-                        name="Moh Latip"
+                        name={pengawasYayasan.anggota[1].nama}
                         {...palette.anggotaPengawas}
                     />
 

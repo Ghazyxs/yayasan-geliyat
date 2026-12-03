@@ -28,6 +28,13 @@ interface WelcomeProps {
     heroSlides?: HeroSlideItem[];
 }
 
+const bidangRevealDirection: Partial<Record<string, 'left' | 'right'>> = {
+    pendidikan: 'left',
+    kemanusiaan: 'left',
+    keagamaan: 'right',
+    ekonomi: 'right',
+};
+
 export default function Welcome({
     bidangList = [],
     kegiatanTerbaru = [],
@@ -37,9 +44,12 @@ export default function Welcome({
     const [activeSlide, setActiveSlide] = useState(0);
     const [isPaused, setIsPaused] = useState(false);
     const touchStartXRef = useRef<number | null>(null);
+    const bidangListRef = useRef<HTMLDivElement>(null);
+    const kegiatanRef = useRef<HTMLDivElement>(null);
 
     const slideCount = heroSlides.length;
     const currentSlide = slideCount > 0 ? activeSlide % slideCount : 0;
+    const hasKegiatan = kegiatanTerbaru.length > 0;
 
     const goToPrev = () => {
         if (slideCount <= 1) return;
@@ -62,6 +72,51 @@ export default function Welcome({
 
         return () => window.clearInterval(timer);
     }, [slideCount, isPaused]);
+
+    useEffect(() => {
+        if (
+            typeof IntersectionObserver === 'undefined' ||
+            window.matchMedia('(prefers-reduced-motion: reduce)').matches
+        ) {
+            return;
+        }
+
+        const kegiatan = kegiatanRef.current;
+        const kegiatanTrigger = kegiatan?.querySelector(
+            '[data-kegiatan-trigger]',
+        );
+
+        const observer = new IntersectionObserver(
+            (entries) => {
+                for (const entry of entries) {
+                    if (entry.isIntersecting) {
+                        const reveal =
+                            entry.target === kegiatanTrigger
+                                ? kegiatan
+                                : entry.target;
+                        reveal?.setAttribute('data-welcome-entered', '');
+                        observer.unobserve(entry.target);
+                    }
+                }
+            },
+            { rootMargin: '0px 0px -24px' },
+        );
+
+        bidangListRef.current
+            ?.querySelectorAll(
+                '[data-bidang-reveal]:not([data-welcome-entered])',
+            )
+            .forEach((block) => observer.observe(block));
+
+        if (
+            kegiatanTrigger &&
+            !kegiatan?.hasAttribute('data-welcome-entered')
+        ) {
+            observer.observe(kegiatanTrigger);
+        }
+
+        return () => observer.disconnect();
+    }, [bidangList, hasKegiatan]);
 
     return (
         <PublicLayout overlayHeader>
@@ -385,7 +440,10 @@ export default function Welcome({
                         <div className="mx-auto mt-3 h-1 w-16 rounded-full bg-[#14bace]"></div>
                     </div>
 
-                    <div className="space-y-10 sm:space-y-16">
+                    <div
+                        ref={bidangListRef}
+                        className="space-y-10 sm:space-y-16"
+                    >
                         {bidangList.map((rawBidang, idx) => {
                             const bidang = translateBidang(rawBidang);
                             const detailHref = `/bidang/${bidang.kode}`;
@@ -393,6 +451,9 @@ export default function Welcome({
                             return (
                                 <div
                                     key={bidang.id}
+                                    data-bidang-reveal={
+                                        bidangRevealDirection[bidang.kode]
+                                    }
                                     className="grid grid-cols-1 items-center gap-6 rounded-3xl border border-transparent p-1 transition-colors sm:p-2 lg:grid-cols-12 lg:gap-10"
                                 >
                                     {/* Image side */}
@@ -492,7 +553,11 @@ export default function Welcome({
 
             {/* Kegiatan Terbaru Section */}
             <section className="bg-[#fbfdfd] py-12 sm:py-20 lg:py-24">
-                <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+                <div
+                    ref={kegiatanRef}
+                    data-kegiatan-reveal=""
+                    className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8"
+                >
                     <div className="mb-8 flex flex-col justify-between gap-3 sm:mb-12 sm:flex-row sm:items-end sm:gap-4">
                         <div>
                             <h2 className="font-poppins text-2xl font-bold text-[#1d2b2d] sm:text-3xl">
@@ -514,15 +579,21 @@ export default function Welcome({
                         </Link>
                     </div>
 
-                    {kegiatanTerbaru.length === 0 ? (
-                        <div className="rounded-2xl border border-[#e4eaec] bg-[#fbfdfd] p-8 text-center text-sm text-gray-500">
+                    {!hasKegiatan ? (
+                        <div
+                            data-kegiatan-trigger=""
+                            className="rounded-2xl border border-[#e4eaec] bg-[#fbfdfd] p-8 text-center text-sm text-gray-500"
+                        >
                             {t(
                                 'Belum ada kegiatan terbaru yang dipublikasikan.',
                                 'No recent activities have been published yet.',
                             )}
                         </div>
                     ) : (
-                        <div className="grid grid-cols-1 gap-5 sm:gap-6 md:grid-cols-2 lg:grid-cols-4">
+                        <div
+                            data-kegiatan-trigger=""
+                            className="grid grid-cols-1 gap-5 sm:gap-6 md:grid-cols-2 lg:grid-cols-4"
+                        >
                             {kegiatanTerbaru.map((act) => (
                                 <Link
                                     key={act.id}

@@ -175,7 +175,7 @@ export default function PublicNavbar() {
 
                                         {/* Dropdown Menu Kegiatan */}
                                         <div
-                                            className={`absolute top-full left-1/2 z-50 w-60 -translate-x-1/2 pt-2 transition-all duration-150 ${
+                                            className={`absolute top-full left-1/2 z-50 w-48 -translate-x-1/2 pt-2 transition-all duration-150 ${
                                                 kegiatanDropdownOpen
                                                     ? 'pointer-events-auto visible translate-y-0 opacity-100'
                                                     : 'pointer-events-none invisible -translate-y-1 opacity-0'
@@ -198,16 +198,10 @@ export default function PublicNavbar() {
                                                             : 'text-[#1d2b2d] hover:bg-slate-50'
                                                     }`}
                                                 >
-                                                    <span className="font-poppins text-xs font-bold">
+                                                    <span className="font-poppins text-xs font-semibold">
                                                         {t(
                                                             'Berita Kegiatan',
                                                             'Activity News',
-                                                        )}
-                                                    </span>
-                                                    <span className="text-[11px] text-slate-500">
-                                                        {t(
-                                                            'Aktivitas dan program yayasan.',
-                                                            'Foundation activities and programs.',
                                                         )}
                                                     </span>
                                                 </Link>
@@ -228,16 +222,10 @@ export default function PublicNavbar() {
                                                             : 'text-[#1d2b2d] hover:bg-slate-50'
                                                     }`}
                                                 >
-                                                    <span className="font-poppins text-xs font-bold">
+                                                    <span className="font-poppins text-xs font-semibold">
                                                         {t(
                                                             'Berita Umum',
                                                             'General News',
-                                                        )}
-                                                    </span>
-                                                    <span className="text-[11px] text-slate-500">
-                                                        {t(
-                                                            'Artikel, informasi, dan pengumuman.',
-                                                            'Articles, information, and announcements.',
                                                         )}
                                                     </span>
                                                 </Link>
@@ -310,7 +298,7 @@ export default function PublicNavbar() {
 
                                         {/* Dropdown Menu Profil */}
                                         <div
-                                            className={`absolute top-full left-1/2 z-50 w-60 -translate-x-1/2 pt-2 transition-all duration-150 ${
+                                            className={`absolute top-full left-1/2 z-50 w-48 -translate-x-1/2 pt-2 transition-all duration-150 ${
                                                 profilDropdownOpen
                                                     ? 'pointer-events-auto visible translate-y-0 opacity-100'
                                                     : 'pointer-events-none invisible -translate-y-1 opacity-0'
@@ -331,16 +319,10 @@ export default function PublicNavbar() {
                                                             : 'text-[#1d2b2d] hover:bg-slate-50'
                                                     }`}
                                                 >
-                                                    <span className="font-poppins text-xs font-bold">
+                                                    <span className="font-poppins text-xs font-semibold">
                                                         {t(
                                                             'Profil Yayasan',
                                                             'Foundation Profile',
-                                                        )}
-                                                    </span>
-                                                    <span className="text-[11px] text-slate-500">
-                                                        {t(
-                                                            'Visi, misi, dan latar belakang.',
-                                                            'Vision, mission, and background.',
                                                         )}
                                                     </span>
                                                 </Link>
@@ -361,16 +343,10 @@ export default function PublicNavbar() {
                                                             : 'text-[#1d2b2d] hover:bg-slate-50'
                                                     }`}
                                                 >
-                                                    <span className="font-poppins text-xs font-bold">
+                                                    <span className="font-poppins text-xs font-semibold">
                                                         {t(
                                                             'Profil Pimpinan',
                                                             'Leadership Profile',
-                                                        )}
-                                                    </span>
-                                                    <span className="text-[11px] text-slate-500">
-                                                        {t(
-                                                            'Ketua, Sekretaris, dan Bendahara Yayasan.',
-                                                            'Chairperson, Secretary, and Treasurer.',
                                                         )}
                                                     </span>
                                                 </Link>
