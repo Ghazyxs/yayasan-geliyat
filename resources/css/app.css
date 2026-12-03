@@ -211,3 +211,13 @@ html body[data-scroll-locked] {
         margin: 0;
     }
 }
+
+.watermark-stroke {
+    color: transparent;
+    -webkit-text-stroke: 1.5px rgba(24, 105, 114, 0.14);
+}
+
+.watermark-stroke-soft {
+    color: transparent;
+    -webkit-text-stroke: 1.25px rgba(24, 105, 114, 0.1);
+}

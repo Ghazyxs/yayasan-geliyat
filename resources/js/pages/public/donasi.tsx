@@ -8,6 +8,7 @@ import {
     Info,
     X,
 } from 'lucide-react';
+import { HeroWatermark } from '@/components/public/page-decorations';
 import PublicLayout from '@/layouts/public-layout';
 import { useLanguage } from '@/hooks/use-language';
 
@@ -445,8 +446,9 @@ export default function DonasiPage({
             />
 
             {/* Banner Header */}
-            <div className="border-b border-[#e4eaec] bg-gradient-to-r from-[#d1f6fa]/60 via-[#e8f8fa] to-[#f7fcfd] pt-24 pb-8 sm:pt-32 sm:pb-12">
-                <div className="mx-auto max-w-7xl px-4 text-center sm:px-6 lg:px-8">
+            <div className="relative overflow-hidden border-b border-[#e4eaec] bg-gradient-to-r from-[#d1f6fa]/60 via-[#e8f8fa] to-[#f7fcfd] pt-24 pb-8 sm:pt-32 sm:pb-12">
+                <HeroWatermark text={t('DONASI', 'DONATE')} />
+                <div className="relative z-10 mx-auto max-w-7xl px-4 text-center sm:px-6 lg:px-8">
                     <h1 className="font-poppins text-2xl font-bold text-slate-800 sm:text-3xl lg:text-4xl">
                         {t(
                             'Donasi & Sedekah Digital',
