@@ -175,7 +175,7 @@ html body[data-scroll-locked] {
     [data-bidang-reveal][data-welcome-entered] {
         --bidang-reveal-distance: 10px;
         --bidang-reveal-offset: var(--bidang-reveal-distance);
-        animation: bidang-enter 250ms cubic-bezier(0.16, 1, 0.3, 1);
+        animation: bidang-enter 350ms cubic-bezier(0.16, 1, 0.3, 1);
     }
 
     [data-bidang-reveal='left'][data-welcome-entered] {
