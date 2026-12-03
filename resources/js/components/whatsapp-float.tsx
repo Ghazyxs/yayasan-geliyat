@@ -173,7 +173,7 @@ export default function WhatsAppFloat() {
             ref={containerRef}
             onMouseEnter={handleMouseEnter}
             onMouseLeave={handleMouseLeave}
-            className="fixed right-3 bottom-4 z-40 flex flex-col items-end sm:right-6 sm:bottom-6"
+            className="fixed right-3 bottom-4 z-40 flex flex-col items-end sm:right-6 sm:bottom-6 print:hidden"
         >
             {/* Floating FAQ Card */}
             {isOpen && (

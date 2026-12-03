@@ -175,7 +175,7 @@ html body[data-scroll-locked] {
     [data-bidang-reveal][data-welcome-entered] {
         --bidang-reveal-distance: 10px;
         --bidang-reveal-offset: var(--bidang-reveal-distance);
-        animation: bidang-enter 250ms cubic-bezier(0.16, 1, 0.3, 1);
+        animation: bidang-enter 350ms cubic-bezier(0.16, 1, 0.3, 1);
     }
 
     [data-bidang-reveal='left'][data-welcome-entered] {
@@ -204,4 +204,20 @@ html body[data-scroll-locked] {
             opacity: 0.35;
         }
     }
+}
+
+@media print {
+    @page {
+        margin: 0;
+    }
+}
+
+.watermark-stroke {
+    color: transparent;
+    -webkit-text-stroke: 1.5px rgba(24, 105, 114, 0.14);
+}
+
+.watermark-stroke-soft {
+    color: transparent;
+    -webkit-text-stroke: 1.25px rgba(24, 105, 114, 0.1);
 }

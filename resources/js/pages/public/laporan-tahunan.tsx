@@ -8,6 +8,7 @@ import {
     CheckCircle2,
     Building2,
 } from 'lucide-react';
+import { HeroWatermark } from '@/components/public/page-decorations';
 import PublicLayout from '@/layouts/public-layout';
 import { useLanguage } from '@/hooks/use-language';
 
@@ -52,8 +53,9 @@ export default function LaporanTahunanPage({
             />
 
             {/* Banner Header Formal */}
-            <div className="border-b border-[#e4eaec] bg-gradient-to-r from-[#d1f6fa]/60 via-[#e8f8fa] to-[#f7fcfd] pt-24 pb-8 sm:pt-32 sm:pb-12">
-                <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+            <div className="relative overflow-hidden border-b border-[#e4eaec] bg-gradient-to-r from-[#d1f6fa]/60 via-[#e8f8fa] to-[#f7fcfd] pt-24 pb-8 sm:pt-32 sm:pb-12">
+                <HeroWatermark text={t('LAPORAN', 'REPORTS')} />
+                <div className="relative z-10 mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
                     <div className="mx-auto max-w-3xl text-center">
                         <h1 className="font-poppins text-2xl font-extrabold tracking-tight text-[#1d2b2d] sm:text-3xl lg:text-4xl">
                             {t(

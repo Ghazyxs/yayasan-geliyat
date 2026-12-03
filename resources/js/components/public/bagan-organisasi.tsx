@@ -243,6 +243,17 @@ export default function BaganOrganisasi() {
                         'Organizational Structure Chart of Yayasan Geliyat Mahdiesa Nahate',
                     )}
                 >
+                    {/* Subtle Centered Logo Watermark Behind Org Chart */}
+                    <image
+                        href="/images/logo.png"
+                        x={450}
+                        y={46}
+                        width={520}
+                        height={520}
+                        opacity={0.07}
+                        preserveAspectRatio="xMidYMid meet"
+                    />
+
                     {/* --- CONNECTOR LINES (ALL STRICTLY ORTHOGONAL) --- */}
                     {/* Anggota Pembina <-> Ketua Pembina */}
                     <line x1={555} y1={57} x2={595} y2={57} {...lineProps} />

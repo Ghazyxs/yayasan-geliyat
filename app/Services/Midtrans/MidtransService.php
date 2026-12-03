@@ -6,6 +6,7 @@ use App\Models\Donasi;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\URL;
 use Illuminate\Support\Str;
 
 /**
@@ -52,7 +53,7 @@ class MidtransService
 
     public function expiryMinutes(): int
     {
-        return max(15, (int) config('services.midtrans.expiry_minutes', 1440));
+        return max(15, (int) config('services.midtrans.expiry_minutes', 15));
     }
 
     /**
@@ -88,6 +89,9 @@ class MidtransService
             'expiry' => [
                 'unit' => 'minute',
                 'duration' => $this->expiryMinutes(),
+            ],
+            'callbacks' => [
+                'finish' => URL::signedRoute('donasi.invoice', ['kode' => $donasi->kode_donasi]),
             ],
         ];
 

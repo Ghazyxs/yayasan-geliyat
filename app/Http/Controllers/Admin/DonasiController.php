@@ -32,6 +32,8 @@ class DonasiController extends Controller
     {
         Gate::authorize('viewAny', Donasi::class);
 
+        Donasi::hapusKedaluwarsa();
+
         $user = $request->user();
         $user->loadMissing('bidang');
 

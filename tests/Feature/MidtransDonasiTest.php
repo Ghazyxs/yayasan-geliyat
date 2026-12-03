@@ -243,16 +243,22 @@ test('midtrans webhook handles pending, expire, cancel, and deny correctly', fun
     ]);
 
     $sigExpire = generateMidtransSignature($donasiExpire->kode_donasi, '200', '20000.00', $serverKey);
-    $this->postJson(route('midtrans.webhook'), [
+    $expirePayload = [
         'order_id' => $donasiExpire->kode_donasi,
         'status_code' => '200',
         'gross_amount' => '20000.00',
         'signature_key' => $sigExpire,
         'transaction_status' => 'expire',
         'payment_type' => 'bank_transfer',
-    ])->assertOk();
+    ];
 
-    expect($donasiExpire->refresh()->status_verifikasi)->toBe(Donasi::STATUS_DIBATALKAN);
+    $this->postJson(route('midtrans.webhook'), $expirePayload)->assertOk();
+
+    // Donasi menunggu yang expire dihapus otomatis dari database
+    expect(Donasi::find($donasiExpire->id))->toBeNull();
+
+    // Webhook expire ulang untuk kode yang sudah terhapus tetap mengembalikan 200 agar Midtrans berhenti retry
+    $this->postJson(route('midtrans.webhook'), $expirePayload)->assertOk();
 
     // 3. Cancel
     $donasiCancel = Donasi::create([
@@ -404,7 +410,8 @@ test('public donation invoice page supports resuming pending payment, masks dono
     $this->getJson(route('donasi.status', $pending->kode_donasi))->assertForbidden();
 
     // 1. Transaksi menunggu & belum kedaluwarsa dengan Signed URL -> boleh lanjut bayar, email disamarkan
-    $pendingResponse = $this->get(URL::signedRoute('donasi.invoice', ['kode' => $pending->kode_donasi]));
+    $signedInvoiceUrl = URL::signedRoute('donasi.invoice', ['kode' => $pending->kode_donasi]);
+    $pendingResponse = $this->get($signedInvoiceUrl);
     $pendingResponse->assertOk()
         ->assertInertia(
             fn (Assert $page) => $page
@@ -418,6 +425,10 @@ test('public donation invoice page supports resuming pending payment, masks dono
                 ->missing('donasi.email_donatur')
                 ->missing('donasi.no_whatsapp')
         );
+
+    // 1b. Redirect kembali dari Midtrans dengan tambahan query order_id/status_code/transaction_status tetap valid
+    $this->get($signedInvoiceUrl.'&order_id='.$pending->kode_donasi.'&status_code=200&transaction_status=settlement')
+        ->assertOk();
 
     expect($pendingResponse->getContent())
         ->not->toContain('ahmad.fauzi@example.com')
@@ -474,8 +485,95 @@ test('public donation invoice page supports resuming pending payment, masks dono
                 ->where('donasi.snap_token', null)
         );
 
-    expect($expired->fresh()->status_verifikasi)->toBe(Donasi::STATUS_DIBATALKAN);
+    expect(Donasi::find($expired->id))->toBeNull();
 
     // 4. Kode donasi tidak dikenal dengan Signed URL -> 404
     $this->get(URL::signedRoute('donasi.invoice', ['kode' => 'DON-TIDAK-ADA']))->assertNotFound();
+});
+
+test('public midtrans donation uses 15-minute payment expiry by default', function () {
+    Mail::fake();
+    Config::set('services.midtrans.expiry_minutes', 15);
+
+    Http::fake([
+        'https://app.sandbox.midtrans.com/snap/v1/transactions' => Http::response([
+            'token' => 'snap-token-15-min',
+            'redirect_url' => 'https://app.sandbox.midtrans.com/snap/v2/vtweb/snap-token-15-min',
+        ], 201),
+    ]);
+
+    $this->postJson(route('donasi.store'), [
+        'nama_donatur' => 'Donatur Lima Belas Menit',
+        'email' => 'lima.belas@example.com',
+        'nominal' => 25000,
+    ])->assertOk();
+
+    Http::assertSent(function ($request) {
+        $finishUrl = (string) data_get($request->data(), 'callbacks.finish', '');
+
+        return $request->url() === 'https://app.sandbox.midtrans.com/snap/v1/transactions'
+            && data_get($request->data(), 'expiry.unit') === 'minute'
+            && data_get($request->data(), 'expiry.duration') === 15
+            && str_contains($finishUrl, '/donasi/invoice/DON-')
+            && str_contains($finishUrl, 'signature=');
+    });
+
+    $donasi = Donasi::where('nama_donatur', 'Donatur Lima Belas Menit')->latest('id')->firstOrFail();
+    $diffMinutes = (int) round($donasi->created_at->diffInMinutes($donasi->payment_expires_at));
+    expect($diffMinutes)->toBe(15);
+});
+
+test('expired unpaid midtrans donations are automatically pruned without removing active, verified, or manual donations', function () {
+    $expiredMidtrans = Donasi::create([
+        'kode_donasi' => Donasi::generateKodeDonasi(),
+        'nama_donatur' => 'Kedaluwarsa Midtrans',
+        'jenis_donasi' => Donasi::JENIS_DONASI_UMUM,
+        'rekening_tujuan' => Donasi::REKENING_DEFAULT_PUBLIK,
+        'nominal' => 20000,
+        'metode_pembayaran' => Donasi::METODE_MIDTRANS,
+        'status_verifikasi' => Donasi::STATUS_MENUNGGU,
+        'payment_expires_at' => now()->subMinute(),
+    ]);
+
+    $activePendingMidtrans = Donasi::create([
+        'kode_donasi' => Donasi::generateKodeDonasi(),
+        'nama_donatur' => 'Masih Aktif Midtrans',
+        'jenis_donasi' => Donasi::JENIS_DONASI_UMUM,
+        'rekening_tujuan' => Donasi::REKENING_DEFAULT_PUBLIK,
+        'nominal' => 30000,
+        'metode_pembayaran' => Donasi::METODE_MIDTRANS,
+        'status_verifikasi' => Donasi::STATUS_MENUNGGU,
+        'payment_expires_at' => now()->addMinutes(10),
+    ]);
+
+    $verifiedMidtrans = Donasi::create([
+        'kode_donasi' => Donasi::generateKodeDonasi(),
+        'nama_donatur' => 'Sudah Lunas Midtrans',
+        'jenis_donasi' => Donasi::JENIS_DONASI_UMUM,
+        'rekening_tujuan' => Donasi::REKENING_DEFAULT_PUBLIK,
+        'nominal' => 50000,
+        'metode_pembayaran' => Donasi::METODE_MIDTRANS,
+        'status_verifikasi' => Donasi::STATUS_TERVERIFIKASI,
+        'paid_at' => now()->subHours(2),
+        'verified_at' => now()->subHours(2),
+        'payment_expires_at' => now()->subHour(),
+    ]);
+
+    $manualDonation = Donasi::create([
+        'kode_donasi' => Donasi::generateKodeDonasi(),
+        'nama_donatur' => 'Donatur Manual',
+        'jenis_donasi' => Donasi::JENIS_DONASI_UMUM,
+        'rekening_tujuan' => 'BSI - 123456',
+        'nominal' => 40000,
+        'metode_pembayaran' => Donasi::METODE_MANUAL,
+        'status_verifikasi' => Donasi::STATUS_MENUNGGU,
+        'payment_expires_at' => now()->subHour(),
+    ]);
+
+    $this->artisan('donasi:prune-expired')->assertSuccessful();
+
+    expect(Donasi::find($expiredMidtrans->id))->toBeNull()
+        ->and(Donasi::find($activePendingMidtrans->id))->not->toBeNull()
+        ->and(Donasi::find($verifiedMidtrans->id))->not->toBeNull()
+        ->and(Donasi::find($manualDonation->id))->not->toBeNull();
 });

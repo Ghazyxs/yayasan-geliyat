@@ -38,15 +38,14 @@ class PublicHomeController extends Controller
             ->with(['bidang:id,kode,nama'])
             ->orderByDesc('tanggal_kegiatan')
             ->orderByDesc('id')
-            ->limit(5)
+            ->limit(8)
             ->get();
 
         $kegiatanTerbaru = $kegiatanRecords
-            ->take(4)
             ->map(fn (Kegiatan $kegiatan) => PublicKegiatanController::transformKegiatan($kegiatan))
             ->values();
 
-        $kegiatanHero = $kegiatanRecords->map(function (Kegiatan $kegiatan): array {
+        $kegiatanHero = $kegiatanRecords->take(5)->map(function (Kegiatan $kegiatan): array {
             $transformed = PublicKegiatanController::transformKegiatan($kegiatan);
 
             return [

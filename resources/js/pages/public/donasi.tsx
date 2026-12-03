@@ -1,16 +1,14 @@
 import { useState, useEffect } from 'react';
-import { Head, Link, usePage } from '@inertiajs/react';
+import { Head, router, usePage } from '@inertiajs/react';
 import {
-    ChevronRight,
     CheckCircle2,
     AlertCircle,
     Send,
-    Clock,
-    ShieldCheck,
     Loader2,
     Info,
     X,
 } from 'lucide-react';
+import { HeroWatermark } from '@/components/public/page-decorations';
 import PublicLayout from '@/layouts/public-layout';
 import { useLanguage } from '@/hooks/use-language';
 
@@ -30,20 +28,8 @@ declare global {
     }
 }
 
-interface DonasiSubmittedInfo {
-    kode_donasi: string;
-    nama_donatur: string;
-    nominal: number;
-    status_verifikasi: string;
-    snap_token?: string | null;
-    snap_redirect_url?: string | null;
-    invoice_url?: string | null;
-    payment_expires_at?: string | null;
-}
-
 interface DonasiPageProps {
     nominalOptions?: number[];
-    donasiSubmitted?: DonasiSubmittedInfo | null;
     midtransClientKey?: string | null;
     midtransSnapJsUrl?: string;
 }
@@ -208,11 +194,8 @@ export default function DonasiPage({
     const [nominalError, setNominalError] = useState<string | null>(null);
     const [isSubmitting, setIsSubmitting] = useState(false);
     const [globalAlert, setGlobalAlert] = useState<{
-        type: 'success' | 'pending' | 'error';
+        type: 'success' | 'error';
         message: string;
-        kode_donasi?: string;
-        nominal?: number;
-        invoice_url?: string;
     } | null>(null);
 
     // Muat script snap.js secara otomatis
@@ -228,10 +211,6 @@ export default function DonasiPage({
         script.setAttribute('data-client-key', midtransClientKey);
         script.async = true;
         document.body.appendChild(script);
-
-        return () => {
-            // Biarkan script tetap di cache browser
-        };
     }, [midtransClientKey, midtransSnapJsUrl]);
 
     const formatRupiah = (val: number | string) => {
@@ -378,84 +357,54 @@ export default function DonasiPage({
 
             if (result.snap_token) {
                 if (typeof window.snap !== 'undefined' && window.snap.pay) {
+                    const redirectToInvoice = () => {
+                        if (invoiceUrl) {
+                            router.visit(invoiceUrl);
+                            return;
+                        }
+                        setIsSubmitting(false);
+                    };
+
                     window.snap.pay(result.snap_token, {
                         onSuccess: () => {
                             if (statusUrl) {
-                                fetch(statusUrl).catch(() => {});
+                                fetch(statusUrl)
+                                    .catch(() => {})
+                                    .finally(redirectToInvoice);
+                            } else {
+                                redirectToInvoice();
                             }
-                            setGlobalAlert({
-                                type: 'success',
-                                message: t(
-                                    'Alhamdulillah! Pembayaran donasi Anda berhasil dan bukti invoice resmi telah dikirim ke email Anda.',
-                                    'Alhamdulillah! Your donation payment was successful and an official invoice has been sent to your email.',
-                                ),
-                                kode_donasi: result.kode_donasi,
-                                nominal: result.nominal,
-                                invoice_url: invoiceUrl,
-                            });
-                            setIsHambaAllah(false);
-                            setNamaDonatur('');
-                            setSavedNama('');
-                            setEmail('');
-                            setNominal(null);
-                            setCustomNominalInput('');
-                            setPesanDoa('');
-                            setIsSubmitting(false);
                         },
                         onPending: () => {
-                            setGlobalAlert({
-                                type: 'pending',
-                                message: t(
-                                    'Pembayaran Anda sedang menunggu penyelesaian. Tautan untuk melanjutkan pembayaran telah dikirim ke email Anda.',
-                                    'Your payment is awaiting completion. A link to resume your payment has been sent to your email.',
-                                ),
-                                kode_donasi: result.kode_donasi,
-                                nominal: result.nominal,
-                                invoice_url: invoiceUrl,
-                            });
-                            setIsSubmitting(false);
+                            redirectToInvoice();
                         },
                         onError: () => {
+                            if (invoiceUrl) {
+                                router.visit(invoiceUrl);
+                                return;
+                            }
                             setGlobalAlert({
                                 type: 'error',
                                 message: t(
                                     'Pembayaran donasi gagal atau ditolak. Silakan gunakan metode pembayaran lainnya.',
                                     'Donation payment failed or was declined. Please use another payment method.',
                                 ),
-                                kode_donasi: result.kode_donasi,
-                                invoice_url: invoiceUrl,
                             });
                             setIsSubmitting(false);
                         },
                         onClose: () => {
-                            setGlobalAlert({
-                                type: 'pending',
-                                message: t(
-                                    'Jendela pembayaran ditutup. Anda dapat melanjutkan pembayaran sebelum batas waktu berakhir melalui tombol di bawah atau tautan yang telah dikirim ke email Anda.',
-                                    'Payment window was closed. You can resume your payment before expiry via the button below or the link sent to your email.',
-                                ),
-                                kode_donasi: result.kode_donasi,
-                                nominal: result.nominal,
-                                invoice_url: invoiceUrl,
-                            });
-                            setIsSubmitting(false);
+                            redirectToInvoice();
                         },
                     });
                 } else if (result.redirect_url) {
                     window.location.href = result.redirect_url;
+                } else if (invoiceUrl) {
+                    router.visit(invoiceUrl);
                 } else {
-                    setGlobalAlert({
-                        type: 'pending',
-                        message: t(
-                            'Data donasi tercatat. Anda dapat membuka halaman status pembayaran melalui tombol di bawah.',
-                            'Donation recorded. You can open the payment status page via the button below.',
-                        ),
-                        kode_donasi: result.kode_donasi,
-                        nominal: result.nominal,
-                        invoice_url: invoiceUrl,
-                    });
                     setIsSubmitting(false);
                 }
+            } else if (invoiceUrl) {
+                router.visit(invoiceUrl);
             } else {
                 setGlobalAlert({
                     type: 'success',
@@ -463,9 +412,6 @@ export default function DonasiPage({
                         'Pengajuan donasi berhasil dicatat dan tautan status donasi telah dikirim ke email Anda.',
                         'Your donation submission has been recorded and a status link has been sent to your email.',
                     ),
-                    kode_donasi: result.kode_donasi,
-                    nominal: result.nominal,
-                    invoice_url: invoiceUrl,
                 });
                 setIsHambaAllah(false);
                 setNamaDonatur('');
@@ -500,8 +446,9 @@ export default function DonasiPage({
             />
 
             {/* Banner Header */}
-            <div className="border-b border-[#e4eaec] bg-gradient-to-r from-[#d1f6fa]/60 via-[#e8f8fa] to-[#f7fcfd] pt-24 pb-8 sm:pt-32 sm:pb-12">
-                <div className="mx-auto max-w-7xl px-4 text-center sm:px-6 lg:px-8">
+            <div className="relative overflow-hidden border-b border-[#e4eaec] bg-gradient-to-r from-[#d1f6fa]/60 via-[#e8f8fa] to-[#f7fcfd] pt-24 pb-8 sm:pt-32 sm:pb-12">
+                <HeroWatermark text={t('DONASI', 'DONATE')} />
+                <div className="relative z-10 mx-auto max-w-7xl px-4 text-center sm:px-6 lg:px-8">
                     <h1 className="font-poppins text-2xl font-bold text-slate-800 sm:text-3xl lg:text-4xl">
                         {t(
                             'Donasi & Sedekah Digital',
@@ -520,15 +467,13 @@ export default function DonasiPage({
             {/* Alur Berdonasi & Formulir Donasi */}
             <section className="bg-[#f8fafb] py-8 sm:py-14 lg:py-16">
                 <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-                    {/* Alert Interaktif Hasil Pembayaran */}
+                    {/* Alert Error / Fallback */}
                     {globalAlert && (
                         <div
                             className={`mb-8 rounded-2xl border p-5 shadow-xs transition-all ${
                                 globalAlert.type === 'success'
                                     ? 'border-emerald-200 bg-emerald-50/95 text-emerald-900'
-                                    : globalAlert.type === 'pending'
-                                      ? 'border-amber-200 bg-amber-50/95 text-amber-900'
-                                      : 'border-rose-200 bg-rose-50/95 text-rose-900'
+                                    : 'border-rose-200 bg-rose-50/95 text-rose-900'
                             }`}
                         >
                             <div className="flex items-start gap-3.5">
@@ -536,18 +481,12 @@ export default function DonasiPage({
                                     className={`flex size-10 shrink-0 items-center justify-center rounded-xl ${
                                         globalAlert.type === 'success'
                                             ? 'bg-emerald-100 text-emerald-700'
-                                            : globalAlert.type === 'pending'
-                                              ? 'bg-amber-100 text-amber-700'
-                                              : 'bg-rose-100 text-rose-700'
+                                            : 'bg-rose-100 text-rose-700'
                                     }`}
                                 >
-                                    {globalAlert.type === 'success' && (
+                                    {globalAlert.type === 'success' ? (
                                         <CheckCircle2 className="size-5" />
-                                    )}
-                                    {globalAlert.type === 'pending' && (
-                                        <Clock className="size-5" />
-                                    )}
-                                    {globalAlert.type === 'error' && (
+                                    ) : (
                                         <AlertCircle className="size-5" />
                                     )}
                                 </div>
@@ -555,82 +494,17 @@ export default function DonasiPage({
                                     <h4 className="font-poppins text-sm font-bold sm:text-base">
                                         {globalAlert.type === 'success'
                                             ? t(
-                                                  'Alhamdulillah, Pembayaran Donasi Berhasil!',
-                                                  'Alhamdulillah, Donation Payment Successful!',
+                                                  'Alhamdulillah, Pengajuan Donasi Tercatat',
+                                                  'Alhamdulillah, Donation Recorded',
                                               )
-                                            : globalAlert.type === 'pending'
-                                              ? t(
-                                                    'Menunggu Penyelesaian Pembayaran',
-                                                    'Awaiting Payment Completion',
-                                                )
-                                              : t(
-                                                    'Pemberitahuan Transaksi',
-                                                    'Transaction Notice',
-                                                )}
+                                            : t(
+                                                  'Pemberitahuan Transaksi',
+                                                  'Transaction Notice',
+                                              )}
                                     </h4>
                                     <p className="mt-1 text-xs leading-relaxed sm:text-sm">
                                         {globalAlert.message}
                                     </p>
-
-                                    {globalAlert.kode_donasi && (
-                                        <div className="mt-3 flex flex-wrap items-center gap-4 rounded-xl border border-current/15 bg-white/80 p-3 text-xs sm:text-sm">
-                                            <div>
-                                                <span className="block text-[11px] text-slate-500">
-                                                    {t(
-                                                        'Kode Donasi',
-                                                        'Donation Code',
-                                                    )}
-                                                </span>
-                                                <span className="font-mono font-bold text-slate-800">
-                                                    {globalAlert.kode_donasi}
-                                                </span>
-                                            </div>
-                                            {globalAlert.nominal && (
-                                                <div>
-                                                    <span className="block text-[11px] text-slate-500">
-                                                        {t('Nominal', 'Amount')}
-                                                    </span>
-                                                    <span className="font-semibold text-[#087f8c]">
-                                                        {formatRupiah(
-                                                            globalAlert.nominal,
-                                                        )}
-                                                    </span>
-                                                </div>
-                                            )}
-                                            <div className="flex flex-wrap items-center gap-2 sm:ml-auto">
-                                                <span className="inline-flex items-center gap-1 rounded-full bg-[#e8f8fa] px-2.5 py-0.5 text-[11px] font-bold text-[#087f8c]">
-                                                    <ShieldCheck className="size-3" />
-                                                    {t(
-                                                        'Tercatat Resmi',
-                                                        'Officially Recorded',
-                                                    )}
-                                                </span>
-                                                {globalAlert.invoice_url && (
-                                                    <Link
-                                                        href={
-                                                            globalAlert.invoice_url
-                                                        }
-                                                        prefetch={false}
-                                                        className="inline-flex items-center gap-1.5 rounded-lg bg-[#14bace] px-3 py-1.5 font-poppins text-xs font-semibold text-white transition hover:bg-[#087f8c]"
-                                                    >
-                                                        <span>
-                                                            {globalAlert.type ===
-                                                            'success'
-                                                                ? t(
-                                                                      'Lihat & Cetak Invoice',
-                                                                      'View & Print Invoice',
-                                                                  )
-                                                                : t(
-                                                                      'Lanjutkan / Cek Status',
-                                                                      'Resume / Check Status',
-                                                                  )}
-                                                        </span>
-                                                        <ChevronRight className="size-3.5" />
-                                                    </Link>
-                                                )}
-                                            </div>
-                                        </div>
-                                    )}
                                 </div>
                             </div>
                         </div>
@@ -669,24 +543,22 @@ export default function DonasiPage({
                                     )}
                                 </h2>
 
-                                <div className="mt-6 space-y-3.5">
+                                <div className="mt-6 space-y-4">
                                     {alurBerdonasi.map((step) => (
                                         <div
                                             key={step.num}
-                                            className="rounded-2xl border border-[#e4eaec] bg-[#fbfdfd] p-4 transition hover:border-[#14bace]/40 hover:bg-[#f7fcfd]"
+                                            className="flex items-start gap-2.5"
                                         >
-                                            <div className="flex items-start gap-2.5">
-                                                <span className="font-poppins text-sm font-bold text-slate-800">
-                                                    {step.num}.
-                                                </span>
-                                                <div className="min-w-0 flex-1">
-                                                    <h3 className="font-poppins text-sm font-bold text-slate-800">
-                                                        {step.title}
-                                                    </h3>
-                                                    <p className="mt-1 font-sans text-xs leading-relaxed text-slate-500">
-                                                        {step.desc}
-                                                    </p>
-                                                </div>
+                                            <span className="font-poppins text-sm font-bold text-slate-800">
+                                                {step.num}.
+                                            </span>
+                                            <div className="min-w-0 flex-1">
+                                                <h3 className="font-poppins text-sm font-bold text-slate-800">
+                                                    {step.title}
+                                                </h3>
+                                                <p className="mt-1 font-sans text-xs leading-relaxed text-slate-500">
+                                                    {step.desc}
+                                                </p>
                                             </div>
                                         </div>
                                     ))}
@@ -1184,11 +1056,11 @@ export default function DonasiPage({
                             </button>
                         </div>
 
-                        <div className="mt-4 space-y-2.5">
+                        <div className="mt-4 space-y-3">
                             {alurBerdonasiMobile.map((step) => (
                                 <div
                                     key={step.num}
-                                    className="flex items-start gap-2.5 rounded-xl border border-[#e4eaec] bg-[#fbfdfd] p-3"
+                                    className="flex items-start gap-2.5"
                                 >
                                     <span className="inline-flex size-5 shrink-0 items-center justify-center rounded-full bg-[#e8f8fa] font-poppins text-xs font-bold text-[#087f8c]">
                                         {step.num}
