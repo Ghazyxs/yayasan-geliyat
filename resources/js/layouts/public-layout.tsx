@@ -13,7 +13,7 @@ export default function PublicLayout({
     overlayHeader = false,
 }: PublicLayoutProps) {
     return (
-        <div className="flex min-h-screen flex-col overflow-x-clip bg-[#fbfdfd] font-sans text-[#1d2b2d] antialiased selection:bg-[#14bace]/20 selection:text-[#087f8c]">
+        <div className="flex min-h-screen flex-col overflow-x-clip bg-[#fbfdfd] font-sans text-[#1d2b2d] antialiased selection:bg-[#14bace]/20 selection:text-[#087f8c] print:min-h-0 print:bg-white">
             {/* Top Navigation */}
             <PublicNavbar />
 

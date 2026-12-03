@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Head, Link, router } from '@inertiajs/react';
 import {
     AlertCircle,
@@ -97,6 +97,9 @@ export default function DonasiInvoicePage({
     );
     const [isCheckingStatus, setIsCheckingStatus] = useState(false);
     const [isOpeningSnap, setIsOpeningSnap] = useState(false);
+    const [forceExpired, setForceExpired] = useState(false);
+    const hasSyncedExpiryRef = useRef(false);
+    const isSyncingRef = useRef(false);
     const [notice, setNotice] = useState<{
         type: 'success' | 'pending' | 'error';
         message: string;
@@ -105,7 +108,7 @@ export default function DonasiInvoicePage({
     const isPending = donasi.status_verifikasi === 'menunggu';
     const isVerified = donasi.status_verifikasi === 'terverifikasi';
     const isLocallyExpired =
-        donasi.is_expired || (isPending && countdown.expired);
+        donasi.is_expired || forceExpired || (isPending && countdown.expired);
 
     // Muat Snap.js hanya jika transaksi masih bisa dilanjutkan
     useEffect(() => {
@@ -138,6 +141,112 @@ export default function DonasiInvoicePage({
         return () => window.clearInterval(interval);
     }, [isPending, donasi.expires_at_iso]);
 
+    // Helper untuk memeriksa status terbaru ke backend tanpa bentrok antar polling
+    const fetchLatestStatus = useCallback(async () => {
+        if (isSyncingRef.current) {
+            return null;
+        }
+
+        isSyncingRef.current = true;
+        try {
+            const res = await fetch(donasi.status_url);
+            if (res.status === 404) {
+                return { expired: true, verified: false, deleted: true };
+            }
+
+            if (!res.ok) {
+                return null;
+            }
+
+            const data = await res.json();
+            return {
+                expired: Boolean(data.is_expired || data.deleted),
+                verified: data.status_verifikasi === 'terverifikasi',
+                deleted: Boolean(data.deleted),
+            };
+        } catch {
+            return null;
+        } finally {
+            isSyncingRef.current = false;
+        }
+    }, [donasi.status_url]);
+
+    // Auto-polling setiap 5 detik + cek otomatis saat kembali ke tab browser selama menunggu pembayaran
+    useEffect(() => {
+        if (!isPending || isLocallyExpired || isOpeningSnap) {
+            return;
+        }
+
+        const runSilentCheck = async () => {
+            if (document.hidden) {
+                return;
+            }
+
+            const status = await fetchLatestStatus();
+            if (!status) {
+                return;
+            }
+
+            if (status.verified) {
+                setNotice({
+                    type: 'success',
+                    message: t(
+                        'Alhamdulillah! Pembayaran terkonfirmasi lunas. Memuat bukti invoice resmi...',
+                        'Alhamdulillah! Payment confirmed. Loading official invoice...',
+                    ),
+                });
+                router.reload({ only: ['donasi'] });
+            } else if (status.expired) {
+                setForceExpired(true);
+            }
+        };
+
+        const pollInterval = window.setInterval(() => {
+            void runSilentCheck();
+        }, 5000);
+
+        const handleVisibilityChange = () => {
+            if (!document.hidden) {
+                void runSilentCheck();
+            }
+        };
+
+        const handleWindowFocus = () => {
+            void runSilentCheck();
+        };
+
+        document.addEventListener('visibilitychange', handleVisibilityChange);
+        window.addEventListener('focus', handleWindowFocus);
+
+        return () => {
+            window.clearInterval(pollInterval);
+            document.removeEventListener(
+                'visibilitychange',
+                handleVisibilityChange,
+            );
+            window.removeEventListener('focus', handleWindowFocus);
+        };
+    }, [isPending, isLocallyExpired, isOpeningSnap, fetchLatestStatus, t]);
+
+    // Sinkronkan ke server sekali saat countdown menyentuh 00:00:00 agar donasi kedaluwarsa langsung dibersihkan
+    useEffect(() => {
+        if (!isPending || !countdown.expired || hasSyncedExpiryRef.current) {
+            return;
+        }
+
+        hasSyncedExpiryRef.current = true;
+        void fetchLatestStatus().then((status) => {
+            if (!status) {
+                return;
+            }
+            if (status.verified) {
+                router.reload({ only: ['donasi'] });
+            } else if (status.expired) {
+                setForceExpired(true);
+            }
+        });
+    }, [isPending, countdown.expired, fetchLatestStatus]);
+
     const formatRupiah = (val: number) => `Rp${val.toLocaleString('id-ID')}`;
 
     const handleCheckStatus = async () => {
@@ -145,10 +254,20 @@ export default function DonasiInvoicePage({
         setNotice(null);
 
         try {
-            const res = await fetch(donasi.status_url);
-            const data = await res.json();
+            const status = await fetchLatestStatus();
 
-            if (res.ok && data.status_verifikasi === 'terverifikasi') {
+            if (!status) {
+                setNotice({
+                    type: 'error',
+                    message: t(
+                        'Gagal memeriksa status transaksi. Silakan coba lagi.',
+                        'Failed to check transaction status. Please try again.',
+                    ),
+                });
+                return;
+            }
+
+            if (status.verified) {
                 setNotice({
                     type: 'success',
                     message: t(
@@ -156,7 +275,9 @@ export default function DonasiInvoicePage({
                         'Payment confirmed. Loading official invoice...',
                     ),
                 });
-            } else if (res.ok && data.is_expired) {
+                router.reload({ only: ['donasi'] });
+            } else if (status.expired) {
+                setForceExpired(true);
                 setNotice({
                     type: 'error',
                     message: t(
@@ -164,7 +285,7 @@ export default function DonasiInvoicePage({
                         'Payment deadline has expired.',
                     ),
                 });
-            } else if (res.ok) {
+            } else {
                 setNotice({
                     type: 'pending',
                     message: t(
@@ -172,24 +293,47 @@ export default function DonasiInvoicePage({
                         'Status is still awaiting payment. Please complete it using the Resume Payment button.',
                     ),
                 });
+                router.reload({ only: ['donasi'] });
             }
-
-            router.reload({ only: ['donasi'] });
-        } catch {
-            setNotice({
-                type: 'error',
-                message: t(
-                    'Gagal memeriksa status transaksi. Silakan coba lagi.',
-                    'Failed to check transaction status. Please try again.',
-                ),
-            });
         } finally {
             setIsCheckingStatus(false);
         }
     };
 
-    const handleResumePayment = () => {
+    const handleResumePayment = async () => {
+        setIsOpeningSnap(true);
+        setNotice(null);
+
+        // Pastikan status di Midtrans belum lunas/kedaluwarsa sebelum membuka ulang jendela Snap
+        const latestStatus = await fetchLatestStatus();
+        if (latestStatus?.verified) {
+            setIsOpeningSnap(false);
+            setNotice({
+                type: 'success',
+                message: t(
+                    'Alhamdulillah! Pembayaran Anda sudah terkonfirmasi lunas.',
+                    'Alhamdulillah! Your payment has already been confirmed.',
+                ),
+            });
+            router.reload({ only: ['donasi'] });
+            return;
+        }
+
+        if (latestStatus?.expired) {
+            setIsOpeningSnap(false);
+            setForceExpired(true);
+            setNotice({
+                type: 'error',
+                message: t(
+                    'Waktu pembayaran telah berakhir. Silakan buat pengajuan donasi baru.',
+                    'Payment deadline has expired. Please start a new donation.',
+                ),
+            });
+            return;
+        }
+
         if (!donasi.snap_token) {
+            setIsOpeningSnap(false);
             if (donasi.snap_redirect_url) {
                 window.location.href = donasi.snap_redirect_url;
             }
@@ -197,9 +341,6 @@ export default function DonasiInvoicePage({
         }
 
         if (typeof window.snap !== 'undefined' && window.snap.pay) {
-            setIsOpeningSnap(true);
-            setNotice(null);
-
             window.snap.pay(donasi.snap_token, {
                 onSuccess: () => {
                     fetch(donasi.status_url)
@@ -233,12 +374,15 @@ export default function DonasiInvoicePage({
                 },
                 onClose: () => {
                     setIsOpeningSnap(false);
-                    router.reload({ only: ['donasi'] });
+                    if (!formatRemainingTime(donasi.expires_at_iso).expired) {
+                        router.reload({ only: ['donasi'] });
+                    }
                 },
             });
         } else if (donasi.snap_redirect_url) {
             window.location.href = donasi.snap_redirect_url;
         } else {
+            setIsOpeningSnap(false);
             setNotice({
                 type: 'error',
                 message: t(
@@ -276,7 +420,7 @@ export default function DonasiInvoicePage({
                 </div>
             </div>
 
-            <section className="bg-[#f8fafb] py-10 sm:py-14 print:bg-white print:py-0">
+            <section className="bg-[#f8fafb] py-10 sm:py-14 print:bg-white print:p-[16mm]">
                 <div className="mx-auto max-w-4xl px-4 sm:px-6 lg:px-8 print:max-w-none print:px-0">
                     {/* Feedback Notice */}
                     {notice && (
@@ -305,7 +449,7 @@ export default function DonasiInvoicePage({
                     {/* Card Utama */}
                     <div className="overflow-hidden rounded-2xl border border-[#e4eaec] bg-white shadow-xs sm:rounded-3xl print:rounded-none print:border-0 print:shadow-none">
                         {/* Kop / Banner Status */}
-                        <div className="border-b border-[#e4eaec] bg-[#fbfdfd] px-4 py-4 sm:px-8 sm:py-7">
+                        <div className="border-b border-[#e4eaec] bg-[#fbfdfd] px-4 py-4 sm:px-8 sm:py-7 print:hidden">
                             <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
                                 <div className="flex min-w-0 items-center gap-3">
                                     <img
@@ -400,8 +544,28 @@ export default function DonasiInvoicePage({
                         )}
 
                         {/* Rincian Transaksi */}
-                        <div className="p-4 sm:p-8">
-                            <div className="rounded-2xl border border-[#e4eaec] bg-[#fbfdfd] p-4 sm:p-6">
+                        <div className="p-4 sm:p-8 print:p-0">
+                            <div className="rounded-2xl border border-[#e4eaec] bg-[#fbfdfd] p-4 sm:p-6 print:bg-white print:p-6 print:[-webkit-print-color-adjust:exact] print:[print-color-adjust:exact]">
+                                {/* Brand Header khusus saat cetak PDF */}
+                                <div className="hidden print:mb-5 print:flex print:items-center print:gap-3 print:border-b print:border-[#e4eaec] print:pb-4">
+                                    <img
+                                        src="/images/logo.png"
+                                        alt="Logo Yayasan Geliyat"
+                                        className="size-11 shrink-0 rounded-lg object-contain"
+                                    />
+                                    <div className="flex flex-col">
+                                        <span className="font-poppins text-lg leading-tight font-bold tracking-wide text-[#1d2b2d]">
+                                            GELIYAT
+                                        </span>
+                                        <span className="font-poppins text-[10px] leading-tight font-medium tracking-[2px] text-[#186972] uppercase">
+                                            {t(
+                                                'Gerakan Peduli Yatim',
+                                                'Orphan Care Movement',
+                                            )}
+                                        </span>
+                                    </div>
+                                </div>
+
                                 <div className="mb-4 flex flex-col justify-between gap-2 border-b border-[#e4eaec] pb-4 sm:flex-row sm:items-end">
                                     <div>
                                         <span className="font-sans text-xs text-slate-500">
@@ -516,7 +680,7 @@ export default function DonasiInvoicePage({
                             {(donasi.status_verifikasi === 'dibatalkan' ||
                                 donasi.status_verifikasi === 'ditolak' ||
                                 isLocallyExpired) && (
-                                <div className="mt-6 rounded-2xl border border-slate-200 bg-slate-50 p-4 text-xs leading-relaxed text-slate-600 sm:text-sm">
+                                <div className="mt-6 rounded-2xl border border-slate-200 bg-slate-50 p-4 text-xs leading-relaxed text-slate-600 sm:text-sm print:hidden">
                                     {donasi.catatan_verifikasi ||
                                         t(
                                             'Batas waktu pembayaran untuk transaksi ini telah berakhir atau dibatalkan. Silakan buat pengajuan donasi baru apabila Anda masih ingin berdonasi.',
@@ -627,7 +791,7 @@ export default function DonasiInvoicePage({
                             </div>
 
                             {/* Footer Catatan Sah */}
-                            <div className="mt-8 flex items-start gap-2.5 border-t border-slate-100 pt-5 text-[11px] text-slate-500 sm:text-xs">
+                            <div className="mt-8 flex items-start gap-2.5 border-t border-slate-100 pt-5 text-[11px] text-slate-500 sm:text-xs print:hidden">
                                 <ShieldCheck className="mt-0.5 size-4 shrink-0 text-[#087f8c]" />
                                 <p className="leading-relaxed">
                                     {t(

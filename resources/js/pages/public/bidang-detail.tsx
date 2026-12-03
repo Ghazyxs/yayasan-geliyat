@@ -78,29 +78,6 @@ export default function BidangDetailPage({
                                 {bidang.subjudul}
                             </p>
 
-                            {/* Quick Metrics */}
-                            <div className="mt-5 grid max-w-sm grid-cols-2 gap-3">
-                                <div className="rounded-xl border border-[#e4eaec] bg-white/85 px-4 py-3 shadow-2xs">
-                                    <p className="font-poppins text-2xl font-bold text-[#087f8c]">
-                                        {bidang.program_kerja.length}
-                                    </p>
-                                    <p className="mt-0.5 font-sans text-xs font-medium text-gray-500">
-                                        {t('Program Kerja', 'Work Programs')}
-                                    </p>
-                                </div>
-                                <div className="rounded-xl border border-[#e4eaec] bg-white/85 px-4 py-3 shadow-2xs">
-                                    <p className="font-poppins text-2xl font-bold text-[#14bace]">
-                                        5
-                                    </p>
-                                    <p className="mt-0.5 font-sans text-xs font-medium text-gray-500">
-                                        {t(
-                                            'Kelurahan Binaan',
-                                            'Mentored Subdistricts',
-                                        )}
-                                    </p>
-                                </div>
-                            </div>
-
                             <div className="mt-6 flex flex-wrap items-center gap-3">
                                 <a
                                     href="#program-kerja"
@@ -204,29 +181,23 @@ export default function BidangDetailPage({
                                     </p>
                                 </div>
 
-                                <div className="space-y-4">
-                                    {bidang.program_kerja.map((prog, index) => (
-                                        <div
+                                <ol className="list-decimal space-y-4 pl-5 font-sans text-sm leading-relaxed text-gray-700 sm:text-base">
+                                    {bidang.program_kerja.map((prog) => (
+                                        <li
                                             key={prog.nama}
-                                            className="rounded-2xl border border-[#e4eaec] bg-[#fbfdfd] p-5 transition hover:border-[#14bace]/50 hover:shadow-xs"
+                                            className="leading-relaxed"
                                         >
-                                            <div className="flex items-baseline gap-2">
-                                                <span className="font-poppins text-base font-bold text-[#1d2b2d]">
-                                                    {index + 1}.
-                                                </span>
-                                                <h3 className="font-poppins text-base font-bold text-[#1d2b2d]">
-                                                    {prog.nama}
-                                                </h3>
-                                            </div>
-
+                                            <span className="font-poppins font-bold text-[#1d2b2d]">
+                                                {prog.nama}
+                                            </span>
                                             {prog.deskripsi && (
-                                                <p className="mt-2.5 font-sans text-xs leading-relaxed text-gray-600 sm:text-sm">
+                                                <p className="mt-1 font-sans text-xs leading-relaxed text-gray-600 sm:text-sm">
                                                     {prog.deskripsi}
                                                 </p>
                                             )}
-                                        </div>
+                                        </li>
                                     ))}
-                                </div>
+                                </ol>
                             </div>
                         </div>
 

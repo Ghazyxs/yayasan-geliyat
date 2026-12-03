@@ -6,7 +6,7 @@ export default function PublicFooter() {
     const { t } = useLanguage();
 
     return (
-        <footer className="w-full border-t border-[#293236] bg-[#1b2124] pt-12 pb-8 text-white sm:pt-16">
+        <footer className="w-full border-t border-[#293236] bg-[#1b2124] pt-12 pb-8 text-white sm:pt-16 print:hidden">
             <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
                 {/* Main Row */}
                 <div className="grid grid-cols-1 gap-8 border-b border-[#2e373b] pb-10 sm:gap-10 sm:pb-12 md:grid-cols-2 lg:grid-cols-12">

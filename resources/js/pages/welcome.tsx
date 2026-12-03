@@ -241,13 +241,13 @@ export default function Welcome({
                                                                         }
                                                                         fetchPriority={
                                                                             index ===
-                                                                            0
+                                                                                0
                                                                                 ? 'high'
                                                                                 : undefined
                                                                         }
                                                                         loading={
                                                                             index ===
-                                                                            0
+                                                                                0
                                                                                 ? undefined
                                                                                 : 'lazy'
                                                                         }
@@ -264,27 +264,27 @@ export default function Welcome({
                                                                 <div className="flex items-center justify-between gap-2">
                                                                     <p className="font-poppins text-xs font-semibold tracking-wider text-[#186972] uppercase">
                                                                         {slide.tipe ===
-                                                                        'berita'
+                                                                            'berita'
                                                                             ? t(
-                                                                                  'Berita Terbaru',
-                                                                                  'Latest News',
-                                                                              )
+                                                                                'Berita Terbaru',
+                                                                                'Latest News',
+                                                                            )
                                                                             : t(
-                                                                                  'Kegiatan Terbaru',
-                                                                                  'Latest Activity',
-                                                                              )}
+                                                                                'Kegiatan Terbaru',
+                                                                                'Latest Activity',
+                                                                            )}
                                                                     </p>
                                                                     {slideCount >
                                                                         1 && (
-                                                                        <span className="font-poppins text-[11px] font-medium text-gray-400">
-                                                                            {index +
-                                                                                1}{' '}
-                                                                            /{' '}
-                                                                            {
-                                                                                slideCount
-                                                                            }
-                                                                        </span>
-                                                                    )}
+                                                                            <span className="font-poppins text-[11px] font-medium text-gray-400">
+                                                                                {index +
+                                                                                    1}{' '}
+                                                                                /{' '}
+                                                                                {
+                                                                                    slideCount
+                                                                                }
+                                                                            </span>
+                                                                        )}
                                                                 </div>
                                                                 <h3 className="mt-1.5 line-clamp-2 min-h-[3.1rem] font-poppins text-lg leading-snug font-bold text-[#1d2b2d]">
                                                                     {
@@ -409,11 +409,10 @@ export default function Welcome({
                                                         ? 'true'
                                                         : undefined
                                                 }
-                                                className={`h-2 rounded-full transition-all duration-300 ${
-                                                    currentSlide === index
+                                                className={`h-2 rounded-full transition-all duration-300 ${currentSlide === index
                                                         ? 'w-6 bg-[#3ce0f0]'
                                                         : 'w-2 bg-white/55 hover:bg-white/85'
-                                                }`}
+                                                    }`}
                                             />
                                         ))}
                                     </div>

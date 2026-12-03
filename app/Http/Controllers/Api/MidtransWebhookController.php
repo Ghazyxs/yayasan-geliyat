@@ -44,6 +44,13 @@ class MidtransWebhookController extends Controller
         $donasi = Donasi::where('kode_donasi', $orderId)->first();
 
         if (! $donasi) {
+            if (in_array((string) ($payload['transaction_status'] ?? ''), ['expire', 'cancel'], true)) {
+                return response()->json([
+                    'status' => 'ignored',
+                    'message' => 'Expired or cancelled donation has already been removed.',
+                ]);
+            }
+
             Log::warning("Midtrans Webhook: Donasi [{$orderId}] not found.");
 
             return response()->json([

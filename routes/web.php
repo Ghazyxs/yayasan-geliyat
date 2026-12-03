@@ -49,7 +49,7 @@ Route::get('/donasi/status/{kode}', [PublicDonasiController::class, 'checkStatus
     ->middleware(['signed', 'throttle:60,1'])
     ->name('donasi.status');
 Route::get('/donasi/invoice/{kode}', [PublicDonasiController::class, 'invoice'])
-    ->middleware(['signed', 'throttle:60,1'])
+    ->middleware(['signed:order_id,status_code,transaction_status,action', 'throttle:60,1'])
     ->name('donasi.invoice');
 
 // Midtrans Webhook (CSRF-exempt)

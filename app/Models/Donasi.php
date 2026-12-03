@@ -212,6 +212,33 @@ class Donasi extends Model
         return $this->effectiveExpiresAt()?->isPast() === true;
     }
 
+    /**
+     * Tentukan apakah donasi belum dibayar aman untuk dihapus otomatis saat kedaluwarsa.
+     */
+    public function bisaDihapusOtomatis(): bool
+    {
+        return $this->status_verifikasi === self::STATUS_MENUNGGU
+            && $this->paid_at === null
+            && $this->verified_at === null
+            && ! $this->transaksi()->exists();
+    }
+
+    /**
+     * Hapus permanen seluruh donasi Midtrans berstatus menunggu yang melewati batas waktu pembayaran.
+     */
+    public static function hapusKedaluwarsa(): int
+    {
+        return (int) self::query()
+            ->where('status_verifikasi', self::STATUS_MENUNGGU)
+            ->where('metode_pembayaran', self::METODE_MIDTRANS)
+            ->whereNull('paid_at')
+            ->whereNull('verified_at')
+            ->whereNotNull('payment_expires_at')
+            ->where('payment_expires_at', '<=', now())
+            ->doesntHave('transaksi')
+            ->delete();
+    }
+
     public function formatPaymentMethodLabel(): string
     {
         if (! $this->isMidtrans()) {
@@ -500,6 +527,15 @@ class Donasi extends Model
 
             // 3. Expire / Cancel: Kedaluwarsa atau Dibatalkan
             if ($transactionStatus === 'expire' || $transactionStatus === 'cancel') {
+                if ($transactionStatus === 'expire' && $donasi->bisaDihapusOtomatis()) {
+                    $commonUpdates['status_verifikasi'] = self::STATUS_DIBATALKAN;
+                    $commonUpdates['catatan_verifikasi'] = 'Waktu pembayaran Midtrans kedaluwarsa.';
+                    $donasi->fill($commonUpdates);
+                    $donasi->delete();
+
+                    return $donasi;
+                }
+
                 if ($donasi->status_verifikasi !== self::STATUS_TERVERIFIKASI) {
                     $commonUpdates['status_verifikasi'] = self::STATUS_DIBATALKAN;
                     $commonUpdates['catatan_verifikasi'] = $transactionStatus === 'expire'
@@ -527,6 +563,10 @@ class Donasi extends Model
 
             return $donasi->refresh();
         });
+
+        if (! $donasi->exists) {
+            return $donasi;
+        }
 
         if ($donasi->status_verifikasi === self::STATUS_TERVERIFIKASI) {
             $donasi->kirimEmailInvoiceJikaPerlu();

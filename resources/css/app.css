@@ -205,3 +205,9 @@ html body[data-scroll-locked] {
         }
     }
 }
+
+@media print {
+    @page {
+        margin: 0;
+    }
+}

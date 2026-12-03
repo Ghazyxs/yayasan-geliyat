@@ -38,6 +38,8 @@ class PublicDonasiController extends Controller
      */
     public function store(StorePublicDonasiRequest $request, MidtransService $midtrans): RedirectResponse|JsonResponse
     {
+        Donasi::hapusKedaluwarsa();
+
         $validated = $request->validated();
 
         $buktiPath = null;
@@ -105,6 +107,10 @@ class PublicDonasiController extends Controller
                     'kode_donasi' => $donasi->kode_donasi,
                 ]);
 
+                if ($donasi->bisaDihapusOtomatis()) {
+                    $donasi->delete();
+                }
+
                 if ($request->expectsJson() || $request->wantsJson()) {
                     return response()->json([
                         'status' => 'error',
@@ -169,7 +175,10 @@ class PublicDonasiController extends Controller
         }
 
         $donasi = $this->syncPendingDonationStatus($donasi, $midtrans);
-        $canResume = $donasi->status_verifikasi === Donasi::STATUS_MENUNGGU && ! $donasi->isPaymentExpired();
+        $isExpired = ! $donasi->exists || $donasi->isPaymentExpired();
+        $canResume = $donasi->exists
+            && $donasi->status_verifikasi === Donasi::STATUS_MENUNGGU
+            && ! $isExpired;
 
         return response()->json([
             'status' => 'success',
@@ -181,7 +190,8 @@ class PublicDonasiController extends Controller
             'metode_label' => $donasi->formatPaymentMethodLabel(),
             'paid_at' => $donasi->paid_at?->toIso8601String(),
             'payment_expires_at' => $donasi->effectiveExpiresAt()?->toIso8601String(),
-            'is_expired' => $donasi->isPaymentExpired(),
+            'is_expired' => $isExpired,
+            'deleted' => ! $donasi->exists,
             'invoice_url' => URL::signedRoute('donasi.invoice', ['kode' => $donasi->kode_donasi]),
             'snap_token' => $canResume ? $donasi->snap_token : null,
         ]);
@@ -195,8 +205,9 @@ class PublicDonasiController extends Controller
         $donasi = Donasi::where('kode_donasi', $kode)->firstOrFail();
         $donasi = $this->syncPendingDonationStatus($donasi, $midtrans);
 
-        $isExpired = $donasi->isPaymentExpired();
-        $canResume = $donasi->status_verifikasi === Donasi::STATUS_MENUNGGU
+        $isExpired = ! $donasi->exists || $donasi->isPaymentExpired();
+        $canResume = $donasi->exists
+            && $donasi->status_verifikasi === Donasi::STATUS_MENUNGGU
             && ! $isExpired
             && filled($donasi->snap_token);
 
@@ -247,15 +258,24 @@ class PublicDonasiController extends Controller
             }
         }
 
-        if ($donasi->status_verifikasi === Donasi::STATUS_MENUNGGU && $donasi->isPaymentExpired()) {
-            $donasi->update([
+        if ($donasi->exists && $donasi->status_verifikasi === Donasi::STATUS_MENUNGGU && $donasi->isPaymentExpired()) {
+            $expiredAttributes = [
                 'status_verifikasi' => Donasi::STATUS_DIBATALKAN,
                 'midtrans_transaction_status' => $donasi->midtrans_transaction_status ?: 'expire',
                 'catatan_verifikasi' => 'Waktu pembayaran Midtrans kedaluwarsa.',
-            ]);
+            ];
+
+            if ($donasi->isMidtrans() && $donasi->bisaDihapusOtomatis()) {
+                $donasi->fill($expiredAttributes);
+                $donasi->delete();
+
+                return $donasi;
+            }
+
+            $donasi->update($expiredAttributes);
         }
 
-        return $donasi->refresh();
+        return $donasi->exists ? $donasi->refresh() : $donasi;
     }
 
     /**

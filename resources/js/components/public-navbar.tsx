@@ -80,7 +80,7 @@ export default function PublicNavbar() {
     return (
         <header
             ref={navRef}
-            className="pointer-events-none fixed inset-x-0 top-0 z-50 w-full px-3 py-2.5 sm:px-6 sm:py-3 lg:px-8"
+            className="pointer-events-none fixed inset-x-0 top-0 z-50 w-full px-3 py-2.5 sm:px-6 sm:py-3 lg:px-8 print:hidden"
         >
             <div className="pointer-events-auto mx-auto max-w-7xl rounded-2xl border border-[#e4eaec]/90 bg-white/92 px-3 shadow-lg shadow-[#1d2b2d]/10 backdrop-blur-md transition-all sm:rounded-3xl sm:px-6">
                 <div className="flex h-14 items-center justify-between gap-2 sm:h-[68px]">
