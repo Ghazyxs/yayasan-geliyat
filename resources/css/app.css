@@ -198,7 +198,9 @@ html body[data-scroll-locked] {
         opacity: 1;
         transform: translate3d(0, 0, 0);
     }
+}
 
+@media (prefers-reduced-motion: no-preference) {
     [data-kegiatan-reveal][data-welcome-entered] {
         animation: kegiatan-fade-in 500ms ease-out;
     }
