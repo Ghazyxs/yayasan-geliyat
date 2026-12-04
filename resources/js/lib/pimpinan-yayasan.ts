@@ -83,7 +83,7 @@ export const pengurusYayasanSections: {
                 jabatanId: 'Ketua Yayasan',
                 jabatanEn: 'Foundation Chair',
                 nama: 'Nina Mahdiah, S.Ag., M.Sos.',
-                foto: '/images/pimpinan/ketua.jpg',
+                foto: '/images/pimpinan/ketua.jpg?v=2',
             },
             {
                 jabatanId: 'Sekretaris Yayasan',

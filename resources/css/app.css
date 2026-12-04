@@ -165,21 +165,44 @@ html body[data-scroll-locked] {
     .no-scrollbar::-webkit-scrollbar {
         display: none;
     }
+
     .no-scrollbar {
         -ms-overflow-style: none;
         scrollbar-width: none;
     }
 }
 
-@media (hover: hover) and (prefers-reduced-motion: no-preference) {
-    [data-bidang-pointer] > img {
-        transform: translate(var(--bidang-x, 0%), var(--bidang-y, 0%));
+@media (prefers-reduced-motion: no-preference) {
+    [data-bidang-reveal] {
+        --bidang-reveal-distance: 36px;
+        --bidang-reveal-offset: var(--bidang-reveal-distance);
+        opacity: 0;
+        transform: translate3d(var(--bidang-reveal-offset), 0, 0);
+        transition:
+            opacity 950ms cubic-bezier(0.16, 1, 0.3, 1),
+            transform 1050ms cubic-bezier(0.16, 1, 0.3, 1);
+        will-change: opacity, transform;
+    }
+
+    [data-bidang-reveal='left'] {
+        --bidang-reveal-offset: calc(-1 * var(--bidang-reveal-distance));
+    }
+
+    @media (width >=40rem) {
+        [data-bidang-reveal] {
+            --bidang-reveal-distance: 72px;
+        }
+    }
+
+    [data-bidang-reveal][data-welcome-entered] {
+        opacity: 1;
+        transform: translate3d(0, 0, 0);
     }
 }
 
 @media (prefers-reduced-motion: no-preference) {
     [data-kegiatan-reveal][data-welcome-entered] {
-        animation: kegiatan-fade-in 320ms ease-out;
+        animation: kegiatan-fade-in 500ms ease-out;
     }
 
     @keyframes kegiatan-fade-in {
