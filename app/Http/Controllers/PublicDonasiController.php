@@ -38,8 +38,6 @@ class PublicDonasiController extends Controller
      */
     public function store(StorePublicDonasiRequest $request, MidtransService $midtrans): RedirectResponse|JsonResponse
     {
-        Donasi::hapusKedaluwarsa();
-
         $validated = $request->validated();
 
         $buktiPath = null;
@@ -86,6 +84,7 @@ class PublicDonasiController extends Controller
                 'bukti_transfer' => $buktiPath,
                 'status_verifikasi' => Donasi::STATUS_MENUNGGU,
                 'metode_pembayaran' => Donasi::METODE_MIDTRANS,
+                // Hanya untuk menentukan kapan job mulai mengecek status, bukan timer invoice.
                 'payment_expires_at' => now()->addMinutes($midtrans->expiryMinutes()),
             ];
 
@@ -107,10 +106,6 @@ class PublicDonasiController extends Controller
                     'kode_donasi' => $donasi->kode_donasi,
                 ]);
 
-                if ($donasi->bisaDihapusOtomatis()) {
-                    $donasi->delete();
-                }
-
                 if ($request->expectsJson() || $request->wantsJson()) {
                     return response()->json([
                         'status' => 'error',
@@ -125,7 +120,7 @@ class PublicDonasiController extends Controller
 
         $invoiceUrl = URL::signedRoute('donasi.invoice', ['kode' => $donasi->kode_donasi]);
         $statusUrl = URL::signedRoute('donasi.status', ['kode' => $donasi->kode_donasi]);
-        $expiresAtIso = $donasi->payment_expires_at?->toIso8601String();
+        $expiresAtIso = $donasi->effectiveExpiresAt()?->toIso8601String();
 
         if ($request->expectsJson() || $request->wantsJson()) {
             return response()->json([
@@ -238,41 +233,20 @@ class PublicDonasiController extends Controller
     }
 
     /**
-     * Sinkronkan status transaksi yang masih menunggu dengan Midtrans Core API
-     * serta tandai kedaluwarsa secara otomatis bila melewati batas waktu pembayaran.
+     * Sinkronkan transaksi yang masih menunggu tanpa menyimpulkan status dari timer.
      */
     private function syncPendingDonationStatus(Donasi $donasi, MidtransService $midtrans): Donasi
     {
-        if ($donasi->status_verifikasi !== Donasi::STATUS_MENUNGGU) {
+        if (! $donasi->isMidtrans() || $donasi->status_verifikasi !== Donasi::STATUS_MENUNGGU) {
             return $donasi;
         }
 
         if ($midtrans->isConfigured()) {
             try {
-                $statusPayload = $midtrans->getTransactionStatus($donasi->kode_donasi);
-                if (is_array($statusPayload) && ! empty($statusPayload['transaction_status'])) {
-                    $donasi = Donasi::prosesNotifikasiMidtrans($statusPayload);
-                }
+                $donasi = $midtrans->reconcileDonation($donasi) ?? $donasi;
             } catch (Exception $e) {
                 Log::info("Check status check failed for {$donasi->kode_donasi}: ".$e->getMessage());
             }
-        }
-
-        if ($donasi->exists && $donasi->status_verifikasi === Donasi::STATUS_MENUNGGU && $donasi->isPaymentExpired()) {
-            $expiredAttributes = [
-                'status_verifikasi' => Donasi::STATUS_DIBATALKAN,
-                'midtrans_transaction_status' => $donasi->midtrans_transaction_status ?: 'expire',
-                'catatan_verifikasi' => 'Waktu pembayaran Midtrans kedaluwarsa.',
-            ];
-
-            if ($donasi->isMidtrans() && $donasi->bisaDihapusOtomatis()) {
-                $donasi->fill($expiredAttributes);
-                $donasi->delete();
-
-                return $donasi;
-            }
-
-            $donasi->update($expiredAttributes);
         }
 
         return $donasi->exists ? $donasi->refresh() : $donasi;

@@ -6,7 +6,7 @@ import {
     ChevronRight,
     Newspaper,
 } from 'lucide-react';
-import { type PointerEvent, useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
     ScrollDownDivider,
     SectionWatermark,
@@ -32,22 +32,12 @@ interface WelcomeProps {
     heroSlides?: HeroSlideItem[];
 }
 
-function moveBidangImage(event: PointerEvent<HTMLAnchorElement>) {
-    if (event.pointerType !== 'mouse') return;
-
-    const link = event.currentTarget;
-    const { left, top, width, height } = link.getBoundingClientRect();
-    const x = (event.clientX - left) / width - 0.5;
-    const y = (event.clientY - top) / height - 0.5;
-
-    link.style.setProperty('--bidang-x', `${x * 3}%`);
-    link.style.setProperty('--bidang-y', `${y * 3}%`);
-}
-
-function resetBidangImage(event: PointerEvent<HTMLAnchorElement>) {
-    event.currentTarget.style.removeProperty('--bidang-x');
-    event.currentTarget.style.removeProperty('--bidang-y');
-}
+const bidangRevealDirection: Partial<Record<string, 'left' | 'right'>> = {
+    pendidikan: 'left',
+    kemanusiaan: 'left',
+    keagamaan: 'right',
+    ekonomi: 'right',
+};
 
 export default function Welcome({
     bidangList = [],
@@ -58,6 +48,7 @@ export default function Welcome({
     const [activeSlide, setActiveSlide] = useState(0);
     const [isPaused, setIsPaused] = useState(false);
     const touchStartXRef = useRef<number | null>(null);
+    const bidangListRef = useRef<HTMLDivElement>(null);
     const kegiatanRef = useRef<HTMLDivElement>(null);
     const kegiatanCarouselRef = useRef<HTMLDivElement>(null);
     const [canScrollKegiatanPrev, setCanScrollKegiatanPrev] = useState(false);
@@ -106,13 +97,23 @@ export default function Welcome({
             (entries) => {
                 for (const entry of entries) {
                     if (entry.isIntersecting) {
-                        kegiatan?.setAttribute('data-welcome-entered', '');
+                        const reveal =
+                            entry.target === kegiatanTrigger
+                                ? kegiatan
+                                : entry.target;
+                        reveal?.setAttribute('data-welcome-entered', '');
                         observer.unobserve(entry.target);
                     }
                 }
             },
             { threshold: 0.18, rootMargin: '0px 0px -60px 0px' },
         );
+
+        bidangListRef.current
+            ?.querySelectorAll(
+                '[data-bidang-reveal]:not([data-welcome-entered])',
+            )
+            .forEach((block) => observer.observe(block));
 
         if (
             kegiatanTrigger &&
@@ -122,7 +123,7 @@ export default function Welcome({
         }
 
         return () => observer.disconnect();
-    }, [hasKegiatan]);
+    }, [bidangList, hasKegiatan]);
 
     useEffect(() => {
         const el = kegiatanCarouselRef.current;
@@ -286,10 +287,11 @@ export default function Welcome({
                                                     ? 'true'
                                                     : undefined
                                             }
-                                            className={`h-2 rounded-full transition-all duration-300 ${currentSlide === index
-                                                ? 'w-6 bg-[#3ce0f0]'
-                                                : 'w-2 bg-white/55 hover:bg-white/85'
-                                                }`}
+                                            className={`h-2 rounded-full transition-all duration-300 ${
+                                                currentSlide === index
+                                                    ? 'w-6 bg-[#3ce0f0]'
+                                                    : 'w-2 bg-white/55 hover:bg-white/85'
+                                            }`}
                                         />
                                     ))}
                                 </div>
@@ -428,13 +430,13 @@ export default function Welcome({
                                                                         }
                                                                         fetchPriority={
                                                                             index ===
-                                                                                0
+                                                                            0
                                                                                 ? 'high'
                                                                                 : undefined
                                                                         }
                                                                         loading={
                                                                             index ===
-                                                                                0
+                                                                            0
                                                                                 ? undefined
                                                                                 : 'lazy'
                                                                         }
@@ -451,27 +453,27 @@ export default function Welcome({
                                                                 <div className="flex items-center justify-between gap-2">
                                                                     <p className="font-poppins text-xs font-semibold tracking-wider text-[#186972] uppercase">
                                                                         {slide.tipe ===
-                                                                            'berita'
+                                                                        'berita'
                                                                             ? t(
-                                                                                'Berita Terbaru',
-                                                                                'Latest News',
-                                                                            )
+                                                                                  'Berita Terbaru',
+                                                                                  'Latest News',
+                                                                              )
                                                                             : t(
-                                                                                'Kegiatan Terbaru',
-                                                                                'Latest Activity',
-                                                                            )}
+                                                                                  'Kegiatan Terbaru',
+                                                                                  'Latest Activity',
+                                                                              )}
                                                                     </p>
                                                                     {slideCount >
                                                                         1 && (
-                                                                            <span className="font-poppins text-[11px] font-medium text-gray-400">
-                                                                                {index +
-                                                                                    1}{' '}
-                                                                                /{' '}
-                                                                                {
-                                                                                    slideCount
-                                                                                }
-                                                                            </span>
-                                                                        )}
+                                                                        <span className="font-poppins text-[11px] font-medium text-gray-400">
+                                                                            {index +
+                                                                                1}{' '}
+                                                                            /{' '}
+                                                                            {
+                                                                                slideCount
+                                                                            }
+                                                                        </span>
+                                                                    )}
                                                                 </div>
                                                                 <h3 className="mt-1.5 line-clamp-2 min-h-[3.1rem] font-poppins text-lg leading-snug font-bold text-[#1d2b2d]">
                                                                     {
@@ -596,10 +598,11 @@ export default function Welcome({
                                                         ? 'true'
                                                         : undefined
                                                 }
-                                                className={`h-2 rounded-full transition-all duration-300 ${currentSlide === index
-                                                    ? 'w-6 bg-[#3ce0f0]'
-                                                    : 'w-2 bg-white/55 hover:bg-white/85'
-                                                    }`}
+                                                className={`h-2 rounded-full transition-all duration-300 ${
+                                                    currentSlide === index
+                                                        ? 'w-6 bg-[#3ce0f0]'
+                                                        : 'w-2 bg-white/55 hover:bg-white/85'
+                                                }`}
                                             />
                                         ))}
                                     </div>
@@ -630,7 +633,10 @@ export default function Welcome({
                         <div className="relative z-10 mx-auto mt-3 h-1 w-16 rounded-full bg-[#14bace]"></div>
                     </div>
 
-                    <div className="space-y-10 sm:space-y-16">
+                    <div
+                        ref={bidangListRef}
+                        className="space-y-10 sm:space-y-16"
+                    >
                         {bidangList.map((rawBidang, idx) => {
                             const bidang = translateBidang(rawBidang);
                             const detailHref = `/bidang/${bidang.kode}`;
@@ -638,6 +644,9 @@ export default function Welcome({
                             return (
                                 <div
                                     key={bidang.id}
+                                    data-bidang-reveal={
+                                        bidangRevealDirection[bidang.kode]
+                                    }
                                     className="grid grid-cols-1 items-center gap-6 rounded-3xl border border-transparent p-1 transition-colors sm:p-2 lg:grid-cols-12 lg:gap-10"
                                 >
                                     {/* Image side */}
@@ -647,9 +656,6 @@ export default function Welcome({
                                         <Link
                                             href={detailHref}
                                             prefetch={false}
-                                            data-bidang-pointer
-                                            onPointerMove={moveBidangImage}
-                                            onPointerLeave={resetBidangImage}
                                             className="group relative block overflow-hidden rounded-2xl border border-[#e4eaec] shadow-md focus:ring-2 focus:ring-[#14bace] focus:outline-hidden sm:rounded-3xl"
                                         >
                                             <img
