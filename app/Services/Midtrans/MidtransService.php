@@ -147,6 +147,20 @@ class MidtransService
     }
 
     /**
+     * Gunakan status yang diperoleh langsung dari Midtrans untuk order yang sama.
+     */
+    public function reconcileDonation(Donasi $donasi): ?Donasi
+    {
+        $payload = $this->getTransactionStatus($donasi->kode_donasi);
+
+        if ($payload === null || ($payload['order_id'] ?? null) !== $donasi->kode_donasi) {
+            return null;
+        }
+
+        return Donasi::prosesNotifikasiMidtrans($payload);
+    }
+
+    /**
      * Verifikasi signature_key HTTP Notification:
      * SHA512(order_id + status_code + gross_amount + ServerKey).
      *
