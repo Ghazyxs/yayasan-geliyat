@@ -381,6 +381,10 @@ class Donasi extends Model
             /** @var self $donasi */
             $donasi = self::query()->whereKey($donasiId)->lockForUpdate()->firstOrFail();
 
+            if ($donasi->isMidtrans()) {
+                throw new DomainException('Status pembayaran donasi ini dikelola oleh Midtrans.');
+            }
+
             if ($donasi->status_verifikasi !== self::STATUS_MENUNGGU) {
                 throw new DomainException('Hanya donasi berstatus menunggu yang dapat diverifikasi.');
             }
@@ -414,6 +418,10 @@ class Donasi extends Model
         return DB::transaction(function () use ($donasiId, $pengguna, $alasan) {
             /** @var self $donasi */
             $donasi = self::query()->whereKey($donasiId)->lockForUpdate()->firstOrFail();
+
+            if ($donasi->isMidtrans()) {
+                throw new DomainException('Status pembayaran donasi ini dikelola oleh Midtrans.');
+            }
 
             if ($donasi->status_verifikasi !== self::STATUS_TERVERIFIKASI) {
                 throw new DomainException('Hanya donasi terverifikasi yang dapat dibatalkan.');

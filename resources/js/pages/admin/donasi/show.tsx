@@ -10,7 +10,7 @@ import {
     DialogHeader,
     DialogTitle,
 } from '@/components/ui/dialog';
-import { type DonasiItem, formatRupiah, STATUS_BADGE } from './types';
+import { type DonasiItem, formatRupiah, getDonasiStatusBadge } from './types';
 
 interface ShowDonasiProps {
     donasi: DonasiItem;
@@ -32,8 +32,7 @@ export default function DonasiShow({ donasi }: ShowDonasiProps) {
         catatan_verifikasi: '',
     });
 
-    const badge =
-        STATUS_BADGE[donasi.status_verifikasi] ?? STATUS_BADGE.menunggu;
+    const badge = getDonasiStatusBadge(donasi);
 
     const handleVerifySubmit = (e: FormEvent) => {
         e.preventDefault();
@@ -460,7 +459,8 @@ export default function DonasiShow({ donasi }: ShowDonasiProps) {
                                 Batalkan Donasi Terverifikasi
                             </DialogTitle>
                             <DialogDescription className="text-xs text-slate-500">
-                                Donasi akan berstatus Dibatalkan dan dikeluarkan dari total donasi terverifikasi.
+                                Donasi akan berstatus Dibatalkan dan dikeluarkan
+                                dari total donasi terverifikasi.
                             </DialogDescription>
                         </DialogHeader>
 

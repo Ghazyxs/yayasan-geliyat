@@ -198,7 +198,8 @@ test('midtrans webhook is idempotent against repeated notifications and prevents
             && str_contains($html, 'LUNAS / TERVERIFIKASI')
             && str_contains($html, 'signature=');
     });
-    Donasi::batalkan($donasi->id, User::factory()->create(), 'Koreksi penerimaan');
+    // Simulasikan donasi Midtrans yang dibatalkan sebelum aksi manual dibatasi.
+    $donasi->update(['status_verifikasi' => Donasi::STATUS_DIBATALKAN]);
     $this->postJson(route('midtrans.webhook'), $webhookPayload)->assertOk();
     expect($donasi->fresh()->status_verifikasi)->toBe(Donasi::STATUS_DIBATALKAN);
     expect(Donasi::totalTerverifikasi())->toBe(0);

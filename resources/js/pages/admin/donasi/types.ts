@@ -80,12 +80,9 @@ export interface PaginatedDonasi {
     links: PaginationLink[];
 }
 
-export const STATUS_BADGE: Record<
-    string,
-    { label: string; className: string }
-> = {
+const STATUS_BADGE = {
     menunggu: {
-        label: 'Menunggu Pembayaran / Verifikasi',
+        label: 'Menunggu Verifikasi',
         className: 'border-amber-200 bg-amber-50/90 text-amber-700',
     },
     terverifikasi: {
@@ -101,6 +98,19 @@ export const STATUS_BADGE: Record<
         className: 'border-slate-200 bg-slate-100 text-slate-600',
     },
 };
+
+export function getDonasiStatusBadge(donasi: DonasiItem) {
+    const badge = STATUS_BADGE[donasi.status_verifikasi];
+
+    if (
+        donasi.metode_pembayaran === 'midtrans' &&
+        donasi.status_verifikasi === 'menunggu'
+    ) {
+        return { ...badge, label: 'Menunggu Pembayaran' };
+    }
+
+    return badge;
+}
 
 export function formatRupiah(nominal: number): string {
     return `Rp ${Number(nominal || 0).toLocaleString('id-ID')}`;
