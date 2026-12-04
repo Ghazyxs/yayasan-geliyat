@@ -7,61 +7,55 @@ import { HeroWatermark } from '@/components/public/page-decorations';
 import PublicLayout from '@/layouts/public-layout';
 import { useLanguage } from '@/hooks/use-language';
 import {
+    humasMultimediaYayasan,
     pembinaYayasan,
     pengawasYayasan,
-    pimpinanBidangYayasan,
+    pengurusYayasanSections,
+    type PimpinanMember,
 } from '@/lib/pimpinan-yayasan';
 
-interface PimpinanItem {
-    jabatanId: string;
-    jabatanEn: string;
-    nama: string;
-    foto?: string;
+interface SubSection {
+    judulId?: string;
+    judulEn?: string;
+    anggota: PimpinanMember[];
 }
 
 const kelompokPimpinan: {
     judulId: string;
     judulEn: string;
-    anggota: PimpinanItem[];
+    subSections: SubSection[];
 }[] = [
     {
-        judulId: 'Pimpinan Yayasan',
-        judulEn: 'Foundation Leadership',
-        anggota: [
+        judulId: 'Pembina Yayasan',
+        judulEn: 'Foundation Board of Trustees',
+        subSections: [
             {
-                jabatanId: 'Ketua Yayasan',
-                jabatanEn: 'Chairperson of the Foundation',
-                nama: 'Nina Mahdiah, S.Ag., M.Sos.',
-                foto: '/images/pimpinan/ketua.jpg',
-            },
-            {
-                jabatanId: 'Sekretaris Yayasan',
-                jabatanEn: 'Secretary of the Foundation',
-                nama: 'Juaningsih',
-                foto: '/images/pimpinan/sekretaris.jpg',
-            },
-            {
-                jabatanId: 'Bendahara Yayasan',
-                jabatanEn: 'Treasurer of the Foundation',
-                nama: 'Dewi Yulia',
-                foto: '/images/pimpinan/bendahara.jpg',
+                anggota: [pembinaYayasan.ketua, pembinaYayasan.anggota],
             },
         ],
     },
     {
         judulId: 'Pengawas Yayasan',
         judulEn: 'Foundation Supervisory Board',
-        anggota: [pengawasYayasan.ketua, ...pengawasYayasan.anggota],
+        subSections: [
+            {
+                anggota: [pengawasYayasan.ketua, ...pengawasYayasan.anggota],
+            },
+        ],
     },
     {
-        judulId: 'Pembina Yayasan',
-        judulEn: 'Foundation Board of Trustees',
-        anggota: [pembinaYayasan.ketua, pembinaYayasan.anggota],
+        judulId: 'Pengurus Yayasan',
+        judulEn: 'Foundation Executive Board',
+        subSections: pengurusYayasanSections,
     },
     {
-        judulId: 'Pimpinan Bidang Yayasan',
-        judulEn: 'Foundation Department Heads',
-        anggota: Object.values(pimpinanBidangYayasan),
+        judulId: 'Humas & Multimedia',
+        judulEn: 'Public Relations & Multimedia',
+        subSections: [
+            {
+                anggota: humasMultimediaYayasan,
+            },
+        ],
     },
 ];
 
@@ -76,7 +70,7 @@ export default function ProfilPimpinanPage() {
     }>({ activeIndex: 0 });
     const swipeStart = useRef<{ x: number; y: number } | null>(null);
     const groupCount = kelompokPimpinan.length;
-    const { judulId, judulEn, anggota } = kelompokPimpinan[activeIndex];
+    const { judulId, judulEn, subSections } = kelompokPimpinan[activeIndex];
 
     function selectGroup(index: number) {
         const wrappedIndex = (index + groupCount) % groupCount;
@@ -164,8 +158,8 @@ export default function ProfilPimpinanPage() {
                     </h1>
                     <p className="mx-auto mt-2.5 max-w-2xl font-sans text-xs leading-relaxed text-gray-600 sm:mt-3 sm:text-base">
                         {t(
-                            'Kenali pimpinan, pengawas, pembina, dan ketua bidang Yayasan Geliyat Mahdiesa Nahate.',
-                            'Meet the leadership, supervisors, trustees, and department heads of Yayasan Geliyat Mahdiesa Nahate.',
+                            'Kenali pembina, pengawas, serta seluruh jajaran pengurus Yayasan Geliyat Mahdiesa Nahate.',
+                            'Meet the board of trustees, supervisory board, and executive board of Yayasan Geliyat Mahdiesa Nahate.',
                         )}
                     </p>
                 </div>
@@ -226,6 +220,27 @@ export default function ProfilPimpinanPage() {
                         </Button>
                     </div>
 
+                    {/* Quick Tab Pills */}
+                    <div className="mt-3 flex flex-wrap items-center justify-center gap-2">
+                        {kelompokPimpinan.map((group, idx) => {
+                            const isActive = idx === activeIndex;
+                            return (
+                                <button
+                                    key={group.judulId}
+                                    type="button"
+                                    onClick={() => selectGroup(idx)}
+                                    className={`rounded-full px-3.5 py-1.5 font-poppins text-xs font-semibold transition-colors ${
+                                        isActive
+                                            ? 'bg-[#186972] text-white shadow-xs'
+                                            : 'border border-[#e4eaec] bg-white text-gray-600 hover:border-[#14bace] hover:text-[#186972]'
+                                    }`}
+                                >
+                                    {t(group.judulId, group.judulEn)}
+                                </button>
+                            );
+                        })}
+                    </div>
+
                     <div
                         className="mt-6 touch-pan-y touch-pinch-zoom sm:mt-8"
                         onTouchStart={handleTouchStart}
@@ -234,37 +249,87 @@ export default function ProfilPimpinanPage() {
                             swipeStart.current = null;
                         }}
                     >
-                        <ul
+                        <div
                             key={judulId}
                             data-direction={direction}
-                            className="grid grid-cols-1 gap-x-8 motion-safe:data-[direction]:animate-in motion-safe:data-[direction]:duration-200 motion-safe:data-[direction]:fade-in motion-safe:data-[direction=next]:slide-in-from-right-3 motion-safe:data-[direction=previous]:slide-in-from-left-3 sm:grid-cols-2 has-[img]:sm:grid-cols-3"
+                            className="space-y-8 motion-safe:data-[direction]:animate-in motion-safe:data-[direction]:duration-200 motion-safe:data-[direction]:fade-in motion-safe:data-[direction=next]:slide-in-from-right-3 motion-safe:data-[direction=previous]:slide-in-from-left-3 sm:space-y-10"
                         >
-                            {anggota.map((pimpinan) => (
-                                <li
-                                    key={pimpinan.nama}
-                                    className="flex min-w-0 items-center gap-4 border-b border-[#e4eaec] py-4 sm:has-[img]:flex-col sm:has-[img]:border-b-0 sm:has-[img]:text-center"
-                                >
-                                    {pimpinan.foto && (
-                                        <img
-                                            src={pimpinan.foto}
-                                            alt={pimpinan.nama}
-                                            className="aspect-[3/4] w-16 shrink-0 rounded-lg border border-[#e4eaec] bg-[#f7fcfd] object-cover object-top sm:w-full sm:max-w-40"
-                                        />
-                                    )}
-                                    <div>
-                                        <h3 className="font-poppins text-base leading-snug font-bold text-[#1d2b2d] sm:text-lg">
-                                            {pimpinan.nama}
-                                        </h3>
-                                        <p className="mt-1 font-sans text-sm leading-snug text-[#385457]">
-                                            {t(
-                                                pimpinan.jabatanId,
-                                                pimpinan.jabatanEn,
+                            {subSections.map((section, sectionIdx) => {
+                                const gridColsClass =
+                                    section.anggota.length === 1
+                                        ? 'sm:grid-cols-1 sm:max-w-xs sm:mx-auto'
+                                        : section.anggota.length === 2
+                                          ? 'sm:grid-cols-2 sm:max-w-xl sm:mx-auto'
+                                          : 'sm:grid-cols-3';
+
+                                return (
+                                    <div key={section.judulId ?? sectionIdx}>
+                                        {section.judulId && section.judulEn && (
+                                            <div className="mb-4 flex items-center gap-3 sm:mb-6">
+                                                <h3 className="font-poppins text-sm font-bold tracking-wide text-[#186972] uppercase sm:text-base">
+                                                    {t(
+                                                        section.judulId,
+                                                        section.judulEn,
+                                                    )}
+                                                </h3>
+                                                <div className="h-px flex-1 bg-[#e4eaec]" />
+                                            </div>
+                                        )}
+
+                                        <ul
+                                            className={`grid grid-cols-1 gap-x-8 gap-y-2 sm:gap-y-6 ${gridColsClass}`}
+                                        >
+                                            {section.anggota.map(
+                                                (pimpinan, memberIdx) => {
+                                                    const desktopOrderClass =
+                                                        section.anggota
+                                                            .length === 3
+                                                            ? memberIdx === 0
+                                                                ? 'sm:order-2'
+                                                                : memberIdx ===
+                                                                    1
+                                                                  ? 'sm:order-1'
+                                                                  : 'sm:order-3'
+                                                            : '';
+
+                                                    return (
+                                                        <li
+                                                            key={`${pimpinan.jabatanId}-${pimpinan.nama}`}
+                                                            className={`flex min-w-0 items-center gap-4 border-b border-[#e4eaec] py-4 last:border-b-0 sm:flex-col sm:border-b-0 sm:py-2 sm:text-center ${desktopOrderClass}`}
+                                                        >
+                                                            <img
+                                                                src={
+                                                                    pimpinan.foto
+                                                                }
+                                                                alt={
+                                                                    pimpinan.nama
+                                                                }
+                                                                loading="lazy"
+                                                                decoding="async"
+                                                                className="aspect-[3/4] w-16 shrink-0 rounded-lg border border-[#e4eaec] bg-[#f7fcfd] object-cover object-top sm:w-full sm:max-w-40"
+                                                            />
+                                                            <div className="min-w-0">
+                                                                <h4 className="font-poppins text-base leading-snug font-bold text-[#1d2b2d] sm:text-lg">
+                                                                    {
+                                                                        pimpinan.nama
+                                                                    }
+                                                                </h4>
+                                                                <p className="mt-1 font-sans text-sm leading-snug text-[#385457]">
+                                                                    {t(
+                                                                        pimpinan.jabatanId,
+                                                                        pimpinan.jabatanEn,
+                                                                    )}
+                                                                </p>
+                                                            </div>
+                                                        </li>
+                                                    );
+                                                },
                                             )}
-                                        </p>
+                                        </ul>
                                     </div>
-                                </li>
-                            ))}
-                        </ul>
+                                );
+                            })}
+                        </div>
                     </div>
                 </section>
             </div>
