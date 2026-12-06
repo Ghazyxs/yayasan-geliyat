@@ -1,6 +1,7 @@
 import { ReactNode } from 'react';
 import PublicNavbar from '@/components/public-navbar';
 import PublicFooter from '@/components/public-footer';
+import { SeoHead } from '@/components/seo-head';
 import WhatsAppFloat from '@/components/whatsapp-float';
 
 interface PublicLayoutProps {
@@ -14,6 +15,7 @@ export default function PublicLayout({
 }: PublicLayoutProps) {
     return (
         <div className="flex min-h-screen flex-col overflow-x-clip bg-[#fbfdfd] font-sans text-[#1d2b2d] antialiased selection:bg-[#14bace]/20 selection:text-[#087f8c] print:min-h-0 print:bg-white">
+            <SeoHead />
             {/* Top Navigation */}
             <PublicNavbar />
 

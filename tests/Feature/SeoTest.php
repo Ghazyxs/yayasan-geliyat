@@ -1,0 +1,132 @@
+<?php
+
+use App\Models\BeritaUmum;
+use App\Models\Bidang;
+use App\Models\Kegiatan;
+use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Cache;
+
+uses(RefreshDatabase::class);
+
+test('beranda menampilkan meta SEO lengkap, Open Graph, dan JSON-LD organisasi', function () {
+    $response = $this->get('/');
+
+    $response->assertSuccessful();
+    $response->assertSee('lang="id"', false);
+    $response->assertSee('<meta name="description"', false);
+    $response->assertSee('<meta name="robots" content="index, follow"', false);
+    $response->assertSee('<link rel="canonical"', false);
+    $response->assertSee('property="og:title"', false);
+    $response->assertSee('property="og:image"', false);
+    $response->assertSee('name="twitter:card" content="summary_large_image"', false);
+    $response->assertSee('"@type":"NGO"', false);
+    $response->assertSee('"@type":"WebSite"', false);
+});
+
+test('halaman detail kegiatan dan berita umum menampilkan metadata dinamis dan JSON-LD artikel', function () {
+    $user = User::factory()->create();
+
+    $bidang = Bidang::firstOrCreate(
+        ['kode' => Bidang::PENDIDIKAN],
+        [
+            'nama' => 'Bidang Pendidikan',
+            'deskripsi' => 'Program pembinaan pendidikan anak yatim.',
+        ]
+    );
+
+    $kegiatan = Kegiatan::create([
+        'judul' => 'Santunan Pendidikan Semester Baru',
+        'bidang_id' => $bidang->id,
+        'kategori' => 'Pendidikan',
+        'ringkasan' => 'Penyaluran perlengkapan sekolah bagi 120 anak yatim binaan.',
+        'deskripsi' => 'Detail kegiatan santunan pendidikan.',
+        'lokasi' => 'Bandung',
+        'tanggal_kegiatan' => '2026-10-01',
+        'created_by' => $user->id,
+    ]);
+
+    $berita = BeritaUmum::create([
+        'judul' => 'Geliyat Resmikan Ruang Belajar Baru',
+        'slug' => 'geliyat-resmikan-ruang-belajar-baru',
+        'kategori' => 'Informasi',
+        'ringkasan' => 'Ruang belajar baru untuk anak binaan resmi dibuka.',
+        'isi' => '<p>Ruang belajar baru telah diresmikan bersama pengurus dan donatur.</p>',
+        'tanggal_publikasi' => '2026-10-05',
+        'is_published' => true,
+        'created_by' => $user->id,
+    ]);
+
+    $this->get("/kegiatan/{$kegiatan->id}")
+        ->assertSuccessful()
+        ->assertSee('Santunan Pendidikan Semester Baru', false)
+        ->assertSee('Penyaluran perlengkapan sekolah bagi 120 anak yatim binaan.', false)
+        ->assertSee('property="og:type" content="article"', false)
+        ->assertSee('"@type":"Article"', false);
+
+    $this->get("/berita-umum/{$berita->slug}")
+        ->assertSuccessful()
+        ->assertSee('Geliyat Resmikan Ruang Belajar Baru', false)
+        ->assertSee('Ruang belajar baru untuk anak binaan resmi dibuka.', false)
+        ->assertSee('property="og:type" content="article"', false)
+        ->assertSee('"@type":"NewsArticle"', false);
+});
+
+test('halaman privat seperti login diberi meta noindex nofollow', function () {
+    $this->get('/login')
+        ->assertSuccessful()
+        ->assertSee('<meta name="robots" content="noindex, nofollow"', false);
+});
+
+test('sitemap xml memuat halaman publik, bidang, kegiatan, dan hanya berita yang dipublikasikan', function () {
+    Cache::forget('sitemap.xml');
+
+    $user = User::factory()->create();
+
+    $bidang = Bidang::firstOrCreate(
+        ['kode' => Bidang::KEMANUSIAAN],
+        [
+            'nama' => 'Bidang Kemanusiaan',
+            'deskripsi' => 'Program kemanusiaan.',
+        ]
+    );
+
+    $kegiatan = Kegiatan::create([
+        'judul' => 'Bakti Sosial Akhir Tahun',
+        'bidang_id' => $bidang->id,
+        'kategori' => 'Kemanusiaan',
+        'deskripsi' => 'Aksi kemanusiaan.',
+        'lokasi' => 'Bandung',
+        'tanggal_kegiatan' => '2026-11-01',
+        'created_by' => $user->id,
+    ]);
+
+    BeritaUmum::create([
+        'judul' => 'Berita Terbit',
+        'slug' => 'berita-terbit',
+        'isi' => 'Isi berita terbit.',
+        'tanggal_publikasi' => '2026-11-02',
+        'is_published' => true,
+        'created_by' => $user->id,
+    ]);
+
+    BeritaUmum::create([
+        'judul' => 'Berita Draft',
+        'slug' => 'berita-draft',
+        'isi' => 'Isi berita draft.',
+        'tanggal_publikasi' => '2026-11-03',
+        'is_published' => false,
+        'created_by' => $user->id,
+    ]);
+
+    $response = $this->get('/sitemap.xml');
+
+    $response->assertSuccessful();
+    $response->assertHeader('Content-Type', 'application/xml; charset=UTF-8');
+    $response->assertSee('/profil</loc>', false);
+    $response->assertSee('/donasi</loc>', false);
+    $response->assertSee('/bidang/kemanusiaan</loc>', false);
+    $response->assertSee("/kegiatan/{$kegiatan->id}</loc>", false);
+    $response->assertSee('/berita-umum/berita-terbit</loc>', false);
+    $response->assertDontSee('/berita-umum/berita-draft</loc>', false);
+});

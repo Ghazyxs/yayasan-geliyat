@@ -14,6 +14,7 @@ use App\Http\Controllers\PublicDonasiController;
 use App\Http\Controllers\PublicHomeController;
 use App\Http\Controllers\PublicKegiatanController;
 use App\Http\Controllers\PublicLaporanTahunanController;
+use App\Http\Controllers\SitemapController;
 use App\Models\User;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Route;
@@ -25,6 +26,7 @@ use Illuminate\Support\Facades\Route;
 */
 
 // Public / Company Profile Routes
+Route::get('/sitemap.xml', SitemapController::class)->name('sitemap');
 Route::get('/', [PublicHomeController::class, 'index'])->name('home');
 Route::get('/bidang', [PublicBidangController::class, 'index'])->name('bidang');
 Route::get('/bidang/{bidang}', [PublicBidangController::class, 'show'])->name('bidang.show');

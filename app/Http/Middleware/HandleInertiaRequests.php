@@ -2,7 +2,9 @@
 
 namespace App\Http\Middleware;
 
+use App\Support\Seo;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\View;
 use Inertia\Middleware;
 
 class HandleInertiaRequests extends Middleware
@@ -35,9 +37,13 @@ class HandleInertiaRequests extends Middleware
      */
     public function share(Request $request): array
     {
+        $seo = Seo::forRequest($request);
+        View::share('seo', $seo);
+
         return [
             ...parent::share($request),
             'name' => config('app.name'),
+            'seo' => $seo,
             'auth' => [
                 'user' => $request->user(),
             ],
