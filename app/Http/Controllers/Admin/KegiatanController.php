@@ -9,6 +9,7 @@ use App\Models\BeritaUmum;
 use App\Models\Bidang;
 use App\Models\Kegiatan;
 use App\Models\User;
+use App\Services\ImageWatermarkService;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -558,7 +559,8 @@ class KegiatanController extends Controller
     }
 
     /**
-     * Simpan file gambar ke disk public dengan nama acak aman.
+     * Simpan file gambar ke disk public dengan nama acak aman,
+     * lalu terapkan watermark permanen Yayasan Geliyat + hapus EXIF.
      */
     private function storePublicImage(UploadedFile $file, string $directory): string
     {
@@ -568,8 +570,15 @@ class KegiatanController extends Controller
         }
 
         $filename = Str::uuid()->toString().'.'.$ext;
+        $storedPath = (string) $file->storeAs($directory, $filename, 'public');
 
-        return (string) $file->storeAs($directory, $filename, 'public');
+        $absolutePath = Storage::disk('public')->path($storedPath);
+        $watermarkService = app(ImageWatermarkService::class);
+        if ($watermarkService->applyToFile($absolutePath)) {
+            $watermarkService->markAsWatermarked($storedPath);
+        }
+
+        return $storedPath;
     }
 
     /**

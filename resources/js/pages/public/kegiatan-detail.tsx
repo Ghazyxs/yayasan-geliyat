@@ -1,5 +1,6 @@
 import { Head, Link } from '@inertiajs/react';
 import { ArrowLeft, ArrowRight, Calendar } from 'lucide-react';
+import { ProtectedImage } from '@/components/public/protected-image';
 import PublicLayout from '@/layouts/public-layout';
 import { useLanguage } from '@/hooks/use-language';
 import { type KegiatanData } from './kegiatan';
@@ -120,11 +121,12 @@ export default function KegiatanDetailPage({
                         <div className="space-y-6 sm:space-y-8 lg:col-span-8">
                             {/* Gambar Utama */}
                             <figure className="overflow-hidden rounded-2xl border border-[#e4eaec] bg-white shadow-sm sm:rounded-3xl">
-                                <img
+                                <ProtectedImage
                                     src={kegiatan.gambar}
                                     alt={kegiatan.judul}
                                     fetchPriority="high"
                                     decoding="async"
+                                    wrapperClassName="relative w-full"
                                     className="max-h-[260px] w-full object-cover sm:max-h-[380px] lg:max-h-[460px]"
                                 />
                             </figure>
@@ -174,7 +176,7 @@ export default function KegiatanDetailPage({
                                                         className="group overflow-hidden rounded-2xl border border-[#e4eaec] bg-[#fbfdfd] shadow-2xs"
                                                     >
                                                         <div className="aspect-[16/10] w-full overflow-hidden bg-gray-100">
-                                                            <img
+                                                            <ProtectedImage
                                                                 src={dok.url}
                                                                 alt={
                                                                     dok.caption ||
@@ -320,14 +322,14 @@ export default function KegiatanDetailPage({
                                 >
                                     <div>
                                         <div className="relative aspect-[16/10] w-full overflow-hidden bg-gray-100">
-                                            <img
+                                            <ProtectedImage
                                                 src={item.gambar}
                                                 alt={item.judul}
                                                 loading="lazy"
                                                 decoding="async"
                                                 className="size-full object-cover transition-transform duration-300 group-hover:scale-105"
                                             />
-                                            <span className="absolute top-3 left-3 rounded-md bg-white/95 px-2.5 py-1 text-[10px] font-bold tracking-wider text-[#087f8c] uppercase shadow-xs">
+                                            <span className="absolute top-3 left-3 z-[2] rounded-md bg-white/95 px-2.5 py-1 text-[10px] font-bold tracking-wider text-[#087f8c] uppercase shadow-xs">
                                                 {translateCategory(
                                                     item.kategori,
                                                 )}

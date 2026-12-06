@@ -1,0 +1,344 @@
+<?php
+
+namespace App\Services;
+
+use GdImage;
+use Illuminate\Support\Facades\File;
+
+class ImageWatermarkService
+{
+    private const MAX_WIDTH = 1400;
+
+    private const JPEG_QUALITY = 86;
+
+    private const WEBP_QUALITY = 86;
+
+    private const WATERMARK_TEXT = 'Yayasan Geliyat • geliyat.or.id';
+
+    private const MANIFEST_PATH = 'app/private/watermarked-images.json';
+
+    /**
+     * Terapkan watermark permanen, resize resolusi web, dan hapus metadata EXIF
+     * langsung pada file gambar (JPEG/PNG/WebP).
+     */
+    public function applyToFile(string $absolutePath): bool
+    {
+        if (! extension_loaded('gd') || ! is_file($absolutePath)) {
+            return false;
+        }
+
+        $imageInfo = @getimagesize($absolutePath);
+        if (! is_array($imageInfo) || empty($imageInfo[0]) || empty($imageInfo[1])) {
+            return false;
+        }
+
+        $mime = strtolower((string) ($imageInfo['mime'] ?? ''));
+        $source = $this->createImageFromPath($absolutePath, $mime);
+
+        if (! $source instanceof GdImage) {
+            return false;
+        }
+
+        // Perbaiki orientasi kamera smartphone sebelum EXIF dihapus otomatis oleh GD
+        if ($mime === 'image/jpeg') {
+            $source = $this->fixJpegOrientation($source, $absolutePath);
+        }
+
+        $canvas = $this->resizeIfNeeded($source, $mime);
+        if ($canvas !== $source) {
+            imagedestroy($source);
+        }
+
+        imagealphablending($canvas, true);
+        imagesavealpha($canvas, true);
+
+        $width = imagesx($canvas);
+        $height = imagesy($canvas);
+
+        $fontPath = $this->resolveFontPath();
+
+        // 1. Pola watermark diagonal halus agar foto tidak bisa di-crop/disalahgunakan
+        $this->drawDiagonalPattern($canvas, $width, $height, $fontPath);
+
+        // 2. Badge logo + nama yayasan di pojok kanan bawah
+        $this->drawCornerBadge($canvas, $width, $height, $fontPath);
+
+        $saved = $this->saveImageToPath($canvas, $absolutePath, $mime);
+        imagedestroy($canvas);
+
+        return $saved;
+    }
+
+    /**
+     * Cek apakah path relatif (disk public) sudah tercatat pernah di-watermark.
+     */
+    public function isWatermarked(string $relativePath): bool
+    {
+        $normalized = $this->normalizeRelativePath($relativePath);
+        $manifest = $this->readManifest();
+
+        return isset($manifest[$normalized]);
+    }
+
+    /**
+     * Catat path relatif (disk public) sebagai sudah di-watermark agar tidak dobel.
+     */
+    public function markAsWatermarked(string $relativePath): void
+    {
+        $normalized = $this->normalizeRelativePath($relativePath);
+        $manifest = $this->readManifest();
+        $manifest[$normalized] = now()->toIso8601String();
+        $this->writeManifest($manifest);
+    }
+
+    private function createImageFromPath(string $path, string $mime): ?GdImage
+    {
+        $img = match ($mime) {
+            'image/jpeg', 'image/jpg' => @imagecreatefromjpeg($path),
+            'image/png' => @imagecreatefrompng($path),
+            'image/webp' => function_exists('imagecreatefromwebp') ? @imagecreatefromwebp($path) : false,
+            default => false,
+        };
+
+        return $img instanceof GdImage ? $img : null;
+    }
+
+    private function fixJpegOrientation(GdImage $image, string $path): GdImage
+    {
+        if (! function_exists('exif_read_data')) {
+            return $image;
+        }
+
+        $exif = @exif_read_data($path);
+        $orientation = is_array($exif) ? (int) ($exif['Orientation'] ?? 1) : 1;
+
+        $angle = match ($orientation) {
+            3 => 180,
+            6 => -90,
+            8 => 90,
+            default => 0,
+        };
+
+        if ($angle === 0) {
+            return $image;
+        }
+
+        $rotated = imagerotate($image, $angle, 0);
+        if ($rotated instanceof GdImage) {
+            imagedestroy($image);
+
+            return $rotated;
+        }
+
+        return $image;
+    }
+
+    private function resizeIfNeeded(GdImage $image, string $mime): GdImage
+    {
+        $width = imagesx($image);
+        $height = imagesy($image);
+
+        if ($width <= self::MAX_WIDTH) {
+            if (! imageistruecolor($image)) {
+                $trueColor = imagecreatetruecolor($width, $height);
+                if ($mime === 'image/png' || $mime === 'image/webp') {
+                    imagealphablending($trueColor, false);
+                    imagesavealpha($trueColor, true);
+                    $transparent = imagecolorallocatealpha($trueColor, 0, 0, 0, 127);
+                    imagefilledrectangle($trueColor, 0, 0, $width, $height, $transparent);
+                }
+                imagecopy($trueColor, $image, 0, 0, 0, 0, $width, $height);
+
+                return $trueColor;
+            }
+
+            return $image;
+        }
+
+        $targetWidth = self::MAX_WIDTH;
+        $targetHeight = max(1, (int) round($height * ($targetWidth / $width)));
+
+        $resized = imagecreatetruecolor($targetWidth, $targetHeight);
+        if ($mime === 'image/png' || $mime === 'image/webp') {
+            imagealphablending($resized, false);
+            imagesavealpha($resized, true);
+            $transparent = imagecolorallocatealpha($resized, 0, 0, 0, 127);
+            imagefilledrectangle($resized, 0, 0, $targetWidth, $targetHeight, $transparent);
+        }
+
+        imagecopyresampled($resized, $image, 0, 0, 0, 0, $targetWidth, $targetHeight, $width, $height);
+
+        return $resized;
+    }
+
+    private function drawDiagonalPattern(GdImage $canvas, int $width, int $height, ?string $fontPath): void
+    {
+        $minDim = min($width, $height);
+        $label = '© '.self::WATERMARK_TEXT;
+
+        // Alpha 104/127 (~18% opacity): jelas terbaca bila disalahgunakan, tetap nyaman dilihat
+        $textColor = imagecolorallocatealpha($canvas, 255, 255, 255, 102);
+        $shadowColor = imagecolorallocatealpha($canvas, 13, 42, 46, 110);
+
+        if ($fontPath !== null && function_exists('imagettftext')) {
+            $fontSize = max(11, (int) round($minDim * 0.026));
+            $angle = 26;
+
+            $stepX = max(240, (int) round($width * 0.44));
+            $stepY = max(160, (int) round($height * 0.36));
+
+            $rowIndex = 0;
+            for ($y = (int) round($stepY * 0.65); $y < $height + $stepY; $y += $stepY) {
+                $offsetX = ($rowIndex % 2 === 0) ? (int) round($stepX * 0.12) : (int) round($stepX * 0.55);
+                for ($x = -$stepX + $offsetX; $x < $width + $stepX; $x += $stepX) {
+                    @imagettftext($canvas, $fontSize, $angle, $x + 1, $y + 1, $shadowColor, $fontPath, $label);
+                    @imagettftext($canvas, $fontSize, $angle, $x, $y, $textColor, $fontPath, $label);
+                }
+                $rowIndex++;
+            }
+
+            return;
+        }
+
+        // Fallback bila font TTF tidak tersedia
+        $stepX = max(220, (int) round($width * 0.42));
+        $stepY = max(140, (int) round($height * 0.35));
+        for ($y = 40; $y < $height; $y += $stepY) {
+            for ($x = 30; $x < $width; $x += $stepX) {
+                imagestring($canvas, 4, $x + 1, $y + 1, $label, $shadowColor);
+                imagestring($canvas, 4, $x, $y, $label, $textColor);
+            }
+        }
+    }
+
+    private function drawCornerBadge(GdImage $canvas, int $width, int $height, ?string $fontPath): void
+    {
+        $minDim = min($width, $height);
+        $margin = max(12, (int) round($minDim * 0.025));
+        $padX = max(10, (int) round($minDim * 0.02));
+        $padY = max(6, (int) round($minDim * 0.012));
+
+        $badgeText = self::WATERMARK_TEXT;
+        $fontSize = max(9, (int) round($minDim * 0.019));
+
+        $textW = 0;
+        $textH = 0;
+        if ($fontPath !== null && function_exists('imagettfbbox')) {
+            $bbox = @imagettfbbox($fontSize, 0, $fontPath, $badgeText);
+            if (is_array($bbox)) {
+                $textW = abs($bbox[2] - $bbox[0]);
+                $textH = abs($bbox[7] - $bbox[1]);
+            }
+        }
+        if ($textW === 0) {
+            $textW = strlen($badgeText) * imagefontwidth(3);
+            $textH = imagefontheight(3);
+        }
+
+        $logoPath = public_path('images/logo.png');
+        $logoImg = is_file($logoPath) ? @imagecreatefrompng($logoPath) : false;
+        $logoSize = $logoImg instanceof GdImage ? max(18, (int) round($textH * 1.45)) : 0;
+        $gap = $logoSize > 0 ? max(6, (int) round($padX * 0.55)) : 0;
+
+        $contentH = max($textH, $logoSize);
+        $boxW = $padX * 2 + $logoSize + $gap + $textW;
+        $boxH = $padY * 2 + $contentH;
+
+        $boxX = max($margin, $width - $boxW - $margin);
+        $boxY = max($margin, $height - $boxH - $margin);
+
+        // Latar gelap semi-transparan di pojok kanan bawah
+        $bgColor = imagecolorallocatealpha($canvas, 13, 42, 46, 52);
+        $borderColor = imagecolorallocatealpha($canvas, 20, 186, 206, 60);
+        imagefilledrectangle($canvas, $boxX, $boxY, $boxX + $boxW, $boxY + $boxH, $bgColor);
+        imagerectangle($canvas, $boxX, $boxY, $boxX + $boxW, $boxY + $boxH, $borderColor);
+
+        $cursorX = $boxX + $padX;
+        if ($logoImg instanceof GdImage && $logoSize > 0) {
+            $logoY = $boxY + (int) round(($boxH - $logoSize) / 2);
+            imagecopyresampled(
+                $canvas,
+                $logoImg,
+                $cursorX,
+                $logoY,
+                0,
+                0,
+                $logoSize,
+                $logoSize,
+                imagesx($logoImg),
+                imagesy($logoImg)
+            );
+            imagedestroy($logoImg);
+            $cursorX += $logoSize + $gap;
+        }
+
+        $textColor = imagecolorallocatealpha($canvas, 255, 255, 255, 18);
+        if ($fontPath !== null && function_exists('imagettftext')) {
+            $textBaselineY = $boxY + (int) round(($boxH + $textH) / 2) - 1;
+            @imagettftext($canvas, $fontSize, 0, $cursorX, $textBaselineY, $textColor, $fontPath, $badgeText);
+        } else {
+            $textY = $boxY + (int) round(($boxH - $textH) / 2);
+            imagestring($canvas, 3, $cursorX, $textY, $badgeText, $textColor);
+        }
+    }
+
+    private function saveImageToPath(GdImage $canvas, string $path, string $mime): bool
+    {
+        return match ($mime) {
+            'image/jpeg', 'image/jpg' => imagejpeg($canvas, $path, self::JPEG_QUALITY),
+            'image/png' => imagepng($canvas, $path, 6),
+            'image/webp' => function_exists('imagewebp')
+                ? imagewebp($canvas, $path, self::WEBP_QUALITY)
+                : imagejpeg($canvas, $path, self::JPEG_QUALITY),
+            default => false,
+        };
+    }
+
+    private function resolveFontPath(): ?string
+    {
+        $candidates = [
+            base_path('vendor/dompdf/dompdf/lib/fonts/DejaVuSans-Bold.ttf'),
+            base_path('vendor/dompdf/dompdf/lib/fonts/DejaVuSans.ttf'),
+            '/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf',
+            'C:\\Windows\\Fonts\\arialbd.ttf',
+        ];
+
+        foreach ($candidates as $candidate) {
+            if (is_file($candidate)) {
+                return $candidate;
+            }
+        }
+
+        return null;
+    }
+
+    private function normalizeRelativePath(string $relativePath): string
+    {
+        return ltrim(str_replace('\\', '/', $relativePath), '/');
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    private function readManifest(): array
+    {
+        $path = storage_path(self::MANIFEST_PATH);
+        if (! is_file($path)) {
+            return [];
+        }
+
+        $decoded = json_decode((string) File::get($path), true);
+
+        return is_array($decoded) ? $decoded : [];
+    }
+
+    /**
+     * @param  array<string, string>  $manifest
+     */
+    private function writeManifest(array $manifest): void
+    {
+        $path = storage_path(self::MANIFEST_PATH);
+        File::ensureDirectoryExists(dirname($path));
+        File::put($path, json_encode($manifest, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES));
+    }
+}

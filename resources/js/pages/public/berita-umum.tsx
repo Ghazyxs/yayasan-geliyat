@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Head, Link } from '@inertiajs/react';
 import { ArrowRight, Calendar, Newspaper, Search } from 'lucide-react';
 import { HeroWatermark } from '@/components/public/page-decorations';
+import { ProtectedImage } from '@/components/public/protected-image';
 import PublicLayout from '@/layouts/public-layout';
 import { useLanguage } from '@/hooks/use-language';
 
@@ -120,7 +121,7 @@ export default function BeritaUmumPage({ beritaList }: BeritaUmumPageProps) {
                                 >
                                     {item.gambar_url ? (
                                         <div className="aspect-[16/10] w-full overflow-hidden bg-gray-100">
-                                            <img
+                                            <ProtectedImage
                                                 src={item.gambar_url}
                                                 alt={item.judul}
                                                 className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
