@@ -4,10 +4,12 @@ import {
     AlertCircle,
     ArrowLeft,
     Ban,
+    Check,
     CheckCircle2,
     Clock,
     CreditCard,
     Heart,
+    Link2,
     Loader2,
     Printer,
     RefreshCw,
@@ -88,6 +90,24 @@ export default function DonasiInvoicePage({
 }: DonasiInvoicePageProps) {
     const { lang, t } = useLanguage();
     const [now, setNow] = useState(Date.now);
+    const [copiedLink, setCopiedLink] = useState(false);
+
+    const handleCopyInvoiceLink = async () => {
+        try {
+            await navigator.clipboard.writeText(window.location.href);
+            setCopiedLink(true);
+            window.setTimeout(() => setCopiedLink(false), 2500);
+        } catch {
+            const input = document.createElement('input');
+            input.value = window.location.href;
+            document.body.appendChild(input);
+            input.select();
+            document.execCommand('copy');
+            document.body.removeChild(input);
+            setCopiedLink(true);
+            window.setTimeout(() => setCopiedLink(false), 2500);
+        }
+    };
     const [latestStatus, setLatestStatus] = useState<PaymentStatus | null>(
         null,
     );
@@ -729,6 +749,16 @@ export default function DonasiInvoicePage({
                                 </div>
                             )}
 
+                            {!donasi.email_masked &&
+                                (isPending || isVerified) && (
+                                    <div className="mt-5 rounded-2xl border border-[#cbebf0] bg-[#f7fcfd] p-4 text-xs leading-relaxed text-slate-600 sm:text-sm print:hidden">
+                                        {t(
+                                            'Anda tidak mencantumkan alamat email, sehingga bukti donasi tidak dikirim melalui email. Silakan salin tautan invoice atau cetak/simpan halaman ini sebagai bukti donasi Anda.',
+                                            'You did not provide an email address, so this receipt was not emailed. Please copy the invoice link or print/save this page for your records.',
+                                        )}
+                                    </div>
+                                )}
+
                             {/* Tombol Aksi */}
                             <div className="mt-6 flex flex-col gap-3 md:flex-row md:items-center md:justify-between print:hidden">
                                 <Link
@@ -790,6 +820,31 @@ export default function DonasiInvoicePage({
                                                 </button>
                                             )}
                                         </>
+                                    )}
+
+                                    {(isPending || isVerified) && (
+                                        <button
+                                            type="button"
+                                            onClick={handleCopyInvoiceLink}
+                                            className="inline-flex items-center justify-center gap-2 rounded-xl border border-[#e4eaec] bg-white px-5 py-3 font-poppins text-xs font-semibold text-slate-700 transition hover:border-[#14bace] hover:text-[#087f8c] sm:text-sm"
+                                        >
+                                            {copiedLink ? (
+                                                <Check className="size-4 text-emerald-600" />
+                                            ) : (
+                                                <Link2 className="size-4" />
+                                            )}
+                                            <span>
+                                                {copiedLink
+                                                    ? t(
+                                                          'Tautan Disalin',
+                                                          'Link Copied',
+                                                      )
+                                                    : t(
+                                                          'Salin Link Invoice',
+                                                          'Copy Invoice Link',
+                                                      )}
+                                            </span>
+                                        </button>
                                     )}
 
                                     {isVerified && (

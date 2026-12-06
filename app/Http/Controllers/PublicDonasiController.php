@@ -75,7 +75,7 @@ class PublicDonasiController extends Controller
                 'kode_donasi' => Donasi::generateKodeDonasi(),
                 'nama_donatur' => trim($validated['nama_donatur']),
                 'no_whatsapp' => ! empty($validated['no_whatsapp']) ? trim($validated['no_whatsapp']) : null,
-                'email_donatur' => trim($validated['email']),
+                'email_donatur' => ! empty($validated['email']) ? trim($validated['email']) : null,
                 'jenis_donasi' => $jenisDonasi,
                 'anak_yatim_id' => ! empty($validated['anak_yatim_id']) ? (int) $validated['anak_yatim_id'] : null,
                 'rekening_tujuan' => $rekeningTujuan,
