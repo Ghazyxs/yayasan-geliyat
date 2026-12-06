@@ -60,7 +60,17 @@ class MidtransWebhookController extends Controller
         }
 
         try {
-            Donasi::prosesNotifikasiMidtrans($payload);
+            if (($payload['transaction_status'] ?? null) === 'expire') {
+                // Cek status terbaru sebelum pemrosesan notifikasi boleh menghapus order.
+                if ($this->midtrans->reconcileDonation($donasi) === null) {
+                    return response()->json([
+                        'status' => 'pending',
+                        'message' => 'Transaction status could not be confirmed.',
+                    ], 503);
+                }
+            } else {
+                Donasi::prosesNotifikasiMidtrans($payload);
+            }
 
             return response()->json([
                 'status' => 'success',

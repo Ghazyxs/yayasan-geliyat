@@ -69,9 +69,8 @@ export default function DonasiCreate({
                             Catat Donasi Manual
                         </h1>
                         <p className="mt-1 text-sm text-slate-500">
-                            Catat penerimaan donasi secara langsung atau melalui
-                            konfirmasi pribadi. Donasi baru akan berstatus
-                            Menunggu Verifikasi.
+                            Simpan donasi setelah dana diterima. Donasi yang
+                            disimpan langsung tercatat sebagai terverifikasi.
                         </p>
                     </div>
 

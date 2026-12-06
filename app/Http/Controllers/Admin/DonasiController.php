@@ -32,8 +32,6 @@ class DonasiController extends Controller
     {
         Gate::authorize('viewAny', Donasi::class);
 
-        Donasi::hapusKedaluwarsa();
-
         $user = $request->user();
         $user->loadMissing('bidang');
 
@@ -216,7 +214,8 @@ class DonasiController extends Controller
             })->first();
         }
 
-        $donasi = DB::transaction(function () use ($validated, $anakYatimId, $buktiPath, $jenisDonasi, $rekeningTujuan, $rekening) {
+        $adminId = $request->user()->getKey();
+        $donasi = DB::transaction(function () use ($validated, $anakYatimId, $buktiPath, $jenisDonasi, $rekeningTujuan, $rekening, $adminId) {
             $attributes = [
                 'kode_donasi' => Donasi::generateKodeDonasi(),
                 'nama_donatur' => trim($validated['nama_donatur']),
@@ -229,7 +228,9 @@ class DonasiController extends Controller
                 'pesan_doa' => ! empty($validated['pesan_doa']) ? trim($validated['pesan_doa']) : null,
                 'bukti_transfer' => $buktiPath,
                 'metode_pembayaran' => Donasi::METODE_MANUAL,
-                'status_verifikasi' => Donasi::STATUS_MENUNGGU,
+                'status_verifikasi' => Donasi::STATUS_TERVERIFIKASI,
+                'verified_at' => now(),
+                'verified_by' => $adminId,
             ];
 
             Donasi::terapkanSnapshotRekening($attributes, $rekening);
@@ -239,7 +240,7 @@ class DonasiController extends Controller
 
         return redirect()
             ->route('admin.donasi')
-            ->with('success', "Donasi {$donasi->kode_donasi} berhasil dicatat dengan status menunggu verifikasi.");
+            ->with('success', "Penerimaan donasi {$donasi->kode_donasi} berhasil dicatat.");
     }
 
     /**

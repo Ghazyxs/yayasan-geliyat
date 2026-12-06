@@ -530,6 +530,32 @@ test('total donation and financial income do not experience double counting acro
 
 });
 
+test('super admin cannot manually change a Midtrans donation status', function (string $action, string $status) {
+    $donasi = Donasi::create([
+        'kode_donasi' => Donasi::generateKodeDonasi(),
+        'nama_donatur' => 'Donatur Midtrans',
+        'jenis_donasi' => Donasi::JENIS_DONASI_UMUM,
+        'rekening_tujuan' => Donasi::REKENING_DEFAULT_PUBLIK,
+        'nominal' => 150000,
+        'metode_pembayaran' => Donasi::METODE_MIDTRANS,
+        'status_verifikasi' => $status,
+    ]);
+
+    $this->actingAs($this->superAdmin)
+        ->postJson(route('admin.donasi.'.$action, $donasi), ['catatan_verifikasi' => 'Koreksi status donasi'])
+        ->assertForbidden();
+
+    expect($donasi->refresh()->status_verifikasi)->toBe($status);
+
+    $this->get(route('admin.donasi.show', $donasi))
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('donasi.can_verify', false)
+            ->where('donasi.can_cancel', false));
+})->with([
+    'verify pending checkout' => ['verify', Donasi::STATUS_MENUNGGU],
+    'cancel a paid order' => ['cancel', Donasi::STATUS_TERVERIFIKASI],
+]);
+
 test('manual donation rejects invalid donor names', function (string $name) {
     $this->actingAs($this->superAdmin)
         ->post(route('admin.donasi.store'), ['nama_donatur' => $name, 'nominal' => 75000])
@@ -565,6 +591,9 @@ test('admin can manually record donation without optional fields, block cross-bi
     expect($recorded->rekening_tujuan)->toBe('Donasi Manual');
     expect($recorded->metode_pembayaran)->toBe(Donasi::METODE_MANUAL);
     expect($recorded->bukti_transfer)->toBeNull();
+    expect($recorded->status_verifikasi)->toBe(Donasi::STATUS_TERVERIFIKASI);
+    expect($recorded->verified_by)->toBe($this->adminPendidikan->id);
+    expect($recorded->verified_at)->not->toBeNull();
 
     // Buat 1 transaksi Midtrans pembanding
     Donasi::create([
@@ -584,13 +613,15 @@ test('admin can manually record donation without optional fields, block cross-bi
         ->get(route('admin.donasi', [
             'search' => 'Kartika',
             'metode_pembayaran' => Donasi::METODE_MANUAL,
-            'status_verifikasi' => Donasi::STATUS_MENUNGGU,
+            'status_verifikasi' => Donasi::STATUS_TERVERIFIKASI,
         ]))
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
             ->has('donasi.data', 1)
             ->where('donasi.data.0.nama_donatur', 'Ibu Kartika Sari')
             ->where('donasi.data.0.nominal', 275000)
+            ->where('donasi.data.0.can_verify', false)
+            ->where('donasi.data.0.can_cancel', true)
         );
 
     $this->actingAs($this->superAdmin)

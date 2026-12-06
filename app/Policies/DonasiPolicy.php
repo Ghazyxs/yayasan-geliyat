@@ -17,7 +17,7 @@ class DonasiPolicy
             return false;
         }
 
-        if ($user->isSuperAdmin()) {
+        if ($user->isSuperAdmin() && ! in_array($ability, ['verify', 'cancel'], true)) {
             return true;
         }
 
@@ -66,11 +66,19 @@ class DonasiPolicy
     /**
      * Menentukan apakah user dapat memverifikasi donasi.
      * Hanya donasi dengan status `menunggu` yang boleh diverifikasi.
-     * Super Admin diizinkan (lewat before).
+     * Donasi Midtrans diverifikasi melalui konfirmasi pembayaran.
      * Admin Kemanusiaan atau admin dari bidang anak yang bersangkutan diizinkan.
      */
     public function verify(User $user, Donasi $donasi): bool
     {
+        if ($donasi->isMidtrans()) {
+            return false;
+        }
+
+        if ($user->isSuperAdmin()) {
+            return true;
+        }
+
         if ($donasi->status_verifikasi !== Donasi::STATUS_MENUNGGU) {
             return false;
         }
@@ -82,10 +90,10 @@ class DonasiPolicy
      * Menentukan apakah user dapat membatalkan donasi terverifikasi.
      * Pembatalan donasi mengubah transaksi keuangan menjadi VOID.
      * Demi integritas audit dan kepatuhan finansial, pembatalan donasi
-     * dibatasi eksklusif hanya untuk Super Admin (ditangani via before).
+     * dibatasi untuk donasi manual dan hanya bisa dilakukan oleh Super Admin.
      */
     public function cancel(User $user, Donasi $donasi): bool
     {
-        return false;
+        return $user->isSuperAdmin() && ! $donasi->isMidtrans();
     }
 }

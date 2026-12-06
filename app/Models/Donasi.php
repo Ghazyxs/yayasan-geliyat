@@ -196,11 +196,11 @@ class Donasi extends Model
             try {
                 return Carbon::parse($rawExpiry, 'Asia/Jakarta')->timezone(config('app.timezone'));
             } catch (Throwable) {
-                // Fallback ke payment_expires_at jika parsing gagal
+                // Abaikan waktu yang tidak valid dari penyedia pembayaran.
             }
         }
 
-        return $this->payment_expires_at;
+        return $this->isMidtrans() ? null : $this->payment_expires_at;
     }
 
     public function isPaymentExpired(): bool
@@ -221,22 +221,6 @@ class Donasi extends Model
             && $this->paid_at === null
             && $this->verified_at === null
             && ! $this->transaksi()->exists();
-    }
-
-    /**
-     * Hapus permanen seluruh donasi Midtrans berstatus menunggu yang melewati batas waktu pembayaran.
-     */
-    public static function hapusKedaluwarsa(): int
-    {
-        return (int) self::query()
-            ->where('status_verifikasi', self::STATUS_MENUNGGU)
-            ->where('metode_pembayaran', self::METODE_MIDTRANS)
-            ->whereNull('paid_at')
-            ->whereNull('verified_at')
-            ->whereNotNull('payment_expires_at')
-            ->where('payment_expires_at', '<=', now())
-            ->doesntHave('transaksi')
-            ->delete();
     }
 
     public function formatPaymentMethodLabel(): string
@@ -397,6 +381,10 @@ class Donasi extends Model
             /** @var self $donasi */
             $donasi = self::query()->whereKey($donasiId)->lockForUpdate()->firstOrFail();
 
+            if ($donasi->isMidtrans()) {
+                throw new DomainException('Status pembayaran donasi ini dikelola oleh Midtrans.');
+            }
+
             if ($donasi->status_verifikasi !== self::STATUS_MENUNGGU) {
                 throw new DomainException('Hanya donasi berstatus menunggu yang dapat diverifikasi.');
             }
@@ -430,6 +418,10 @@ class Donasi extends Model
         return DB::transaction(function () use ($donasiId, $pengguna, $alasan) {
             /** @var self $donasi */
             $donasi = self::query()->whereKey($donasiId)->lockForUpdate()->firstOrFail();
+
+            if ($donasi->isMidtrans()) {
+                throw new DomainException('Status pembayaran donasi ini dikelola oleh Midtrans.');
+            }
 
             if ($donasi->status_verifikasi !== self::STATUS_TERVERIFIKASI) {
                 throw new DomainException('Hanya donasi terverifikasi yang dapat dibatalkan.');
@@ -475,6 +467,11 @@ class Donasi extends Model
         $donasi = DB::transaction(function () use ($orderId, $transactionStatus, $fraudStatus, $paymentType, $transactionId, $payload) {
             /** @var self $donasi */
             $donasi = self::query()->where('kode_donasi', $orderId)->lockForUpdate()->firstOrFail();
+
+            // Notifikasi berikutnya dapat tidak menyertakan batas waktu yang sudah diketahui.
+            if (! filled($payload['expiry_time'] ?? null) && $donasi->effectiveExpiresAt() !== null && $donasi->isMidtrans()) {
+                $payload['expiry_time'] = $donasi->midtrans_payload['expiry_time'];
+            }
 
             $commonUpdates = [
                 'metode_pembayaran' => self::METODE_MIDTRANS,

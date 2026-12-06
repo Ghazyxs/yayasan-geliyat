@@ -5,6 +5,7 @@ namespace App\Services\Midtrans;
 use App\Models\Donasi;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\PendingRequest;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Support\Str;
@@ -139,11 +140,70 @@ class MidtransService
         $data = $response->json();
 
         // Midtrans mengembalikan HTTP 200 dengan status_code "404" bila transaksi belum dibuat.
-        if (! is_array($data) || (string) ($data['status_code'] ?? '') === '404' || empty($data['transaction_status'])) {
+        if (in_array($data['status_code'] ?? null, ['404', 404], true)) {
             return null;
         }
 
+        if (! is_array($data) || ! is_string($data['transaction_status'] ?? null) || $data['transaction_status'] === '') {
+            throw new MidtransException('Respons status transaksi Midtrans tidak valid.');
+        }
+
         return $data;
+    }
+
+    /**
+     * Gunakan status yang diperoleh langsung dari Midtrans untuk order yang sama.
+     */
+    public function reconcileDonation(Donasi $donasi, bool $cancelUnusedSnap = false): ?Donasi
+    {
+        $payload = $this->getTransactionStatus($donasi->kode_donasi);
+
+        if ($payload === null && $cancelUnusedSnap && $this->cancelUnusedSnapSession($donasi)) {
+            $payload = $this->getTransactionStatus($donasi->kode_donasi);
+
+            if ($payload === null) {
+                return $this->deleteDonationWithClosedSnapSession($donasi);
+            }
+        }
+
+        if ($payload === null || ($payload['order_id'] ?? null) !== $donasi->kode_donasi) {
+            return null;
+        }
+
+        return Donasi::prosesNotifikasiMidtrans($payload);
+    }
+
+    private function cancelUnusedSnapSession(Donasi $donasi): bool
+    {
+        if (blank($donasi->snap_token) || filled($donasi->midtrans_transaction_id) || filled($donasi->midtrans_transaction_status)) {
+            return false;
+        }
+
+        $response = $this->client()
+            ->post($this->snapBaseUrl().'/snap/v1/transactions/'.rawurlencode($donasi->snap_token).'/cancel');
+
+        return ($response->successful() && filled($response->json('canceled_at')))
+            || ($response->clientError() && $response->json('error_messages.0') === 'token already canceled');
+    }
+
+    private function deleteDonationWithClosedSnapSession(Donasi $donasi): ?Donasi
+    {
+        return DB::transaction(function () use ($donasi): ?Donasi {
+            $current = Donasi::query()->whereKey($donasi->getKey())->lockForUpdate()->first();
+
+            if ($current === null
+                || ! $current->isMidtrans()
+                || $current->snap_token !== $donasi->snap_token
+                || filled($current->midtrans_transaction_id)
+                || filled($current->midtrans_transaction_status)
+                || ! $current->bisaDihapusOtomatis()) {
+                return null;
+            }
+
+            $current->delete();
+
+            return $current;
+        });
     }
 
     /**

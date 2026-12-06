@@ -17,7 +17,7 @@ import {
     type DonasiItem,
     formatRupiah,
     type PaginatedDonasi,
-    STATUS_BADGE,
+    getDonasiStatusBadge,
 } from './types';
 
 interface DonasiAdminProps {
@@ -264,7 +264,7 @@ export default function DonasiAdmin({
                                 }}
                                 className="border-amber-200 bg-amber-50/80 text-xs font-semibold text-amber-800 shadow-none hover:bg-amber-100/80"
                             >
-                                {stats.menunggu} Menunggu Verifikasi
+                                {stats.menunggu} Donasi Menunggu
                             </Button>
                         )}
 
@@ -469,9 +469,7 @@ export default function DonasiAdmin({
                                 ) : (
                                     donasi.data.map((item) => {
                                         const badge =
-                                            STATUS_BADGE[
-                                                item.status_verifikasi
-                                            ] ?? STATUS_BADGE.menunggu;
+                                            getDonasiStatusBadge(item);
 
                                         return (
                                             <tr

@@ -43,30 +43,25 @@ interface DonasiInvoicePageProps {
     midtransSnapJsUrl?: string;
 }
 
-function formatRemainingTime(targetIso: string | null): {
-    text: string;
-    expired: boolean;
-} {
-    if (!targetIso) {
-        return { text: '--:--:--', expired: false };
-    }
-
-    const diffMs = new Date(targetIso).getTime() - Date.now();
-    if (Number.isNaN(diffMs) || diffMs <= 0) {
-        return { text: '00:00:00', expired: true };
-    }
-
-    const totalSeconds = Math.floor(diffMs / 1000);
+function formatRemainingTime(targetIso: string, now: number): string {
+    const totalSeconds = Math.max(
+        0,
+        Math.ceil((new Date(targetIso).getTime() - now) / 1000),
+    );
     const hours = Math.floor(totalSeconds / 3600);
     const minutes = Math.floor((totalSeconds % 3600) / 60);
     const seconds = totalSeconds % 60;
 
-    return {
-        text: [hours, minutes, seconds]
-            .map((unit) => String(unit).padStart(2, '0'))
-            .join(':'),
-        expired: false,
-    };
+    return [hours, minutes, seconds]
+        .map((unit) => String(unit).padStart(2, '0'))
+        .join(':');
+}
+
+interface PaymentStatus {
+    status: DonasiInvoiceData['status_verifikasi'];
+    deadline: string | null;
+    expired: boolean;
+    snapToken: string | null;
 }
 
 function formatDateTime(iso: string | null, lang: 'id' | 'en'): string {
@@ -92,27 +87,43 @@ export default function DonasiInvoicePage({
     midtransSnapJsUrl = 'https://app.sandbox.midtrans.com/snap/snap.js',
 }: DonasiInvoicePageProps) {
     const { lang, t } = useLanguage();
-    const [countdown, setCountdown] = useState(() =>
-        formatRemainingTime(donasi.expires_at_iso),
+    const [now, setNow] = useState(Date.now);
+    const [latestStatus, setLatestStatus] = useState<PaymentStatus | null>(
+        null,
     );
     const [isCheckingStatus, setIsCheckingStatus] = useState(false);
     const [isOpeningSnap, setIsOpeningSnap] = useState(false);
-    const [forceExpired, setForceExpired] = useState(false);
-    const hasSyncedExpiryRef = useRef(false);
-    const isSyncingRef = useRef(false);
+    const statusRequestRef = useRef<Promise<PaymentStatus | null> | null>(null);
     const [notice, setNotice] = useState<{
         type: 'success' | 'pending' | 'error';
         message: string;
     } | null>(null);
 
-    const isPending = donasi.status_verifikasi === 'menunggu';
     const isVerified = donasi.status_verifikasi === 'terverifikasi';
-    const isLocallyExpired =
-        donasi.is_expired || forceExpired || (isPending && countdown.expired);
+    const paymentStatus = isVerified
+        ? donasi.status_verifikasi
+        : (latestStatus?.status ?? donasi.status_verifikasi);
+    const isPending = paymentStatus === 'menunggu';
+    const isCancelled = paymentStatus === 'dibatalkan';
+    const isDeclined = paymentStatus === 'ditolak';
+    const deadline = latestStatus
+        ? latestStatus.deadline
+        : donasi.expires_at_iso;
+    const deadlineMs = deadline ? new Date(deadline).getTime() : Number.NaN;
+    const countdown =
+        deadline && Number.isFinite(deadlineMs)
+            ? formatRemainingTime(deadline, now)
+            : null;
+    const snapToken = latestStatus ? latestStatus.snapToken : donasi.snap_token;
+    const canResume = latestStatus
+        ? Boolean(snapToken || donasi.snap_redirect_url)
+        : donasi.can_resume;
+    const checkoutClosed =
+        (latestStatus?.expired ?? donasi.is_expired) || deadlineMs <= now;
 
     // Muat Snap.js hanya jika transaksi masih bisa dilanjutkan
     useEffect(() => {
-        if (!donasi.can_resume || !midtransClientKey || !midtransSnapJsUrl) {
+        if (!canResume || !midtransClientKey || !midtransSnapJsUrl) {
             return;
         }
 
@@ -125,55 +136,82 @@ export default function DonasiInvoicePage({
         script.setAttribute('data-client-key', midtransClientKey);
         script.async = true;
         document.body.appendChild(script);
-    }, [donasi.can_resume, midtransClientKey, midtransSnapJsUrl]);
+    }, [canResume, midtransClientKey, midtransSnapJsUrl]);
 
-    // Countdown timer setiap 1 detik selama berstatus menunggu
+    // Countdown hanya menampilkan batas waktu dari server, bukan status pembayaran.
     useEffect(() => {
-        if (!isPending || !donasi.expires_at_iso) {
+        if (!isPending || !Number.isFinite(deadlineMs)) {
             return;
         }
 
-        setCountdown(formatRemainingTime(donasi.expires_at_iso));
-        const interval = window.setInterval(() => {
-            setCountdown(formatRemainingTime(donasi.expires_at_iso));
-        }, 1000);
+        const interval = window.setInterval(() => setNow(Date.now()), 1000);
 
         return () => window.clearInterval(interval);
-    }, [isPending, donasi.expires_at_iso]);
+    }, [isPending, deadlineMs]);
 
-    // Helper untuk memeriksa status terbaru ke backend tanpa bentrok antar polling
-    const fetchLatestStatus = useCallback(async () => {
-        if (isSyncingRef.current) {
-            return null;
+    // Bagikan permintaan yang sedang berjalan antara polling dan tombol.
+    const fetchLatestStatus = useCallback(() => {
+        if (statusRequestRef.current) {
+            return statusRequestRef.current;
         }
 
-        isSyncingRef.current = true;
-        try {
-            const res = await fetch(donasi.status_url);
-            if (res.status === 404) {
-                return { expired: true, verified: false, deleted: true };
-            }
+        const request = (async (): Promise<PaymentStatus | null> => {
+            try {
+                const res = await fetch(donasi.status_url);
+                if (res.status === 404) {
+                    return {
+                        status: 'dibatalkan',
+                        deadline: null,
+                        expired: true,
+                        snapToken: null,
+                    };
+                }
 
-            if (!res.ok) {
+                if (!res.ok) {
+                    return null;
+                }
+
+                const data = await res.json();
+                const status = data.status_verifikasi;
+                if (
+                    status !== 'menunggu' &&
+                    status !== 'terverifikasi' &&
+                    status !== 'dibatalkan' &&
+                    status !== 'ditolak'
+                ) {
+                    return null;
+                }
+
+                return {
+                    status: data.deleted ? 'dibatalkan' : status,
+                    deadline:
+                        typeof data.payment_expires_at === 'string'
+                            ? data.payment_expires_at
+                            : null,
+                    expired: Boolean(data.is_expired || data.deleted),
+                    snapToken:
+                        typeof data.snap_token === 'string'
+                            ? data.snap_token
+                            : null,
+                };
+            } catch {
                 return null;
             }
-
-            const data = await res.json();
-            return {
-                expired: Boolean(data.is_expired || data.deleted),
-                verified: data.status_verifikasi === 'terverifikasi',
-                deleted: Boolean(data.deleted),
-            };
-        } catch {
-            return null;
-        } finally {
-            isSyncingRef.current = false;
-        }
+        })().then((status) => {
+            statusRequestRef.current = null;
+            if (status) {
+                setNow(Date.now());
+                setLatestStatus(status);
+            }
+            return status;
+        });
+        statusRequestRef.current = request;
+        return request;
     }, [donasi.status_url]);
 
     // Auto-polling setiap 5 detik + cek otomatis saat kembali ke tab browser selama menunggu pembayaran
     useEffect(() => {
-        if (!isPending || isLocallyExpired || isOpeningSnap) {
+        if (!isPending || isOpeningSnap) {
             return;
         }
 
@@ -187,7 +225,7 @@ export default function DonasiInvoicePage({
                 return;
             }
 
-            if (status.verified) {
+            if (status.status === 'terverifikasi') {
                 setNotice({
                     type: 'success',
                     message: t(
@@ -196,11 +234,10 @@ export default function DonasiInvoicePage({
                     ),
                 });
                 router.reload({ only: ['donasi'] });
-            } else if (status.expired) {
-                setForceExpired(true);
             }
         };
 
+        void runSilentCheck();
         const pollInterval = window.setInterval(() => {
             void runSilentCheck();
         }, 5000);
@@ -226,26 +263,7 @@ export default function DonasiInvoicePage({
             );
             window.removeEventListener('focus', handleWindowFocus);
         };
-    }, [isPending, isLocallyExpired, isOpeningSnap, fetchLatestStatus, t]);
-
-    // Sinkronkan ke server sekali saat countdown menyentuh 00:00:00 agar donasi kedaluwarsa langsung dibersihkan
-    useEffect(() => {
-        if (!isPending || !countdown.expired || hasSyncedExpiryRef.current) {
-            return;
-        }
-
-        hasSyncedExpiryRef.current = true;
-        void fetchLatestStatus().then((status) => {
-            if (!status) {
-                return;
-            }
-            if (status.verified) {
-                router.reload({ only: ['donasi'] });
-            } else if (status.expired) {
-                setForceExpired(true);
-            }
-        });
-    }, [isPending, countdown.expired, fetchLatestStatus]);
+    }, [isPending, isOpeningSnap, fetchLatestStatus, t]);
 
     const formatRupiah = (val: number) => `Rp${val.toLocaleString('id-ID')}`;
 
@@ -267,7 +285,7 @@ export default function DonasiInvoicePage({
                 return;
             }
 
-            if (status.verified) {
+            if (status.status === 'terverifikasi') {
                 setNotice({
                     type: 'success',
                     message: t(
@@ -276,24 +294,27 @@ export default function DonasiInvoicePage({
                     ),
                 });
                 router.reload({ only: ['donasi'] });
-            } else if (status.expired) {
-                setForceExpired(true);
+            } else if (status.status === 'ditolak') {
+                setNotice({
+                    type: 'error',
+                    message: t('Pembayaran ditolak.', 'Payment was declined.'),
+                });
+            } else if (status.status === 'dibatalkan') {
                 setNotice({
                     type: 'error',
                     message: t(
-                        'Waktu pembayaran telah berakhir.',
-                        'Payment deadline has expired.',
+                        'Pembayaran telah kedaluwarsa atau dibatalkan.',
+                        'The payment has expired or was cancelled.',
                     ),
                 });
             } else {
                 setNotice({
                     type: 'pending',
                     message: t(
-                        'Status masih menunggu pembayaran. Silakan selesaikan melalui tombol Lanjutkan Pembayaran.',
-                        'Status is still awaiting payment. Please complete it using the Resume Payment button.',
+                        'Pembayaran belum dikonfirmasi oleh Midtrans.',
+                        'Midtrans has not confirmed the payment yet.',
                     ),
                 });
-                router.reload({ only: ['donasi'] });
             }
         } finally {
             setIsCheckingStatus(false);
@@ -305,8 +326,19 @@ export default function DonasiInvoicePage({
         setNotice(null);
 
         // Pastikan status di Midtrans belum lunas/kedaluwarsa sebelum membuka ulang jendela Snap
-        const latestStatus = await fetchLatestStatus();
-        if (latestStatus?.verified) {
+        const refreshedStatus = await fetchLatestStatus();
+        if (!refreshedStatus) {
+            setIsOpeningSnap(false);
+            setNotice({
+                type: 'error',
+                message: t(
+                    'Status pembayaran belum bisa diperiksa. Silakan coba lagi.',
+                    'Unable to check payment status. Please try again.',
+                ),
+            });
+            return;
+        }
+        if (refreshedStatus.status === 'terverifikasi') {
             setIsOpeningSnap(false);
             setNotice({
                 type: 'success',
@@ -319,9 +351,8 @@ export default function DonasiInvoicePage({
             return;
         }
 
-        if (latestStatus?.expired) {
+        if (refreshedStatus.expired || refreshedStatus.status !== 'menunggu') {
             setIsOpeningSnap(false);
-            setForceExpired(true);
             setNotice({
                 type: 'error',
                 message: t(
@@ -332,7 +363,7 @@ export default function DonasiInvoicePage({
             return;
         }
 
-        if (!donasi.snap_token) {
+        if (!refreshedStatus.snapToken) {
             setIsOpeningSnap(false);
             if (donasi.snap_redirect_url) {
                 window.location.href = donasi.snap_redirect_url;
@@ -341,7 +372,7 @@ export default function DonasiInvoicePage({
         }
 
         if (typeof window.snap !== 'undefined' && window.snap.pay) {
-            window.snap.pay(donasi.snap_token, {
+            window.snap.pay(refreshedStatus.snapToken, {
                 onSuccess: () => {
                     fetch(donasi.status_url)
                         .catch(() => {})
@@ -374,9 +405,11 @@ export default function DonasiInvoicePage({
                 },
                 onClose: () => {
                     setIsOpeningSnap(false);
-                    if (!formatRemainingTime(donasi.expires_at_iso).expired) {
-                        router.reload({ only: ['donasi'] });
-                    }
+                    void fetchLatestStatus().then((status) => {
+                        if (status?.status === 'terverifikasi') {
+                            router.reload({ only: ['donasi'] });
+                        }
+                    });
                 },
             });
         } else if (donasi.snap_redirect_url) {
@@ -477,7 +510,7 @@ export default function DonasiInvoicePage({
                                             )}
                                         </span>
                                     )}
-                                    {isPending && !isLocallyExpired && (
+                                    {isPending && (
                                         <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-200 bg-amber-50 px-3.5 py-1.5 font-poppins text-xs font-bold text-amber-700">
                                             <Clock className="size-4" />
                                             {t(
@@ -486,9 +519,7 @@ export default function DonasiInvoicePage({
                                             )}
                                         </span>
                                     )}
-                                    {(donasi.status_verifikasi ===
-                                        'dibatalkan' ||
-                                        isLocallyExpired) && (
+                                    {isCancelled && (
                                         <span className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-slate-100 px-3.5 py-1.5 font-poppins text-xs font-bold text-slate-600">
                                             <Ban className="size-4" />
                                             {t(
@@ -497,7 +528,7 @@ export default function DonasiInvoicePage({
                                             )}
                                         </span>
                                     )}
-                                    {donasi.status_verifikasi === 'ditolak' && (
+                                    {isDeclined && (
                                         <span className="inline-flex items-center gap-1.5 rounded-full border border-rose-200 bg-rose-50 px-3.5 py-1.5 font-poppins text-xs font-bold text-rose-700">
                                             <AlertCircle className="size-4" />
                                             {t(
@@ -510,8 +541,8 @@ export default function DonasiInvoicePage({
                             </div>
                         </div>
 
-                        {/* Countdown Banner khusus saat masih Menunggu Pembayaran */}
-                        {isPending && !isLocallyExpired && (
+                        {/* Satu countdown berdasarkan batas waktu dari server. */}
+                        {isPending && countdown && !checkoutClosed && (
                             <div className="border-b border-amber-200/70 bg-amber-50/70 px-4 py-4 sm:px-8 print:hidden">
                                 <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
                                     <div>
@@ -521,13 +552,10 @@ export default function DonasiInvoicePage({
                                                 'Complete payment before the deadline expires',
                                             )}
                                         </p>
-                                        {donasi.expires_at_iso && (
+                                        {deadline && (
                                             <p className="mt-0.5 font-sans text-xs text-amber-800">
                                                 {t('Batas waktu:', 'Deadline:')}{' '}
-                                                {formatDateTime(
-                                                    donasi.expires_at_iso,
-                                                    lang,
-                                                )}
+                                                {formatDateTime(deadline, lang)}
                                             </p>
                                         )}
                                     </div>
@@ -536,7 +564,7 @@ export default function DonasiInvoicePage({
                                             {t('Sisa Waktu', 'Remaining')}
                                         </span>
                                         <span className="font-mono text-lg font-bold text-amber-900 tabular-nums">
-                                            {countdown.text}
+                                            {countdown}
                                         </span>
                                     </div>
                                 </div>
@@ -676,16 +704,28 @@ export default function DonasiInvoicePage({
                                 )}
                             </div>
 
-                            {/* Pesan status bila expired / ditolak */}
-                            {(donasi.status_verifikasi === 'dibatalkan' ||
-                                donasi.status_verifikasi === 'ditolak' ||
-                                isLocallyExpired) && (
+                            {isPending && checkoutClosed && (
+                                <div className="mt-6 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-xs leading-relaxed text-amber-900 sm:text-sm print:hidden">
+                                    {t(
+                                        'Waktu bayar telah habis. Status akhir pembayaran masih dikonfirmasi oleh Midtrans.',
+                                        'The payment window has ended. Midtrans is still confirming the final status.',
+                                    )}
+                                </div>
+                            )}
+
+                            {(isCancelled || isDeclined) && (
                                 <div className="mt-6 rounded-2xl border border-slate-200 bg-slate-50 p-4 text-xs leading-relaxed text-slate-600 sm:text-sm print:hidden">
-                                    {donasi.catatan_verifikasi ||
-                                        t(
-                                            'Batas waktu pembayaran untuk transaksi ini telah berakhir atau dibatalkan. Silakan buat pengajuan donasi baru apabila Anda masih ingin berdonasi.',
-                                            'The payment window for this transaction has expired or been cancelled. Please start a new donation if you still wish to contribute.',
-                                        )}
+                                    {(!latestStatus &&
+                                        donasi.catatan_verifikasi) ||
+                                        (isDeclined
+                                            ? t(
+                                                  'Pembayaran ditolak. Silakan coba lagi dengan pengajuan baru.',
+                                                  'Payment was declined. Please start a new donation to try again.',
+                                              )
+                                            : t(
+                                                  'Batas waktu pembayaran untuk transaksi ini telah berakhir atau dibatalkan. Silakan buat pengajuan donasi baru apabila Anda masih ingin berdonasi.',
+                                                  'The payment window for this transaction has expired or been cancelled. Please start a new donation if you still wish to contribute.',
+                                              ))}
                                 </div>
                             )}
 
@@ -706,7 +746,7 @@ export default function DonasiInvoicePage({
                                 </Link>
 
                                 <div className="flex flex-col gap-3 sm:flex-row">
-                                    {isPending && !isLocallyExpired && (
+                                    {isPending && (
                                         <>
                                             <button
                                                 type="button"
@@ -727,7 +767,7 @@ export default function DonasiInvoicePage({
                                                 </span>
                                             </button>
 
-                                            {donasi.can_resume && (
+                                            {canResume && !checkoutClosed && (
                                                 <button
                                                     type="button"
                                                     onClick={
@@ -768,11 +808,7 @@ export default function DonasiInvoicePage({
                                         </button>
                                     )}
 
-                                    {(donasi.status_verifikasi ===
-                                        'dibatalkan' ||
-                                        donasi.status_verifikasi ===
-                                            'ditolak' ||
-                                        isLocallyExpired) && (
+                                    {(isCancelled || isDeclined) && (
                                         <Link
                                             href="/donasi"
                                             prefetch={false}
