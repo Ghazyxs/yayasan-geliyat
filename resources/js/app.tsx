@@ -8,7 +8,9 @@ import { initializeTheme } from '@/hooks/use-appearance';
 type LayoutComponent = ComponentType<{ children: ReactNode }>;
 type PageComponent = ComponentType<Record<string, unknown>>;
 
-const appName = import.meta.env.VITE_APP_NAME || 'Laravel';
+const envAppName = import.meta.env.VITE_APP_NAME;
+const appName =
+    envAppName && envAppName !== 'Laravel' ? envAppName : 'Yayasan Geliyat';
 
 const loadedLayouts: {
     app?: LayoutComponent;
@@ -38,13 +40,13 @@ async function preloadLayouts(name: string): Promise<void> {
             loadedLayouts.app
                 ? Promise.resolve()
                 : import('@/layouts/app-layout').then((m) => {
-                      loadedLayouts.app = m.default;
-                  }),
+                    loadedLayouts.app = m.default;
+                }),
             loadedLayouts.settings
                 ? Promise.resolve()
                 : import('@/layouts/settings/layout').then((m) => {
-                      loadedLayouts.settings = m.default;
-                  }),
+                    loadedLayouts.settings = m.default;
+                }),
         ]);
         return;
     }
@@ -55,7 +57,15 @@ async function preloadLayouts(name: string): Promise<void> {
 }
 
 void createInertiaApp({
-    title: (title) => (title ? `${title} - ${appName}` : appName),
+    title: (title) => {
+        if (!title) {
+            return 'Yayasan Geliyat Mahdiesa Nahate';
+        }
+
+        return title.toLowerCase().includes('geliyat')
+            ? title
+            : `${title} - ${appName}`;
+    },
     resolve: async (name) => {
         const [page] = await Promise.all([
             resolvePageComponent<{ default: PageComponent }>(
