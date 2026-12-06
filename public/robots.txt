@@ -1,2 +1,12 @@
 User-agent: *
-Disallow:
+Allow: /
+Disallow: /admin/
+Disallow: /dashboard
+Disallow: /login
+Disallow: /settings/
+Disallow: /donasi/invoice/
+Disallow: /donasi/status/
+Disallow: /midtrans/
+Disallow: /api/
+
+Sitemap: https://geliyat.or.id/sitemap.xml

@@ -1,9 +1,36 @@
+@php
+    $seo = $seo ?? \App\Support\Seo::defaults();
+@endphp
 <!DOCTYPE html>
-<html lang="{{ str_replace('_', '-', app()->getLocale()) }}" @class(['dark' => ($appearance ?? 'system') == 'dark'])>
+<html lang="{{ $seo['html_lang'] ?? 'id' }}" @class(['dark' => ($appearance ?? 'system') == 'dark'])>
     <head>
         <meta charset="utf-8">
         <meta name="viewport" content="width=device-width, initial-scale=1">
         <meta name="csrf-token" content="{{ csrf_token() }}">
+        <meta name="theme-color" content="#14bace">
+
+        <meta name="description" content="{{ $seo['description'] }}" inertia="description">
+        <meta name="robots" content="{{ $seo['robots'] }}" inertia="robots">
+        <link rel="canonical" href="{{ $seo['canonical'] }}" inertia="canonical">
+
+        {{-- Open Graph / WhatsApp / Facebook --}}
+        <meta property="og:site_name" content="{{ $seo['site_name'] }}">
+        <meta property="og:locale" content="{{ $seo['locale'] }}">
+        <meta property="og:type" content="{{ $seo['og_type'] }}" inertia="og:type">
+        <meta property="og:title" content="{{ $seo['title'] }}" inertia="og:title">
+        <meta property="og:description" content="{{ $seo['description'] }}" inertia="og:description">
+        <meta property="og:url" content="{{ $seo['canonical'] }}" inertia="og:url">
+        <meta property="og:image" content="{{ $seo['image'] }}" inertia="og:image">
+
+        {{-- Twitter / X Card --}}
+        <meta name="twitter:card" content="summary_large_image">
+        <meta name="twitter:title" content="{{ $seo['title'] }}" inertia="twitter:title">
+        <meta name="twitter:description" content="{{ $seo['description'] }}" inertia="twitter:description">
+        <meta name="twitter:image" content="{{ $seo['image'] }}" inertia="twitter:image">
+
+        @foreach ($seo['json_ld'] ?? [] as $schema)
+            <script type="application/ld+json">{!! json_encode($schema, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) !!}</script>
+        @endforeach
 
         {{-- Inline script to detect system dark mode preference and apply it immediately --}}
         <script>
@@ -61,7 +88,7 @@
         @viteReactRefresh
         @vite(['resources/css/app.css', 'resources/js/app.tsx', "resources/js/pages/{$page['component']}.tsx"])
         <x-inertia::head>
-            <title>{{ config('app.name', 'Laravel') }}</title>
+            <title>{{ $seo['title'] ?? config('app.name', 'Yayasan Geliyat Mahdiesa Nahate') }}</title>
         </x-inertia::head>
     </head>
     <body class="font-sans antialiased">
