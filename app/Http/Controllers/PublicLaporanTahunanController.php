@@ -2,141 +2,87 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\Kegiatan;
 use App\Models\LaporanTahunan;
-use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\Request;
-use Illuminate\Http\Response as HttpResponse;
+use Illuminate\Support\Facades\Storage;
 use Inertia\Inertia;
 use Inertia\Response;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
 class PublicLaporanTahunanController extends Controller
 {
     /**
-     * Tampilkan halaman arsip Laporan Kegiatan Tahunan Yayasan Geliyat.
+     * Tampilkan halaman arsip Laporan Tahunan yang sudah diunggah dan dipublikasikan oleh admin.
      */
     public function index(Request $request): Response
     {
-        // 1. Ambil seluruh tahun yang ada di database kegiatan & laporan
-        $kegiatanDates = Kegiatan::query()
-            ->whereNotNull('tanggal_kegiatan')
-            ->toBase()
-            ->pluck('tanggal_kegiatan');
-
-        $kegiatanCountByYear = [];
-        foreach ($kegiatanDates as $tanggal) {
-            $year = (int) substr((string) $tanggal, 0, 4);
-            if ($year > 0) {
-                $kegiatanCountByYear[$year] = ($kegiatanCountByYear[$year] ?? 0) + 1;
-            }
-        }
-
-        $kegiatanYears = collect(array_keys($kegiatanCountByYear));
-
-        $laporanYears = LaporanTahunan::query()
+        $publishedReports = LaporanTahunan::query()
             ->where('is_published', true)
-            ->pluck('tahun');
+            ->whereNotNull('file_path')
+            ->orderByDesc('tahun')
+            ->orderByDesc('id')
+            ->get()
+            ->filter(fn (LaporanTahunan $laporan) => Storage::disk('public')->exists((string) $laporan->file_path))
+            ->values();
 
-        $availableYears = $kegiatanYears->concat($laporanYears)
+        $availableYears = $publishedReports
+            ->pluck('tahun')
             ->unique()
-            ->sortDesc()
             ->values()
             ->all();
 
-        if (empty($availableYears)) {
-            $availableYears = [(int) now()->year];
-        }
-
-        $defaultYear = $availableYears[0];
-        $selectedYear = (int) $request->input('tahun', $defaultYear);
-
-        $laporanMap = LaporanTahunan::query()
-            ->whereIn('tahun', $availableYears)
-            ->get()
-            ->keyBy('tahun');
-
-        // Siapkan daftar dokumen laporan per tahun
-        $laporanList = collect($availableYears)->map(function ($thn) use ($laporanMap, $kegiatanCountByYear) {
-            $tahunInt = (int) $thn;
-            $laporan = $laporanMap->get($tahunInt) ?? LaporanTahunan::buildDefault($tahunInt);
-
+        $laporanList = $publishedReports->map(function (LaporanTahunan $laporan) {
             $tglTerbit = $laporan->tanggal_penerbitan
                 ? $laporan->tanggal_penerbitan->translatedFormat('d F Y')
-                : "31 Desember {$tahunInt}";
+                : ($laporan->created_at?->translatedFormat('d F Y') ?? "Tahun {$laporan->tahun}");
 
             return [
-                'tahun' => $tahunInt,
+                'id' => $laporan->id,
+                'tahun' => $laporan->tahun,
                 'judul' => $laporan->judul,
-                'nomor_dokumen' => $laporan->nomor_dokumen ?: sprintf('01/LKT/YGM/XII/%04d', $tahunInt),
+                'ringkasan' => $laporan->ringkasan,
                 'tanggal_penerbitan' => $tglTerbit,
-                'tanggal_iso' => $laporan->tanggal_penerbitan?->format('Y-m-d') ?: "{$tahunInt}-12-31",
-                'jumlah_kegiatan' => $kegiatanCountByYear[$tahunInt] ?? 0,
-                'penandatangan' => $laporan->penandatangan_ketua,
-                'ringkasan' => $laporan->latar_belakang,
-                'preview_url' => route('laporan-tahunan.preview', $tahunInt),
-                'download_url' => route('laporan-tahunan.download', $tahunInt),
+                'file_name' => $laporan->file_name,
+                'file_size' => $laporan->formatted_file_size,
+                'preview_url' => route('laporan-tahunan.preview', $laporan),
+                'download_url' => route('laporan-tahunan.download', $laporan),
             ];
-        })->values()->all();
+        })->all();
 
         return Inertia::render('public/laporan-tahunan', [
-            'selectedYear' => $selectedYear,
             'availableYears' => $availableYears,
             'laporanList' => $laporanList,
         ]);
     }
 
     /**
-     * Tampilkan pratinjau dokumen PDF laporan tahunan di browser (stream inline).
+     * Tampilkan pratinjau dokumen PDF laporan tahunan di browser (inline).
      */
-    public function preview(int $tahun): HttpResponse
+    public function preview(LaporanTahunan $laporan): BinaryFileResponse
     {
-        $pdf = $this->buildPdf($tahun);
-
-        return $pdf->stream("Laporan-Kegiatan-Tahunan-Yayasan-Geliyat-{$tahun}.pdf");
-    }
-
-    /**
-     * Unduh file dokumen PDF laporan tahunan resmi.
-     */
-    public function download(int $tahun): HttpResponse
-    {
-        $pdf = $this->buildPdf($tahun);
-
-        return $pdf->download("Laporan-Kegiatan-Tahunan-Yayasan-Geliyat-{$tahun}.pdf");
-    }
-
-    /**
-     * Bangun objek Dompdf dengan data riil dari database.
-     */
-    private function buildPdf(int $tahun): \Barryvdh\DomPDF\PDF
-    {
-        $laporan = LaporanTahunan::getOrDefault($tahun);
-        $start = sprintf('%04d-01-01', $tahun);
-        $end = sprintf('%04d-12-31', $tahun);
-
-        $kegiatanList = Kegiatan::query()
-            ->with(['bidang:id,kode,nama', 'pembuat:id,name'])
-            ->whereBetween('tanggal_kegiatan', [$start, $end])
-            ->orderBy('tanggal_kegiatan', 'asc')
-            ->orderBy('id', 'asc')
-            ->get();
-
-        $hasGd = extension_loaded('gd');
-        $logoPath = public_path('images/logo.png');
-        $logoBase64 = '';
-        if ($hasGd && file_exists($logoPath)) {
-            $logoBase64 = 'data:image/png;base64,'.base64_encode((string) file_get_contents($logoPath));
+        if (! $laporan->is_published || ! $laporan->file_path || ! Storage::disk('public')->exists($laporan->file_path)) {
+            abort(404, 'Dokumen laporan tahunan tidak tersedia.');
         }
 
-        $pdf = Pdf::loadView('pdf.laporan-tahunan', [
-            'laporan' => $laporan,
-            'kegiatanList' => $kegiatanList,
-            'logoBase64' => $logoBase64,
-            'hasGd' => $hasGd,
+        $downloadName = "Laporan-Tahunan-Yayasan-Geliyat-{$laporan->tahun}.pdf";
+
+        return response()->file(Storage::disk('public')->path($laporan->file_path), [
+            'Content-Type' => 'application/pdf',
+            'Content-Disposition' => 'inline; filename="'.$downloadName.'"',
         ]);
+    }
 
-        $pdf->setPaper('a4', 'portrait');
+    /**
+     * Unduh file dokumen PDF laporan tahunan resmi yang diunggah admin.
+     */
+    public function download(LaporanTahunan $laporan): BinaryFileResponse
+    {
+        if (! $laporan->is_published || ! $laporan->file_path || ! Storage::disk('public')->exists($laporan->file_path)) {
+            abort(404, 'Dokumen laporan tahunan tidak tersedia.');
+        }
 
-        return $pdf;
+        $downloadName = "Laporan-Tahunan-Yayasan-Geliyat-{$laporan->tahun}.pdf";
+
+        return response()->download(Storage::disk('public')->path($laporan->file_path), $downloadName);
     }
 }

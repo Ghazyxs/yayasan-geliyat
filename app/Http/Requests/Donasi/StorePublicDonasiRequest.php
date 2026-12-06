@@ -28,7 +28,8 @@ class StorePublicDonasiRequest extends FormRequest
         }
 
         if ($this->has('email') && is_string($this->input('email'))) {
-            $this->merge(['email' => trim($this->input('email'))]);
+            $trimmedEmail = trim($this->input('email'));
+            $this->merge(['email' => $trimmedEmail === '' ? null : $trimmedEmail]);
         }
 
         if ($this->has('nominal') && is_string($this->input('nominal'))) {
@@ -47,7 +48,7 @@ class StorePublicDonasiRequest extends FormRequest
         return [
             'nama_donatur' => ['required', 'string', 'max:255', 'regex:/\A[\p{L} ]+\z/u'],
             'no_whatsapp' => ['nullable', 'string', 'max:30', 'regex:/^[0-9+\-\s()]{8,25}$/'],
-            'email' => ['required', 'email', 'max:255'],
+            'email' => ['nullable', 'email', 'max:255'],
             'nominal' => ['required', 'integer', 'min:1000', 'max:500000000'],
             'pesan_doa' => ['nullable', 'string', 'max:1000'],
             'jenis_donasi' => ['nullable', 'string', Rule::in(Donasi::JENIS_DONASI_LIST)],
@@ -115,7 +116,6 @@ class StorePublicDonasiRequest extends FormRequest
         return [
             'nama_donatur.required' => 'Nama donatur wajib diisi.',
             'nama_donatur.regex' => 'Nama donatur hanya boleh berisi huruf dan spasi.',
-            'email.required' => 'Alamat email wajib diisi untuk pengiriman bukti invoice.',
             'email.email' => 'Format alamat email tidak valid.',
             'no_whatsapp.required' => 'Nomor WhatsApp wajib diisi.',
             'no_whatsapp.regex' => 'Format nomor WhatsApp tidak valid.',

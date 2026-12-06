@@ -41,8 +41,8 @@ const DEFAULT_NOMINAL_OPTIONS: number[] = [
 const ALUR_BERDONASI_ID = [
     {
         num: '1',
-        title: 'Isi Identitas & Email',
-        desc: 'Masukkan nama Anda (atau pilih Hamba Allah) serta alamat email aktif untuk pengiriman tautan pembayaran dan bukti invoice resmi.',
+        title: 'Isi Identitas Donatur',
+        desc: 'Masukkan nama Anda (atau pilih Hamba Allah). Alamat email bersifat opsional jika ingin menerima invoice di email.',
     },
     {
         num: '2',
@@ -56,16 +56,16 @@ const ALUR_BERDONASI_ID = [
     },
     {
         num: '4',
-        title: 'Invoice Terkirim ke Email',
-        desc: 'Setelah pembayaran terverifikasi otomatis, bukti invoice resmi donasi dikirim langsung ke email Anda.',
+        title: 'Terima Bukti Invoice',
+        desc: 'Setelah pembayaran terverifikasi otomatis, bukti invoice langsung tampil di layar dan dikirim ke email bila dicantumkan.',
     },
 ];
 
 const ALUR_BERDONASI_EN = [
     {
         num: '1',
-        title: 'Enter Identity & Email',
-        desc: 'Enter your name (or select Anonymous / Hamba Allah) and an active email address for your payment continuation link and official invoice.',
+        title: 'Enter Donor Details',
+        desc: 'Enter your name (or select Anonymous / Hamba Allah). Email is optional if you want to receive the invoice by email.',
     },
     {
         num: '2',
@@ -79,8 +79,8 @@ const ALUR_BERDONASI_EN = [
     },
     {
         num: '4',
-        title: 'Invoice Sent to Email',
-        desc: 'Once payment is verified automatically, an official donation invoice is sent directly to your email.',
+        title: 'Receive Official Invoice',
+        desc: 'Once payment is verified automatically, your official invoice appears on screen and is emailed if provided.',
     },
 ];
 
@@ -88,7 +88,7 @@ const ALUR_BERDONASI_MOBILE_ID = [
     {
         num: '1',
         title: 'Isi Data',
-        desc: 'Masukkan nama (atau Hamba Allah) & email aktif.',
+        desc: 'Masukkan nama (atau Hamba Allah), email opsional.',
     },
     {
         num: '2',
@@ -103,7 +103,7 @@ const ALUR_BERDONASI_MOBILE_ID = [
     {
         num: '4',
         title: 'Terima Invoice',
-        desc: 'Bukti resmi otomatis dikirim ke email.',
+        desc: 'Bukti resmi tampil di layar & email (opsional).',
     },
 ];
 
@@ -111,7 +111,7 @@ const ALUR_BERDONASI_MOBILE_EN = [
     {
         num: '1',
         title: 'Fill Details',
-        desc: 'Enter your name (or Anonymous) & active email.',
+        desc: 'Enter your name (or Anonymous), email optional.',
     },
     {
         num: '2',
@@ -126,7 +126,7 @@ const ALUR_BERDONASI_MOBILE_EN = [
     {
         num: '4',
         title: 'Get Invoice',
-        desc: 'Official receipt is emailed automatically.',
+        desc: 'Official receipt shown on screen & email (optional).',
     },
 ];
 
@@ -270,12 +270,7 @@ export default function DonasiPage({
             );
         }
 
-        if (!email.trim()) {
-            errors.email = t(
-                'Alamat email wajib diisi untuk pengiriman bukti invoice.',
-                'Email address is required to send your donation invoice.',
-            );
-        } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
+        if (email.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
             errors.email = t(
                 'Format alamat email tidak valid.',
                 'Invalid email address format.',
@@ -322,7 +317,7 @@ export default function DonasiPage({
                     nama_donatur: isHambaAllah
                         ? 'Hamba Allah'
                         : namaDonatur.trim(),
-                    email: email.trim(),
+                    email: email.trim() || undefined,
                     nominal: nominal,
                     pesan_doa: pesanDoa.trim() || undefined,
                 }),
@@ -786,14 +781,18 @@ export default function DonasiPage({
                                                         'Alamat Email',
                                                         'Email Address',
                                                     )}{' '}
-                                                    <span className="text-rose-500">
-                                                        *
+                                                    <span className="font-normal text-slate-400">
+                                                        (
+                                                        {t(
+                                                            'Opsional',
+                                                            'Optional',
+                                                        )}
+                                                        )
                                                     </span>
                                                 </label>
                                                 <input
                                                     id="email"
                                                     type="email"
-                                                    required
                                                     placeholder={t(
                                                         'Contoh: donatur@email.com',
                                                         'e.g. donor@email.com',
@@ -820,8 +819,8 @@ export default function DonasiPage({
                                                 />
                                                 <p className="mt-1.5 font-sans text-[11px] text-slate-500">
                                                     {t(
-                                                        'Untuk pengiriman tautan bayar & bukti invoice.',
-                                                        'For payment link & official invoice delivery.',
+                                                        'Isi jika ingin menerima bukti invoice & link pembayaran via email.',
+                                                        'Fill in if you want to receive the official invoice & payment link via email.',
                                                     )}
                                                 </p>
                                                 {fieldErrors.email && (

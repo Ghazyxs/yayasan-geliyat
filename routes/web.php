@@ -33,10 +33,10 @@ Route::get('/kegiatan/{kegiatan}', [PublicKegiatanController::class, 'show'])->n
 Route::get('/berita-umum', [PublicBeritaUmumController::class, 'index'])->name('berita-umum');
 Route::get('/berita-umum/{slug}', [PublicBeritaUmumController::class, 'show'])->name('berita-umum.show');
 Route::get('/laporan-tahunan', [PublicLaporanTahunanController::class, 'index'])->name('laporan-tahunan');
-Route::get('/laporan-tahunan/{tahun}/preview', [PublicLaporanTahunanController::class, 'preview'])
+Route::get('/laporan-tahunan/{laporan}/preview', [PublicLaporanTahunanController::class, 'preview'])
     ->middleware('throttle:30,1')
     ->name('laporan-tahunan.preview');
-Route::get('/laporan-tahunan/{tahun}/download', [PublicLaporanTahunanController::class, 'download'])
+Route::get('/laporan-tahunan/{laporan}/download', [PublicLaporanTahunanController::class, 'download'])
     ->middleware('throttle:30,1')
     ->name('laporan-tahunan.download');
 Route::get('/rekap-kegiatan', fn () => redirect()->route('laporan-tahunan'));
@@ -93,9 +93,11 @@ Route::middleware(['auth', 'role:admin,super_admin'])->group(function () {
         Route::delete('berita-umum/{berita_umum}', [KegiatanController::class, 'destroyBeritaUmum'])->name('berita-umum.destroy');
 
         Route::get('laporan', [LaporanTahunanAdminController::class, 'index'])->name('laporan');
-        Route::put('laporan/{tahun}', [LaporanTahunanAdminController::class, 'update'])->name('laporan.update');
-        Route::get('laporan/{tahun}/preview', [LaporanTahunanAdminController::class, 'preview'])->name('laporan.preview');
-        Route::get('laporan/{tahun}/download', [LaporanTahunanAdminController::class, 'download'])->name('laporan.download');
+        Route::post('laporan', [LaporanTahunanAdminController::class, 'store'])->name('laporan.store');
+        Route::match(['put', 'patch'], 'laporan/{laporan}', [LaporanTahunanAdminController::class, 'update'])->name('laporan.update');
+        Route::delete('laporan/{laporan}', [LaporanTahunanAdminController::class, 'destroy'])->name('laporan.destroy');
+        Route::get('laporan/{laporan}/preview', [LaporanTahunanAdminController::class, 'preview'])->name('laporan.preview');
+        Route::get('laporan/{laporan}/download', [LaporanTahunanAdminController::class, 'download'])->name('laporan.download');
 
         // Super Admin Restricted Modules
         Route::middleware(['role:super_admin'])->group(function () {
