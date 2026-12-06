@@ -1,5 +1,6 @@
 import { Head, Link } from '@inertiajs/react';
 import { ArrowLeft, Calendar, User } from 'lucide-react';
+import { ProtectedImage } from '@/components/public/protected-image';
 import PublicLayout from '@/layouts/public-layout';
 import { useLanguage } from '@/hooks/use-language';
 import type { BeritaUmumItem } from './berita-umum';
@@ -52,9 +53,10 @@ export default function BeritaUmumDetail({
 
                             {berita.gambar_url && (
                                 <div className="mt-5 overflow-hidden rounded-2xl border border-[#e4eaec] bg-gray-50 sm:mt-6">
-                                    <img
+                                    <ProtectedImage
                                         src={berita.gambar_url}
                                         alt={berita.judul}
+                                        wrapperClassName="relative w-full"
                                         className="max-h-[260px] w-full object-cover sm:max-h-[400px] lg:max-h-[460px]"
                                     />
                                 </div>

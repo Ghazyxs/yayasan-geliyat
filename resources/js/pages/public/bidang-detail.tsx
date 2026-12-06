@@ -8,6 +8,7 @@ import {
     UserCheck,
     Users,
 } from 'lucide-react';
+import { ProtectedImage } from '@/components/public/protected-image';
 import PublicLayout from '@/layouts/public-layout';
 import { useLanguage } from '@/hooks/use-language';
 import { BidangIconBadge } from '@/components/bidang-icon';
@@ -349,12 +350,12 @@ export default function BidangDetailPage({
                                 >
                                     <div>
                                         <div className="relative aspect-[16/10] w-full overflow-hidden bg-gray-100">
-                                            <img
+                                            <ProtectedImage
                                                 src={act.gambar}
                                                 alt={act.judul}
                                                 className="size-full object-cover transition-transform duration-300 group-hover:scale-105"
                                             />
-                                            <span className="absolute top-3 left-3 rounded-md bg-white/95 px-2.5 py-1 text-[10px] font-bold tracking-wider text-[#087f8c] uppercase shadow-xs">
+                                            <span className="absolute top-3 left-3 z-[2] rounded-md bg-white/95 px-2.5 py-1 text-[10px] font-bold tracking-wider text-[#087f8c] uppercase shadow-xs">
                                                 {translateCategory(
                                                     act.kategori,
                                                 )}

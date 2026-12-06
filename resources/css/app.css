@@ -170,6 +170,13 @@ html body[data-scroll-locked] {
         -ms-overflow-style: none;
         scrollbar-width: none;
     }
+
+    .protected-media {
+        user-select: none;
+        -webkit-user-select: none;
+        -webkit-touch-callout: none;
+        -webkit-user-drag: none;
+    }
 }
 
 @media (prefers-reduced-motion: no-preference) {
