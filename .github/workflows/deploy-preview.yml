@@ -43,6 +43,9 @@ jobs:
           php artisan key:generate
 
       - name: Build frontend assets
+        env:
+          APP_ENV: production
+          APP_DEBUG: false
         run: |
           npm ci
           npm run build

@@ -7,6 +7,7 @@ use Illuminate\Database\Eloquent\Attributes\Table;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Storage;
 
 /**
  * Model Arsip Dokumen Laporan Tahunan Yayasan Geliyat (berbasis unggahan PDF).
@@ -50,6 +51,43 @@ class LaporanTahunan extends Model
     public function pembuat(): BelongsTo
     {
         return $this->belongsTo(User::class, 'created_by');
+    }
+
+    /**
+     * Tentukan disk penyimpanan file PDF laporan (prioritas disk privat `local`,
+     * dengan fallback `public` untuk kompatibilitas file unggahan lama).
+     */
+    public function resolveStorageDisk(): ?string
+    {
+        if (! is_string($this->file_path) || $this->file_path === '') {
+            return null;
+        }
+
+        if (Storage::disk('local')->exists($this->file_path)) {
+            return 'local';
+        }
+
+        if (Storage::disk('public')->exists($this->file_path)) {
+            return 'public';
+        }
+
+        return null;
+    }
+
+    /**
+     * Hapus berkas PDF laporan dari disk penyimpanan tempat file berada.
+     */
+    public static function deleteStoredFile(?string $path): void
+    {
+        if (! is_string($path) || $path === '') {
+            return;
+        }
+
+        foreach (['local', 'public'] as $disk) {
+            if (Storage::disk($disk)->exists($path)) {
+                Storage::disk($disk)->delete($path);
+            }
+        }
     }
 
     /**

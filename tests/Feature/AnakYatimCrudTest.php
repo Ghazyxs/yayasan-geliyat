@@ -183,7 +183,7 @@ test('super admin can perform full crud with private document uploads and encryp
     expect($sensitiveRes->json('data.no_kk'))->toBe('3273000011112222');
     expect($sensitiveRes->json('data.alamat_detail'))->toBe('Jl. Cigending Raya No. 12 RT 01 RW 04');
 
-    // Dokumen privat hanya dapat diakses sesuai hak akses
+    // Dokumen privat dapat diakses seragam oleh Super Admin & Admin Bidang yang mengasuh anak tersebut
     $this->actingAs($this->superAdmin)
         ->get(route('admin.anak-yatim.dokumen', [$anak->id, 'foto']))
         ->assertOk();
@@ -194,6 +194,20 @@ test('super admin can perform full crud with private document uploads and encryp
         ->get(route('admin.anak-yatim.dokumen', [$anak->id, 'foto']))
         ->assertOk();
     $this->actingAs($this->adminPendidikan)
+        ->get(route('admin.anak-yatim.dokumen', [$anak->id, 'kk']))
+        ->assertOk();
+
+    // Admin bidang lain yang tidak mengasuh anak tersebut tetap ditolak (403)
+    $bidangEkonomi = Bidang::where('kode', Bidang::EKONOMI)->firstOrFail();
+    $adminEkonomi = User::create([
+        'name' => 'Admin Ekonomi',
+        'email' => 'admin.ekonomi.crud@geliyat.or.id',
+        'password' => 'secret123',
+        'role' => 'admin',
+        'bidang_id' => $bidangEkonomi->id,
+        'is_active' => true,
+    ]);
+    $this->actingAs($adminEkonomi)
         ->get(route('admin.anak-yatim.dokumen', [$anak->id, 'kk']))
         ->assertForbidden();
 

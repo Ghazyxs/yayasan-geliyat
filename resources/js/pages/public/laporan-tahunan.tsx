@@ -86,10 +86,11 @@ export default function LaporanTahunanPage({
                                 <button
                                     type="button"
                                     onClick={() => setFilterYear('all')}
-                                    className={`rounded-xl px-3 py-1.5 font-poppins text-xs font-bold transition sm:px-4 sm:py-2 ${filterYear === 'all'
+                                    className={`rounded-xl px-3 py-1.5 font-poppins text-xs font-bold transition sm:px-4 sm:py-2 ${
+                                        filterYear === 'all'
                                             ? 'bg-[#087f8c] text-white shadow-xs'
                                             : 'border border-[#e4eaec] bg-slate-50 text-slate-600 hover:bg-white hover:text-[#087f8c]'
-                                        }`}
+                                    }`}
                                 >
                                     {t('Semua Tahun', 'All Years')} (
                                     {laporanList.length})
@@ -99,10 +100,11 @@ export default function LaporanTahunanPage({
                                         key={year}
                                         type="button"
                                         onClick={() => setFilterYear(year)}
-                                        className={`rounded-xl px-3 py-1.5 font-poppins text-xs font-bold transition sm:px-4 sm:py-2 ${filterYear === year
+                                        className={`rounded-xl px-3 py-1.5 font-poppins text-xs font-bold transition sm:px-4 sm:py-2 ${
+                                            filterYear === year
                                                 ? 'bg-[#087f8c] text-white shadow-xs'
                                                 : 'border border-[#e4eaec] bg-slate-50 text-slate-600 hover:bg-white hover:text-[#087f8c]'
-                                            }`}
+                                        }`}
                                     >
                                         {t(`Tahun ${year}`, `Year ${year}`)}
                                     </button>
@@ -145,9 +147,9 @@ export default function LaporanTahunanPage({
                                                         {doc.file_size
                                                             ? `PDF • ${doc.file_size}`
                                                             : t(
-                                                                'Dokumen PDF',
-                                                                'PDF Document',
-                                                            )}
+                                                                  'Dokumen PDF',
+                                                                  'PDF Document',
+                                                              )}
                                                     </span>
                                                 </div>
 

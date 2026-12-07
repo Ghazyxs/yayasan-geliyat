@@ -40,7 +40,7 @@ function generateMidtransSignature(string $orderId, string $statusCode, string $
     return hash('sha512', $orderId.$statusCode.$grossAmount.$serverKey);
 }
 
-test('public donation submission requires valid email, allows null whatsapp, requests Snap Token, and sends pending email once', function () {
+test('public donation submission allows optional email and null whatsapp, rejects invalid email format, requests Snap Token, and sends pending email once', function () {
     Mail::fake();
 
     Http::fake([
@@ -50,13 +50,19 @@ test('public donation submission requires valid email, allows null whatsapp, req
         ], 201),
     ]);
 
-    // Tolak jika email kosong atau format tidak valid
+    // Email bersifat opsional: tanpa email tetap berhasil dan tidak mengirim email pending
     $this->postJson(route('donasi.store'), [
         'nama_donatur' => 'Ahmad Tanpa Email',
         'nominal' => 50000,
-    ])->assertUnprocessable()
-        ->assertJsonValidationErrors(['email']);
+    ])->assertOk()
+        ->assertJson([
+            'status' => 'success',
+            'nama_donatur' => 'Ahmad Tanpa Email',
+            'nominal' => 50000,
+        ]);
+    Mail::assertNothingSent();
 
+    // Tolak jika email diisi dengan format yang tidak valid
     $this->postJson(route('donasi.store'), [
         'nama_donatur' => 'Ahmad Email Salah',
         'email' => 'bukan-email-valid',
@@ -770,4 +776,57 @@ test('expire webhook reconciles with Midtrans instead of deleting an already set
 
     expect($donasi->refresh()->status_verifikasi)->toBe(Donasi::STATUS_TERVERIFIKASI);
     Mail::assertSent(DonasiInvoiceMail::class, 1);
+});
+
+test('midtrans webhook rejects mismatched gross_amount and marks refunded donations as dibatalkan', function () {
+    Mail::fake();
+    $serverKey = (string) config('services.midtrans.server_key');
+
+    $donasi = Donasi::create([
+        'kode_donasi' => 'DON-20261207-AMT001',
+        'nama_donatur' => 'Donatur Nominal',
+        'email_donatur' => 'nominal@example.com',
+        'jenis_donasi' => Donasi::JENIS_DONASI_UMUM,
+        'rekening_tujuan' => Donasi::REKENING_DEFAULT_PUBLIK,
+        'nominal' => 100000,
+        'metode_pembayaran' => Donasi::METODE_MIDTRANS,
+        'status_verifikasi' => Donasi::STATUS_MENUNGGU,
+    ]);
+
+    // 1. Settlement dengan gross_amount berbeda dari nominal DB harus ditolak (422)
+    $this->postJson(route('midtrans.webhook'), [
+        'order_id' => $donasi->kode_donasi,
+        'status_code' => '200',
+        'gross_amount' => '1000.00',
+        'signature_key' => generateMidtransSignature($donasi->kode_donasi, '200', '1000.00', $serverKey),
+        'transaction_status' => 'settlement',
+        'payment_type' => 'qris',
+    ])->assertUnprocessable();
+
+    expect($donasi->refresh()->status_verifikasi)->toBe(Donasi::STATUS_MENUNGGU);
+    Mail::assertNothingSent();
+
+    // 2. Settlement dengan gross_amount cocok berhasil diverifikasi
+    $this->postJson(route('midtrans.webhook'), [
+        'order_id' => $donasi->kode_donasi,
+        'status_code' => '200',
+        'gross_amount' => '100000.00',
+        'signature_key' => generateMidtransSignature($donasi->kode_donasi, '200', '100000.00', $serverKey),
+        'transaction_status' => 'settlement',
+        'payment_type' => 'qris',
+    ])->assertOk();
+
+    expect($donasi->refresh()->status_verifikasi)->toBe(Donasi::STATUS_TERVERIFIKASI);
+
+    // 3. Refund dari Midtrans mengubah status donasi menjadi dibatalkan
+    $this->postJson(route('midtrans.webhook'), [
+        'order_id' => $donasi->kode_donasi,
+        'status_code' => '200',
+        'gross_amount' => '100000.00',
+        'signature_key' => generateMidtransSignature($donasi->kode_donasi, '200', '100000.00', $serverKey),
+        'transaction_status' => 'refund',
+        'payment_type' => 'qris',
+    ])->assertOk();
+
+    expect($donasi->refresh()->status_verifikasi)->toBe(Donasi::STATUS_DIBATALKAN);
 });

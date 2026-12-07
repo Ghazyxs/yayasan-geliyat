@@ -7,6 +7,7 @@ use App\Http\Controllers\Admin\LaporanTahunanAdminController;
 use App\Http\Controllers\Admin\PenggunaController;
 use App\Http\Controllers\Admin\TransaksiKeuanganController;
 use App\Http\Controllers\Api\MidtransWebhookController;
+use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\PublicBeritaUmumController;
 use App\Http\Controllers\PublicBidangController;
@@ -46,7 +47,9 @@ Route::get('/rekap-kegiatan-tahunan', fn () => redirect()->route('laporan-tahuna
 Route::inertia('/profil', 'public/profil')->name('profil');
 Route::inertia('/profil-pimpinan', 'public/profil-pimpinan')->name('profil-pimpinan');
 Route::get('/donasi', [PublicDonasiController::class, 'index'])->name('donasi');
-Route::post('/donasi', [PublicDonasiController::class, 'store'])->name('donasi.store');
+Route::post('/donasi', [PublicDonasiController::class, 'store'])
+    ->middleware('throttle:public-donasi')
+    ->name('donasi.store');
 Route::get('/donasi/status/{kode}', [PublicDonasiController::class, 'checkStatus'])
     ->middleware(['signed', 'throttle:60,1'])
     ->name('donasi.status');
@@ -54,9 +57,18 @@ Route::get('/donasi/invoice/{kode}', [PublicDonasiController::class, 'invoice'])
     ->middleware(['signed:order_id,status_code,transaction_status,action', 'throttle:60,1'])
     ->name('donasi.invoice');
 
+// Override POST /login Fortify agar:
+// 1. User yang kembali ke /login via tombol Back browser bisa langsung masuk dengan akun lain.
+// 2. Pembatasan 5x gagal login / blokir 5 menit ditangani rapi via Inertia (bukan popup 429 mentah).
+Route::post('/login', [LoginController::class, 'store'])
+    ->name('login.store');
+
 // Midtrans Webhook (CSRF-exempt)
-Route::post('/midtrans/webhook', [MidtransWebhookController::class, 'handle'])->name('midtrans.webhook');
-Route::post('/api/midtrans/webhook', [MidtransWebhookController::class, 'handle']);
+Route::post('/midtrans/webhook', [MidtransWebhookController::class, 'handle'])
+    ->middleware('throttle:120,1')
+    ->name('midtrans.webhook');
+Route::post('/api/midtrans/webhook', [MidtransWebhookController::class, 'handle'])
+    ->middleware('throttle:120,1');
 
 // Dashboard & Protected Admin/Super Admin Routes
 Route::middleware(['auth', 'role:admin,super_admin'])->group(function () {
@@ -94,15 +106,15 @@ Route::middleware(['auth', 'role:admin,super_admin'])->group(function () {
         Route::match(['put', 'patch'], 'berita-umum/{berita_umum}', [KegiatanController::class, 'updateBeritaUmum'])->name('berita-umum.update');
         Route::delete('berita-umum/{berita_umum}', [KegiatanController::class, 'destroyBeritaUmum'])->name('berita-umum.destroy');
 
-        Route::get('laporan', [LaporanTahunanAdminController::class, 'index'])->name('laporan');
-        Route::post('laporan', [LaporanTahunanAdminController::class, 'store'])->name('laporan.store');
-        Route::match(['put', 'patch'], 'laporan/{laporan}', [LaporanTahunanAdminController::class, 'update'])->name('laporan.update');
-        Route::delete('laporan/{laporan}', [LaporanTahunanAdminController::class, 'destroy'])->name('laporan.destroy');
-        Route::get('laporan/{laporan}/preview', [LaporanTahunanAdminController::class, 'preview'])->name('laporan.preview');
-        Route::get('laporan/{laporan}/download', [LaporanTahunanAdminController::class, 'download'])->name('laporan.download');
-
         // Super Admin Restricted Modules
         Route::middleware(['role:super_admin'])->group(function () {
+            Route::get('laporan', [LaporanTahunanAdminController::class, 'index'])->name('laporan');
+            Route::post('laporan', [LaporanTahunanAdminController::class, 'store'])->name('laporan.store');
+            Route::match(['put', 'patch'], 'laporan/{laporan}', [LaporanTahunanAdminController::class, 'update'])->name('laporan.update');
+            Route::delete('laporan/{laporan}', [LaporanTahunanAdminController::class, 'destroy'])->name('laporan.destroy');
+            Route::get('laporan/{laporan}/preview', [LaporanTahunanAdminController::class, 'preview'])->name('laporan.preview');
+            Route::get('laporan/{laporan}/download', [LaporanTahunanAdminController::class, 'download'])->name('laporan.download');
+
             Route::get('keuangan', [TransaksiKeuanganController::class, 'index'])->name('keuangan');
             Route::get('keuangan/{transaksi}', [TransaksiKeuanganController::class, 'show'])->name('keuangan.show');
             Route::get('keuangan/{transaksi}/bukti-nota', [TransaksiKeuanganController::class, 'buktiNota'])->name('keuangan.bukti');

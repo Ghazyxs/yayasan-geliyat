@@ -5,10 +5,13 @@ namespace App\Http\Controllers\Settings;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Settings\ProfileDeleteRequest;
 use App\Http\Requests\Settings\ProfileUpdateRequest;
+use App\Models\User;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
+use Illuminate\Database\QueryException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -44,15 +47,41 @@ class ProfileController extends Controller
     }
 
     /**
-     * Delete the user's profile.
+     * Delete the user's profile safely without leaving the system without a Super Admin
+     * or crashing after logout when audit foreign keys reference this user.
      */
     public function destroy(ProfileDeleteRequest $request): RedirectResponse
     {
         $user = $request->user();
 
-        Auth::logout();
+        if (
+            $user->isSuperAdmin()
+            && User::query()
+                ->where('role', 'super_admin')
+                ->where('is_active', true)
+                ->whereKeyNot($user->id)
+                ->doesntExist()
+        ) {
+            return back()->withErrors([
+                'password' => 'Akun Super Admin terakhir tidak dapat dihapus untuk menjaga akses administrasi yayasan.',
+            ]);
+        }
 
-        $user->delete();
+        try {
+            DB::transaction(function () use ($user): void {
+                $user->delete();
+            });
+        } catch (QueryException) {
+            return back()->withErrors([
+                'password' => 'Akun tidak dapat dihapus karena masih terhubung dengan riwayat data operasional/audit yayasan.',
+            ]);
+        }
+
+        // Kosongkan remember_token di instance memori agar SessionGuard::logout()
+        // tidak memanggil cycleRememberToken()->save() pada model yang baru dihapus.
+        $user->setRememberToken('');
+
+        Auth::logout();
 
         $request->session()->invalidate();
         $request->session()->regenerateToken();

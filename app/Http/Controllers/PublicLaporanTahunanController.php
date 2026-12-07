@@ -22,7 +22,7 @@ class PublicLaporanTahunanController extends Controller
             ->orderByDesc('tahun')
             ->orderByDesc('id')
             ->get()
-            ->filter(fn (LaporanTahunan $laporan) => Storage::disk('public')->exists((string) $laporan->file_path))
+            ->filter(fn (LaporanTahunan $laporan) => $laporan->resolveStorageDisk() !== null)
             ->values();
 
         $availableYears = $publishedReports
@@ -60,15 +60,17 @@ class PublicLaporanTahunanController extends Controller
      */
     public function preview(LaporanTahunan $laporan): BinaryFileResponse
     {
-        if (! $laporan->is_published || ! $laporan->file_path || ! Storage::disk('public')->exists($laporan->file_path)) {
+        $disk = $laporan->resolveStorageDisk();
+        if (! $laporan->is_published || ! $laporan->file_path || $disk === null) {
             abort(404, 'Dokumen laporan tahunan tidak tersedia.');
         }
 
         $downloadName = "Laporan-Tahunan-Yayasan-Geliyat-{$laporan->tahun}.pdf";
 
-        return response()->file(Storage::disk('public')->path($laporan->file_path), [
+        return response()->file(Storage::disk($disk)->path($laporan->file_path), [
             'Content-Type' => 'application/pdf',
             'Content-Disposition' => 'inline; filename="'.$downloadName.'"',
+            'X-Content-Type-Options' => 'nosniff',
         ]);
     }
 
@@ -77,12 +79,15 @@ class PublicLaporanTahunanController extends Controller
      */
     public function download(LaporanTahunan $laporan): BinaryFileResponse
     {
-        if (! $laporan->is_published || ! $laporan->file_path || ! Storage::disk('public')->exists($laporan->file_path)) {
+        $disk = $laporan->resolveStorageDisk();
+        if (! $laporan->is_published || ! $laporan->file_path || $disk === null) {
             abort(404, 'Dokumen laporan tahunan tidak tersedia.');
         }
 
         $downloadName = "Laporan-Tahunan-Yayasan-Geliyat-{$laporan->tahun}.pdf";
 
-        return response()->download(Storage::disk('public')->path($laporan->file_path), $downloadName);
+        return response()->download(Storage::disk($disk)->path($laporan->file_path), $downloadName, [
+            'X-Content-Type-Options' => 'nosniff',
+        ]);
     }
 }

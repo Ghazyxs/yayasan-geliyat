@@ -366,16 +366,51 @@ class KegiatanController extends Controller
             $gambarUtamaUrl = null;
         }
 
-        // Kelola dokumentasi yang dipertahankan vs baru ditambahkan
+        // Kelola dokumentasi yang dipertahankan vs baru ditambahkan.
+        // Hanya izinkan URL yang benar-benar sudah terdaftar di dokumentasi kegiatan ini
+        // untuk mencegah injeksi URL sembarang maupun penghapusan file di luar kegiatan.
         $existingDocs = is_array($kegiatan->dokumentasi) ? $kegiatan->dokumentasi : [];
         if ($request->exists('retained_dokumentasi')) {
             $decoded = json_decode((string) $request->input('retained_dokumentasi', '[]'), true);
-            $retainedDocs = is_array($decoded) ? array_values(array_filter($decoded, fn ($d) => is_array($d) && ! empty($d['url']))) : [];
-            $retainedUrls = array_column($retainedDocs, 'url');
+            $existingByUrl = [];
+
+            foreach ($existingDocs as $oldDoc) {
+                if ($oldDoc['url'] !== '') {
+                    $existingByUrl[$oldDoc['url']] = $oldDoc;
+                }
+            }
+
+            $retainedDocs = [];
+            $seenUrls = [];
+
+            if (is_array($decoded)) {
+                foreach ($decoded as $doc) {
+                    if (! is_array($doc) || empty($doc['url']) || ! is_string($doc['url'])) {
+                        continue;
+                    }
+
+                    $url = $doc['url'];
+                    if (! isset($existingByUrl[$url]) || isset($seenUrls[$url])) {
+                        continue;
+                    }
+
+                    $seenUrls[$url] = true;
+                    $caption = isset($doc['caption']) && is_string($doc['caption'])
+                        ? Str::limit(trim($doc['caption']), 255, '')
+                        : (string) ($existingByUrl[$url]['caption'] ?? "Dokumentasi kegiatan {$kegiatan->judul}");
+
+                    $retainedDocs[] = [
+                        'url' => $url,
+                        'caption' => $caption !== '' ? $caption : (string) ($existingByUrl[$url]['caption'] ?? "Dokumentasi kegiatan {$kegiatan->judul}"),
+                    ];
+                }
+            }
+
+            $retainedUrls = array_keys($seenUrls);
 
             foreach ($existingDocs as $oldDoc) {
                 $oldUrl = $oldDoc['url'];
-                if (! in_array($oldUrl, $retainedUrls, true)) {
+                if ($oldUrl !== '' && ! in_array($oldUrl, $retainedUrls, true)) {
                     $this->collectPublicStoragePath($oldUrl, 'kegiatan/', $filesToDeleteAfterCommit);
                 }
             }
@@ -623,6 +658,14 @@ class KegiatanController extends Controller
         $normalized = ltrim($rawUrl, '/');
         if (str_starts_with($normalized, 'storage/')) {
             $normalized = substr($normalized, strlen('storage/'));
+        }
+
+        if (
+            str_contains($normalized, '..')
+            || str_contains($normalized, '\\')
+            || str_contains($normalized, "\0")
+        ) {
+            return;
         }
 
         if (str_starts_with($normalized, $expectedPrefix)) {

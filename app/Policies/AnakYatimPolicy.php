@@ -3,7 +3,6 @@
 namespace App\Policies;
 
 use App\Models\AnakYatim;
-use App\Models\Bidang;
 use App\Models\User;
 
 class AnakYatimPolicy
@@ -120,12 +119,11 @@ class AnakYatimPolicy
     }
 
     /**
-     * Otorisasi khusus data sensitif (UU PDP):
-     * NIK dan alamat_detail hanya boleh dibuka ke:
-     * - Super Admin (lewat before).
-     * - Admin Bidang Kemanusiaan & Yatim yang mengasuh anak tersebut.
-     * Admin bidang lain (Pendidikan, Keagamaan, Ekonomi) atau admin tanpa bidang_id
-     * DITOLAK mengakses data sensitif meskipun anak terhubung ke program mereka.
+     * Otorisasi data sensitif (NIK, No KK, alamat_detail, dan dokumen kependudukan):
+     * - Super Admin (lewat before): akses seluruh anak.
+     * - Seluruh Admin Bidang aktif (Kemanusiaan, Pendidikan, Keagamaan, Ekonomi)
+     *   memiliki hak akses yang sama untuk anak binaan yang terhubung ke bidangnya.
+     * - Admin tanpa bidang_id atau mencoba mengakses anak bidang lain ditolak.
      */
     public function viewSensitiveData(User $user, AnakYatim $anakYatim): bool
     {
@@ -133,10 +131,6 @@ class AnakYatimPolicy
             return false;
         }
 
-        if (! $anakYatim->terhubungKeBidang($user->bidang_id)) {
-            return false;
-        }
-
-        return $user->bidang?->kode === Bidang::KEMANUSIAAN;
+        return $anakYatim->terhubungKeBidang($user->bidang_id);
     }
 }

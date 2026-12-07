@@ -187,11 +187,15 @@ export default function PenggunaAdmin({
                                     <th className="px-4 py-3.5 sm:px-6">
                                         Nama & Kontak
                                     </th>
-                                    <th className="px-4 py-3.5 sm:px-6">Peran</th>
+                                    <th className="px-4 py-3.5 sm:px-6">
+                                        Peran
+                                    </th>
                                     <th className="px-4 py-3.5 sm:px-6">
                                         Bidang Kerja
                                     </th>
-                                    <th className="px-4 py-3.5 sm:px-6">Status</th>
+                                    <th className="px-4 py-3.5 sm:px-6">
+                                        Status
+                                    </th>
                                 </tr>
                             </thead>
                             <tbody className="divide-y divide-[#f0f4f5]">

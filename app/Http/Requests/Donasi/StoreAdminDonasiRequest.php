@@ -23,6 +23,11 @@ class StoreAdminDonasiRequest extends StorePublicDonasiRequest
             'no_whatsapp' => ['nullable', 'string', 'max:30', 'regex:/^[0-9+\-\s()]{8,25}$/'],
             'email' => ['nullable', 'email', 'max:255'],
             'jenis_donasi' => ['nullable', 'string', Rule::in(Donasi::JENIS_DONASI_LIST)],
+            'anak_yatim_id' => [
+                'nullable',
+                'integer',
+                Rule::exists('anak_yatim', 'id'),
+            ],
             'rekening_tujuan' => ['nullable', 'string', 'max:100'],
             'nominal' => ['required', 'integer', 'min:1000', 'max:100000000000'],
             'bukti_transfer' => [

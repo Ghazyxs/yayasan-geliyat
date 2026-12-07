@@ -130,3 +130,31 @@ test('sitemap xml memuat halaman publik, bidang, kegiatan, dan hanya berita yang
     $response->assertSee('/berita-umum/berita-terbit</loc>', false);
     $response->assertDontSee('/berita-umum/berita-draft</loc>', false);
 });
+
+test('json-ld meng-escape tag penutup script untuk mencegah stored xss', function () {
+    $user = User::factory()->create();
+
+    $bidang = Bidang::firstOrCreate(
+        ['kode' => Bidang::PENDIDIKAN],
+        [
+            'nama' => 'Bidang Pendidikan',
+            'deskripsi' => 'Program pembinaan pendidikan anak yatim.',
+        ]
+    );
+
+    $kegiatan = Kegiatan::create([
+        'judul' => 'Santunan </script><script>window.__xss=1</script>',
+        'bidang_id' => $bidang->id,
+        'kategori' => 'Pendidikan',
+        'deskripsi' => 'Deskripsi uji keamanan JSON-LD.',
+        'lokasi' => 'Bandung',
+        'tanggal_kegiatan' => '2026-11-10',
+        'created_by' => $user->id,
+    ]);
+
+    $response = $this->get("/kegiatan/{$kegiatan->id}");
+
+    $response->assertSuccessful();
+    $response->assertDontSee('</script><script>window.__xss=1</script>', false);
+    $response->assertSee('\u003C/script\u003E', false);
+});

@@ -332,11 +332,21 @@ test('sensitive data (nik and alamat_detail) is protected and authorized via vie
     // Admin Kemanusiaan: Allowed (bertanggung jawab atas pengasuhan & verifikasi identitas yatim)
     expect(Gate::forUser($this->adminKemanusiaan)->allows('viewSensitiveData', $anak))->toBeTrue();
 
-    // Admin Pendidikan: DENIED from viewSensitiveData even though the child is in Pendidikan program
-    // (UU PDP: minimisasi data - divisi pendidikan tidak membutuhkan akses NIK/alamat rumah)
-    expect(Gate::forUser($this->adminPendidikan)->denies('viewSensitiveData', $anak))->toBeTrue();
+    // Admin Pendidikan: Allowed (seluruh admin bidang memiliki hak akses seragam untuk anak di bidangnya)
+    expect(Gate::forUser($this->adminPendidikan)->allows('viewSensitiveData', $anak))->toBeTrue();
 
-    // Admin Kemanusiaan HTTP access to sensitive endpoint returns 200 with decrypted NIK
+    // Admin Ekonomi (tidak terhubung ke anak ini): DENIED
+    $adminEkonomi = User::create([
+        'name' => 'Admin Ekonomi Sensitif',
+        'email' => 'admin.ekonomi.sensitif@geliyat.or.id',
+        'password' => 'secret123',
+        'role' => 'admin',
+        'bidang_id' => $this->bidangEkonomi->id,
+        'is_active' => true,
+    ]);
+    expect(Gate::forUser($adminEkonomi)->denies('viewSensitiveData', $anak))->toBeTrue();
+
+    // Admin Kemanusiaan & Admin Pendidikan HTTP access to sensitive endpoint returns 200 with decrypted NIK
     $responseKemanusiaan = $this->actingAs($this->adminKemanusiaan)
         ->getJson("/admin/anak-yatim/{$anak->id}/sensitive")
         ->assertOk();
@@ -344,8 +354,13 @@ test('sensitive data (nik and alamat_detail) is protected and authorized via vie
     expect($responseKemanusiaan->json('data.nik'))->toBe($rawNik);
     expect($responseKemanusiaan->json('data.alamat_detail'))->toBe('Jl. Mawar No. 45 RT 02 RW 03');
 
-    // Admin Pendidikan HTTP access to sensitive endpoint returns 403 Forbidden
-    $this->actingAs($this->adminPendidikan)
+    $responsePendidikan = $this->actingAs($this->adminPendidikan)
+        ->getJson("/admin/anak-yatim/{$anak->id}/sensitive")
+        ->assertOk();
+    expect($responsePendidikan->json('data.nik'))->toBe($rawNik);
+
+    // Admin Ekonomi HTTP access to sensitive endpoint returns 403 Forbidden
+    $this->actingAs($adminEkonomi)
         ->getJson("/admin/anak-yatim/{$anak->id}/sensitive")
         ->assertForbidden();
 });
@@ -490,10 +505,12 @@ test('transaksi keuangan policy strictly forbids regular admins from all ledger 
     expect(Gate::forUser($this->adminKemanusiaan)->denies('delete', $transaksi))->toBeTrue();
     expect(Gate::forUser($this->adminKemanusiaan)->denies('void', $transaksi))->toBeTrue();
 
-    // Super admin is allowed
+    // Super admin is allowed to view/create/void, but update & delete remain strictly forbidden (void-only ledger)
     expect(Gate::forUser($this->superAdmin)->allows('viewAny', TransaksiKeuangan::class))->toBeTrue();
     expect(Gate::forUser($this->superAdmin)->allows('view', $transaksi))->toBeTrue();
     expect(Gate::forUser($this->superAdmin)->allows('void', $transaksi))->toBeTrue();
+    expect(Gate::forUser($this->superAdmin)->denies('update', $transaksi))->toBeTrue();
+    expect(Gate::forUser($this->superAdmin)->denies('delete', $transaksi))->toBeTrue();
 });
 
 test('inactive users are denied across all policies regardless of role', function () {

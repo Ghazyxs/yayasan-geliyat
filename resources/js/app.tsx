@@ -40,13 +40,13 @@ async function preloadLayouts(name: string): Promise<void> {
             loadedLayouts.app
                 ? Promise.resolve()
                 : import('@/layouts/app-layout').then((m) => {
-                    loadedLayouts.app = m.default;
-                }),
+                      loadedLayouts.app = m.default;
+                  }),
             loadedLayouts.settings
                 ? Promise.resolve()
                 : import('@/layouts/settings/layout').then((m) => {
-                    loadedLayouts.settings = m.default;
-                }),
+                      loadedLayouts.settings = m.default;
+                  }),
         ]);
         return;
     }

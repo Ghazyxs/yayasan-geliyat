@@ -5,7 +5,6 @@ use Database\Seeders\DatabaseSeeder;
 use Illuminate\Auth\Notifications\ResetPassword;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Notification;
-use Illuminate\Support\Facades\RateLimiter;
 use Laravel\Fortify\Features;
 
 test('login screen can be rendered', function () {
@@ -49,11 +48,14 @@ test('users with two factor enabled are redirected to two factor challenge', fun
 test('users can not authenticate with invalid password', function () {
     $user = User::factory()->create();
 
-    $this->post(route('login.store'), [
+    $response = $this->post(route('login.store'), [
         'email' => $user->email,
         'password' => 'wrong-password',
     ]);
 
+    $response->assertSessionHasErrors([
+        'email' => 'Username atau password salah.',
+    ]);
     $this->assertGuest();
 });
 
@@ -67,17 +69,70 @@ test('users can logout', function () {
     $this->assertGuest();
 });
 
-test('users are rate limited', function () {
+test('users are locked out for 5 minutes after 5 failed attempts and cannot bypass via refresh or another account', function () {
     $user = User::factory()->create();
+    $otherUser = User::factory()->create();
 
-    RateLimiter::increment(md5('login'.implode('|', [$user->email, '127.0.0.1'])), amount: 5);
+    for ($i = 1; $i <= 4; $i++) {
+        $this->post(route('login.store'), [
+            'email' => $user->email,
+            'password' => 'wrong-password',
+        ])->assertSessionHasErrors('email');
 
-    $response = $this->post(route('login.store'), [
+        $this->assertGuest();
+    }
+
+    // Refresh setelah 4x gagal tetap mempertahankan sisa percobaan (1 dari 5)
+    $this->get(route('login'))
+        ->assertOk()
+        ->assertInertia(fn ($page) => $page
+            ->component('auth/login')
+            ->where('lockoutSeconds', 0)
+            ->where('remainingAttempts', 1)
+        );
+
+    // Kegagalan ke-5 langsung memicu blokir 5 menit dengan redirect rapi (bukan 429 HTML)
+    $this->post(route('login.store'), [
         'email' => $user->email,
         'password' => 'wrong-password',
-    ]);
+    ])
+        ->assertRedirect(route('login'))
+        ->assertSessionHasErrors('email');
 
-    $response->assertTooManyRequests();
+    // Refresh saat diblokir tetap mempertahankan timer blokir (~300 detik)
+    $this->get(route('login'))
+        ->assertOk()
+        ->assertInertia(fn ($page) => $page
+            ->component('auth/login')
+            ->where('remainingAttempts', 0)
+            ->where('lockoutSeconds', fn (int $seconds) => $seconds > 290 && $seconds <= 300)
+        );
+
+    // Meski memasukkan password yang benar atau akun lain saat masih diblokir, tetap ditolak
+    $this->post(route('login.store'), [
+        'email' => $otherUser->email,
+        'password' => 'password',
+    ])
+        ->assertRedirect(route('login'))
+        ->assertSessionHasErrors('email');
+    $this->assertGuest();
+
+    // Request API/JSON tetap menerima HTTP 429 Too Many Requests
+    $this->postJson(route('login.store'), [
+        'email' => $user->email,
+        'password' => 'password',
+    ])->assertTooManyRequests();
+
+    // Setelah 5 menit berlalu, login kembali bisa dilakukan
+    $this->travel(5)->minutes();
+    $this->travel(1)->seconds();
+
+    $this->post(route('login.store'), [
+        'email' => $user->email,
+        'password' => 'password',
+    ])->assertRedirect(route('dashboard', absolute: false));
+
+    $this->assertAuthenticatedAs($user);
 });
 
 test('seeded super admin and admin can login, access role-restricted routes, use remember me, and logout', function () {
@@ -162,4 +217,99 @@ test('public self-registration routes are disabled', function () {
         'password' => 'Password123!',
         'password_confirmation' => 'Password123!',
     ])->assertNotFound();
+});
+
+test('authenticated super admin can switch to admin account by submitting login form again', function () {
+    $superAdmin = User::factory()->create([
+        'role' => 'super_admin',
+    ]);
+    $admin = User::factory()->create([
+        'role' => 'admin',
+    ]);
+
+    $response = $this->actingAs($superAdmin)->post(route('login.store'), [
+        'email' => $admin->email,
+        'password' => 'password',
+    ]);
+
+    $response->assertRedirect(route('dashboard', absolute: false));
+    $this->assertAuthenticatedAs($admin);
+    $this->get(route('admin.pengguna'))->assertForbidden();
+});
+
+test('authenticated user submitting invalid credentials on login form is logged out with validation error', function () {
+    $superAdmin = User::factory()->create([
+        'role' => 'super_admin',
+    ]);
+    $admin = User::factory()->create([
+        'role' => 'admin',
+    ]);
+
+    $response = $this->actingAs($superAdmin)->post(route('login.store'), [
+        'email' => $admin->email,
+        'password' => 'wrong-password',
+    ]);
+
+    $response->assertSessionHasErrors('email');
+    $this->assertGuest();
+});
+
+test('inactive users cannot login or access settings and two factor endpoints', function () {
+    $inactiveUser = User::factory()->create([
+        'role' => 'admin',
+        'is_active' => false,
+    ]);
+
+    // 1. Login langsung ditolak sebelum sesi dibuat
+    $this->post(route('login.store'), [
+        'email' => $inactiveUser->email,
+        'password' => 'password',
+    ])->assertSessionHasErrors('email');
+    $this->assertGuest();
+
+    // 2. Sesi lama milik user yang baru dinonaktifkan langsung diputus di /settings/* & rute Fortify
+    $this->actingAs($inactiveUser)
+        ->get(route('profile.edit'))
+        ->assertRedirect(route('login'));
+    $this->assertGuest();
+
+    $this->actingAs($inactiveUser)
+        ->patch(route('profile.update'), [
+            'name' => 'Nama Baru',
+            'email' => $inactiveUser->email,
+        ])
+        ->assertRedirect(route('login'));
+    $this->assertGuest();
+
+    $this->actingAs($inactiveUser)
+        ->delete(route('profile.destroy'), [
+            'password' => 'password',
+        ])
+        ->assertRedirect(route('login'));
+    expect(User::find($inactiveUser->id))->not->toBeNull();
+    $this->assertGuest();
+
+    $this->actingAs($inactiveUser)
+        ->withSession(['auth.password_confirmed_at' => time()])
+        ->post('/user/two-factor-authentication')
+        ->assertRedirect(route('login'));
+    $this->assertGuest();
+});
+
+test('public and auth routes include security headers, allowlisted appearance, and no served private storage route', function () {
+    foreach ([route('home'), route('login')] as $url) {
+        $this->get($url)
+            ->assertOk()
+            ->assertHeader('X-Frame-Options', 'SAMEORIGIN')
+            ->assertHeader('X-Content-Type-Options', 'nosniff')
+            ->assertHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+    }
+
+    $this->withUnencryptedCookie('appearance', "dark';alert(1);//")
+        ->get(route('home'))
+        ->assertOk()
+        ->assertViewHas('appearance', 'system');
+
+    $this->get('/storage/secret-doc.pdf')->assertNotFound();
+    $this->put('/storage/secret-doc.pdf', ['file' => 'x'])->assertNotFound();
 });

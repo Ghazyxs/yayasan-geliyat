@@ -17,7 +17,7 @@ class TransaksiKeuanganPolicy
             return false;
         }
 
-        if ($user->isSuperAdmin()) {
+        if ($user->isSuperAdmin() && ! in_array($ability, ['update', 'delete'], true)) {
             return true;
         }
 

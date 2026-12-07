@@ -185,9 +185,9 @@ export default function AdminLaporanIndex({ laporanList }: PageProps) {
                             Pengelolaan Laporan Tahunan
                         </h1>
                         <p className="mt-1 text-xs text-slate-500 sm:text-sm">
-                            Unggah dokumen Laporan Tahunan resmi (PDF) yang telah
-                            disusun yayasan agar dapat dilihat dan diunduh di
-                            halaman publik.
+                            Unggah dokumen Laporan Tahunan resmi (PDF) yang
+                            telah disusun yayasan agar dapat dilihat dan diunduh
+                            di halaman publik.
                         </p>
                     </div>
 

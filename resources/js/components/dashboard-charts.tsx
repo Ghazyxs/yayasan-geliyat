@@ -377,198 +377,200 @@ export function DualAreaChart({ data, formatCurrency }: DualAreaChartProps) {
 
             <div className="overflow-x-auto pb-1">
                 <div className="relative min-w-[460px]">
-                {activeData && activeX !== null && (
-                    <div
-                        className="pointer-events-none absolute top-0 z-10 min-w-44 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs shadow-lg"
-                        style={{
-                            left: `${tooltipLeftPct}%`,
-                            transform:
-                                tooltipLeftPct > 72
-                                    ? 'translateX(-100%)'
-                                    : tooltipLeftPct < 22
-                                      ? 'translateX(0%)'
-                                      : 'translateX(-50%)',
-                        }}
-                    >
-                        <div className="mb-1 font-semibold text-slate-800">
-                            {activeData.fullLabel}
-                        </div>
-                        <div className="flex items-center justify-between gap-3 text-[11px]">
-                            <span className="inline-flex items-center gap-1.5 text-slate-600">
-                                <span className="size-2 rounded-full bg-emerald-500" />
-                                Pemasukan
-                            </span>
-                            <span className="font-bold text-emerald-600 tabular-nums">
-                                {formatCurrency(activeData.pemasukan)}
-                            </span>
-                        </div>
-                        <div className="mt-0.5 flex items-center justify-between gap-3 text-[11px]">
-                            <span className="inline-flex items-center gap-1.5 text-slate-600">
-                                <span className="size-2 rounded-full bg-rose-500" />
-                                Pengeluaran
-                            </span>
-                            <span className="font-bold text-rose-600 tabular-nums">
-                                {formatCurrency(activeData.pengeluaran)}
-                            </span>
-                        </div>
-                    </div>
-                )}
-
-                <svg
-                    viewBox={`0 0 ${viewWidth} ${viewHeight}`}
-                    className="h-auto w-full overflow-visible"
-                    role="img"
-                    aria-label="Grafik pemasukan dan pengeluaran operasional yayasan"
-                >
-                    <defs>
-                        <linearGradient
-                            id={incomeGradId}
-                            x1="0%"
-                            y1="0%"
-                            x2="0%"
-                            y2="100%"
+                    {activeData && activeX !== null && (
+                        <div
+                            className="pointer-events-none absolute top-0 z-10 min-w-44 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs shadow-lg"
+                            style={{
+                                left: `${tooltipLeftPct}%`,
+                                transform:
+                                    tooltipLeftPct > 72
+                                        ? 'translateX(-100%)'
+                                        : tooltipLeftPct < 22
+                                          ? 'translateX(0%)'
+                                          : 'translateX(-50%)',
+                            }}
                         >
-                            <stop
-                                offset="0%"
-                                stopColor="#10b981"
-                                stopOpacity="0.22"
-                            />
-                            <stop
-                                offset="100%"
-                                stopColor="#10b981"
-                                stopOpacity="0.01"
-                            />
-                        </linearGradient>
-                        <linearGradient
-                            id={expenseGradId}
-                            x1="0%"
-                            y1="0%"
-                            x2="0%"
-                            y2="100%"
-                        >
-                            <stop
-                                offset="0%"
-                                stopColor="#f43f5e"
-                                stopOpacity="0.18"
-                            />
-                            <stop
-                                offset="100%"
-                                stopColor="#f43f5e"
-                                stopOpacity="0.01"
-                            />
-                        </linearGradient>
-                    </defs>
-
-                    {[0, 0.33, 0.66, 1].map((step) => {
-                        const y = baselineY - step * plotHeight;
-                        const tickVal = Math.round(step * yMax);
-                        return (
-                            <g key={step}>
-                                <line
-                                    x1={padLeft}
-                                    y1={y}
-                                    x2={viewWidth - padRight}
-                                    y2={y}
-                                    stroke="#e4eaec"
-                                    strokeWidth="1"
-                                    strokeDasharray={
-                                        step === 0 ? undefined : '4 4'
-                                    }
-                                />
-                                <text
-                                    x={padLeft - 8}
-                                    y={y + 3.5}
-                                    textAnchor="end"
-                                    className="fill-slate-400 text-[10px]"
-                                >
-                                    {formatRupiahCompact(tickVal)}
-                                </text>
-                            </g>
-                        );
-                    })}
-
-                    <path d={incomeArea} fill={`url(#${incomeGradId})`} />
-                    <path d={expenseArea} fill={`url(#${expenseGradId})`} />
-
-                    <path
-                        d={incomeLine}
-                        fill="none"
-                        stroke="#10b981"
-                        strokeWidth="2.5"
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                    />
-                    <path
-                        d={expenseLine}
-                        fill="none"
-                        stroke="#f43f5e"
-                        strokeWidth="2.5"
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                    />
-
-                    {activeX !== null && (
-                        <line
-                            x1={activeX}
-                            y1={padTop}
-                            x2={activeX}
-                            y2={baselineY}
-                            stroke="#94a3b8"
-                            strokeWidth="1"
-                            strokeDasharray="3 3"
-                        />
+                            <div className="mb-1 font-semibold text-slate-800">
+                                {activeData.fullLabel}
+                            </div>
+                            <div className="flex items-center justify-between gap-3 text-[11px]">
+                                <span className="inline-flex items-center gap-1.5 text-slate-600">
+                                    <span className="size-2 rounded-full bg-emerald-500" />
+                                    Pemasukan
+                                </span>
+                                <span className="font-bold text-emerald-600 tabular-nums">
+                                    {formatCurrency(activeData.pemasukan)}
+                                </span>
+                            </div>
+                            <div className="mt-0.5 flex items-center justify-between gap-3 text-[11px]">
+                                <span className="inline-flex items-center gap-1.5 text-slate-600">
+                                    <span className="size-2 rounded-full bg-rose-500" />
+                                    Pengeluaran
+                                </span>
+                                <span className="font-bold text-rose-600 tabular-nums">
+                                    {formatCurrency(activeData.pengeluaran)}
+                                </span>
+                            </div>
+                        </div>
                     )}
 
-                    {data.map((item, idx) => {
-                        const incPt = incomePoints[idx];
-                        const expPt = expensePoints[idx];
-                        const isActive = activeIndex === idx;
-                        const hitWidth =
-                            plotWidth / Math.max(data.length - 1, 1);
+                    <svg
+                        viewBox={`0 0 ${viewWidth} ${viewHeight}`}
+                        className="h-auto w-full overflow-visible"
+                        role="img"
+                        aria-label="Grafik pemasukan dan pengeluaran operasional yayasan"
+                    >
+                        <defs>
+                            <linearGradient
+                                id={incomeGradId}
+                                x1="0%"
+                                y1="0%"
+                                x2="0%"
+                                y2="100%"
+                            >
+                                <stop
+                                    offset="0%"
+                                    stopColor="#10b981"
+                                    stopOpacity="0.22"
+                                />
+                                <stop
+                                    offset="100%"
+                                    stopColor="#10b981"
+                                    stopOpacity="0.01"
+                                />
+                            </linearGradient>
+                            <linearGradient
+                                id={expenseGradId}
+                                x1="0%"
+                                y1="0%"
+                                x2="0%"
+                                y2="100%"
+                            >
+                                <stop
+                                    offset="0%"
+                                    stopColor="#f43f5e"
+                                    stopOpacity="0.18"
+                                />
+                                <stop
+                                    offset="100%"
+                                    stopColor="#f43f5e"
+                                    stopOpacity="0.01"
+                                />
+                            </linearGradient>
+                        </defs>
 
-                        return (
-                            <g key={item.bulan}>
-                                <circle
-                                    cx={incPt.x}
-                                    cy={incPt.y}
-                                    r={isActive ? 5 : 3.2}
-                                    fill={isActive ? '#10b981' : '#ffffff'}
-                                    stroke="#10b981"
-                                    strokeWidth="2"
-                                />
-                                <circle
-                                    cx={expPt.x}
-                                    cy={expPt.y}
-                                    r={isActive ? 5 : 3.2}
-                                    fill={isActive ? '#f43f5e' : '#ffffff'}
-                                    stroke="#f43f5e"
-                                    strokeWidth="2"
-                                />
-                                <text
-                                    x={incPt.x}
-                                    y={viewHeight - 8}
-                                    textAnchor="middle"
-                                    className="fill-slate-500 text-[11px]"
-                                    style={{
-                                        fill: isActive ? '#087f8c' : undefined,
-                                        fontWeight: isActive ? 700 : 500,
-                                    }}
-                                >
-                                    {item.label}
-                                </text>
-                                <rect
-                                    x={incPt.x - hitWidth / 2}
-                                    y={0}
-                                    width={hitWidth}
-                                    height={viewHeight}
-                                    fill="transparent"
-                                    className="cursor-pointer"
-                                    onMouseEnter={() => setActiveIndex(idx)}
-                                />
-                            </g>
-                        );
-                    })}
-                </svg>
+                        {[0, 0.33, 0.66, 1].map((step) => {
+                            const y = baselineY - step * plotHeight;
+                            const tickVal = Math.round(step * yMax);
+                            return (
+                                <g key={step}>
+                                    <line
+                                        x1={padLeft}
+                                        y1={y}
+                                        x2={viewWidth - padRight}
+                                        y2={y}
+                                        stroke="#e4eaec"
+                                        strokeWidth="1"
+                                        strokeDasharray={
+                                            step === 0 ? undefined : '4 4'
+                                        }
+                                    />
+                                    <text
+                                        x={padLeft - 8}
+                                        y={y + 3.5}
+                                        textAnchor="end"
+                                        className="fill-slate-400 text-[10px]"
+                                    >
+                                        {formatRupiahCompact(tickVal)}
+                                    </text>
+                                </g>
+                            );
+                        })}
+
+                        <path d={incomeArea} fill={`url(#${incomeGradId})`} />
+                        <path d={expenseArea} fill={`url(#${expenseGradId})`} />
+
+                        <path
+                            d={incomeLine}
+                            fill="none"
+                            stroke="#10b981"
+                            strokeWidth="2.5"
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                        />
+                        <path
+                            d={expenseLine}
+                            fill="none"
+                            stroke="#f43f5e"
+                            strokeWidth="2.5"
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                        />
+
+                        {activeX !== null && (
+                            <line
+                                x1={activeX}
+                                y1={padTop}
+                                x2={activeX}
+                                y2={baselineY}
+                                stroke="#94a3b8"
+                                strokeWidth="1"
+                                strokeDasharray="3 3"
+                            />
+                        )}
+
+                        {data.map((item, idx) => {
+                            const incPt = incomePoints[idx];
+                            const expPt = expensePoints[idx];
+                            const isActive = activeIndex === idx;
+                            const hitWidth =
+                                plotWidth / Math.max(data.length - 1, 1);
+
+                            return (
+                                <g key={item.bulan}>
+                                    <circle
+                                        cx={incPt.x}
+                                        cy={incPt.y}
+                                        r={isActive ? 5 : 3.2}
+                                        fill={isActive ? '#10b981' : '#ffffff'}
+                                        stroke="#10b981"
+                                        strokeWidth="2"
+                                    />
+                                    <circle
+                                        cx={expPt.x}
+                                        cy={expPt.y}
+                                        r={isActive ? 5 : 3.2}
+                                        fill={isActive ? '#f43f5e' : '#ffffff'}
+                                        stroke="#f43f5e"
+                                        strokeWidth="2"
+                                    />
+                                    <text
+                                        x={incPt.x}
+                                        y={viewHeight - 8}
+                                        textAnchor="middle"
+                                        className="fill-slate-500 text-[11px]"
+                                        style={{
+                                            fill: isActive
+                                                ? '#087f8c'
+                                                : undefined,
+                                            fontWeight: isActive ? 700 : 500,
+                                        }}
+                                    >
+                                        {item.label}
+                                    </text>
+                                    <rect
+                                        x={incPt.x - hitWidth / 2}
+                                        y={0}
+                                        width={hitWidth}
+                                        height={viewHeight}
+                                        fill="transparent"
+                                        className="cursor-pointer"
+                                        onMouseEnter={() => setActiveIndex(idx)}
+                                    />
+                                </g>
+                            );
+                        })}
+                    </svg>
                 </div>
             </div>
         </div>

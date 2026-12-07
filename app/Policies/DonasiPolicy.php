@@ -2,7 +2,6 @@
 
 namespace App\Policies;
 
-use App\Models\Bidang;
 use App\Models\Donasi;
 use App\Models\User;
 
@@ -34,9 +33,8 @@ class DonasiPolicy
 
     /**
      * Menentukan apakah user dapat melihat detail donasi.
-     * - Donasi umum (tanpa anak spesifik): seluruh admin aktif dapat melihat.
-     * - Donasi anak spesifik: hanya Admin Kemanusiaan atau Admin yang bidangnya
-     *   terhubung ke anak tersebut yang dapat mengakses.
+     * - Donasi umum (tanpa anak spesifik): seluruh admin bidang aktif dapat melihat.
+     * - Donasi anak spesifik: hanya admin yang bidangnya terhubung ke anak tersebut.
      */
     public function view(User $user, Donasi $donasi): bool
     {
@@ -45,10 +43,6 @@ class DonasiPolicy
         }
 
         if ($donasi->anak_yatim_id !== null) {
-            if ($user->bidang?->kode === Bidang::KEMANUSIAAN) {
-                return true;
-            }
-
             return $donasi->anakYatim?->terhubungKeBidang($user->bidang_id) ?? false;
         }
 

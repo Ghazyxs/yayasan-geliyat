@@ -7,6 +7,7 @@ use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\Rules\Password;
 
 class StorePenggunaRequest extends FormRequest
 {
@@ -59,7 +60,7 @@ class StorePenggunaRequest extends FormRequest
                 'integer',
                 Rule::exists('bidang', 'id'),
             ],
-            'password' => ['required', 'string', 'min:8', 'confirmed'],
+            'password' => ['required', 'string', 'min:8', Password::default(), 'confirmed'],
         ];
     }
 
