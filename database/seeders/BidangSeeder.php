@@ -138,7 +138,7 @@ class BidangSeeder extends Seeder
             'subjudul' => 'Pemberdayaan Ekonomi dan Kemandirian Keluarga Yatim',
             'deskripsi' => 'Berfokus pada pemberdayaan ekonomi ibu yatim melalui peningkatan keterampilan, pendampingan usaha, pengembangan kewirausahaan, serta pembentukan kegiatan ekonomi produktif guna mendorong kemandirian dan meningkatkan kesejahteraan keluarga yatim.',
             'deskripsi_lengkap' => 'Bidang Pengembangan Ekonomi berfokus pada pemberdayaan ekonomi ibu yatim melalui peningkatan keterampilan, pendampingan usaha, pengembangan kewirausahaan, serta pembentukan kegiatan ekonomi produktif guna mendorong kemandirian dan meningkatkan kesejahteraan keluarga yatim.',
-            'gambar' => 'https://images.unsplash.com/photo-1556740738-b6a63e27c4df?q=80&w=1200&auto=format&fit=crop',
+            'gambar' => '/images/bidang/ekonomi.jpg',
             'tujuan' => [
                 'Mengembangkan kemandirian ekonomi keluarga penerima manfaat.',
                 'Meningkatkan keterampilan, pendampingan usaha, dan kewirausahaan bagi ibu yatim.',

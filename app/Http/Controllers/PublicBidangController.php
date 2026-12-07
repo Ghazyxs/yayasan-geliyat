@@ -29,7 +29,7 @@ class PublicBidangController extends Controller
     private const DEFAULT_IMAGES = [
         Bidang::PENDIDIKAN => '/images/bidang/pendidikan.jpg',
         Bidang::KEMANUSIAAN => '/images/bidang/kemanusiaan.jpg',
-        Bidang::EKONOMI => 'https://images.unsplash.com/photo-1556740738-b6a63e27c4df?q=80&w=1200&auto=format&fit=crop',
+        Bidang::EKONOMI => '/images/bidang/ekonomi.jpg',
         Bidang::KEAGAMAAN => '/images/bidang/keagamaan.jpg',
     ];
 
