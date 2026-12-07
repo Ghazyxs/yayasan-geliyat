@@ -1,7 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
 import { Eye, FileText } from 'lucide-react';
-import { GlobalWorkerOptions, getDocument } from 'pdfjs-dist';
-import pdfWorkerUrl from 'pdfjs-dist/build/pdf.worker.min.mjs?url';
+import {
+    GlobalWorkerOptions,
+    getDocument,
+} from 'pdfjs-dist/legacy/build/pdf.mjs';
+import pdfWorkerUrl from 'pdfjs-dist/legacy/build/pdf.worker.min.mjs?url';
 import { cn } from '@/lib/utils';
 
 GlobalWorkerOptions.workerSrc = pdfWorkerUrl;
@@ -118,7 +121,8 @@ export function PdfCoverThumbnail({
                 }
 
                 void loadingTask.destroy();
-            } catch {
+            } catch (error) {
+                console.error('[PdfCoverThumbnail] Gagal merender PDF:', error);
                 if (!cancelled) {
                     setStatus('error');
                 }
