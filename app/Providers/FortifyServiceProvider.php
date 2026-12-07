@@ -3,8 +3,11 @@
 namespace App\Providers;
 
 use App\Actions\Fortify\ResetUserPassword;
+use App\Http\Controllers\Auth\LoginController;
+use App\Models\User;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Support\Str;
@@ -46,6 +49,19 @@ class FortifyServiceProvider extends ServiceProvider
     private function configureActions(): void
     {
         Fortify::resetUserPasswordsUsing(ResetUserPassword::class);
+
+        Fortify::authenticateUsing(function (Request $request): ?User {
+            $email = Str::lower(trim((string) $request->input(Fortify::username(), '')));
+            $password = (string) $request->input('password', '');
+
+            $user = User::query()->where('email', $email)->first();
+
+            if (! $user || ! $user->is_active || ! Hash::check($password, $user->password)) {
+                return null;
+            }
+
+            return $user;
+        });
     }
 
     /**
@@ -53,14 +69,19 @@ class FortifyServiceProvider extends ServiceProvider
      */
     private function configureViews(): void
     {
-        Fortify::loginView(fn (Request $request) => Inertia::render('auth/login', [
-            'canResetPassword' => Features::enabled(Features::resetPasswords()),
-            'status' => $request->session()->get('status'),
-            'demoPasswords' => app()->isLocal() ? [
-                (string) config('seed.super_admin.email', 'ketua@geliyat.or.id') => (string) (config('seed.super_admin.password') ?: 'password'),
-                (string) config('seed.admin.email', 'admin@geliyat.or.id') => (string) (config('seed.admin.password') ?: 'password'),
-            ] : null,
-        ]));
+        Fortify::loginView(function (Request $request) {
+            $oldEmail = $request->old('email');
+
+            return Inertia::render('auth/login', [
+                'canResetPassword' => Features::enabled(Features::resetPasswords()),
+                'status' => $request->session()->get('status'),
+                'demoPasswords' => app()->isLocal() ? [
+                    (string) config('seed.super_admin.email', 'ketua@geliyat.or.id') => (string) (config('seed.super_admin.password') ?: 'password'),
+                    (string) config('seed.admin.email', 'admin@geliyat.or.id') => (string) (config('seed.admin.password') ?: 'password'),
+                ] : null,
+                ...LoginController::lockoutState($request, is_string($oldEmail) ? $oldEmail : ''),
+            ]);
+        });
 
         Fortify::resetPasswordView(fn (Request $request) => Inertia::render('auth/reset-password', [
             'email' => $request->email,

@@ -7,6 +7,7 @@ use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Support\Str;
 
@@ -200,7 +201,12 @@ class MidtransService
                 return null;
             }
 
+            $buktiPath = $current->bukti_transfer;
             $current->delete();
+
+            if (is_string($buktiPath) && $buktiPath !== '') {
+                DB::afterCommit(fn () => Storage::disk('local')->delete($buktiPath));
+            }
 
             return $current;
         });

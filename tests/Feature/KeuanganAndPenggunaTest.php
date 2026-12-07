@@ -6,6 +6,7 @@ use App\Models\TransaksiKeuangan;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Validation\Rules\Password;
 use Inertia\Testing\AssertableInertia as Assert;
 
 beforeEach(function () {
@@ -309,4 +310,25 @@ test('pengguna creation validates inputs, rejects duplicate emails, and creates 
 
     $this->get(route('admin.keuangan'))->assertOk();
     $this->get(route('admin.pengguna'))->assertOk();
+});
+
+test('pengguna creation enforces configured Password::defaults policy', function () {
+    Password::defaults(fn () => Password::min(12)->mixedCase()->numbers()->symbols());
+
+    try {
+        $this->actingAs($this->superAdmin)
+            ->post(route('admin.pengguna.store'), [
+                'name' => 'Admin Password Lemah',
+                'email' => 'lemah@geliyat.or.id',
+                'role' => 'admin',
+                'bidang_id' => $this->bidangKemanusiaan->id,
+                'password' => '12345678',
+                'password_confirmation' => '12345678',
+            ])
+            ->assertSessionHasErrors(['password']);
+
+        expect(User::where('email', 'lemah@geliyat.or.id')->exists())->toBeFalse();
+    } finally {
+        Password::defaults(fn () => null);
+    }
 });

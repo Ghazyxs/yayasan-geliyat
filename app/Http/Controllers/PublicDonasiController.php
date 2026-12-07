@@ -77,7 +77,7 @@ class PublicDonasiController extends Controller
                 'no_whatsapp' => ! empty($validated['no_whatsapp']) ? trim($validated['no_whatsapp']) : null,
                 'email_donatur' => ! empty($validated['email']) ? trim($validated['email']) : null,
                 'jenis_donasi' => $jenisDonasi,
-                'anak_yatim_id' => ! empty($validated['anak_yatim_id']) ? (int) $validated['anak_yatim_id'] : null,
+                'anak_yatim_id' => null,
                 'rekening_tujuan' => $rekeningTujuan,
                 'nominal' => (int) $validated['nominal'],
                 'pesan_doa' => ! empty($validated['pesan_doa']) ? trim($validated['pesan_doa']) : null,
@@ -109,7 +109,7 @@ class PublicDonasiController extends Controller
                 if ($request->expectsJson() || $request->wantsJson()) {
                     return response()->json([
                         'status' => 'error',
-                        'message' => 'Gagal menghubungkan ke gerbang pembayaran Midtrans. '.$e->getMessage(),
+                        'message' => 'Gagal menghubungkan ke gerbang pembayaran Midtrans. Silakan coba kembali beberapa saat lagi.',
                     ], 502);
                 }
             }

@@ -52,11 +52,6 @@ class StorePublicDonasiRequest extends FormRequest
             'nominal' => ['required', 'integer', 'min:1000', 'max:500000000'],
             'pesan_doa' => ['nullable', 'string', 'max:1000'],
             'jenis_donasi' => ['nullable', 'string', Rule::in(Donasi::JENIS_DONASI_LIST)],
-            'anak_yatim_id' => [
-                'nullable',
-                'integer',
-                Rule::exists('anak_yatim', 'id'),
-            ],
             'rekening_id' => [
                 'nullable',
                 'integer',

@@ -17,6 +17,7 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Throwable;
 
@@ -326,8 +327,7 @@ class Donasi extends Model
     /**
      * Batasi query donasi berdasarkan hak akses:
      * - Super Admin: seluruh donasi.
-     * - Admin Kemanusiaan: seluruh donasi.
-     * - Admin bidang lain: donasi umum (anak_yatim_id NULL) ATAU donasi anak yang terhubung ke bidangnya.
+     * - Admin Bidang aktif: donasi umum (anak_yatim_id NULL) ATAU donasi anak yang terhubung ke bidangnya.
      * - Admin tanpa bidang_id / peran lain: kosong (fail-safe).
      *
      * @param  Builder<Donasi>  $query
@@ -342,10 +342,6 @@ class Donasi extends Model
         if ($user->role !== 'admin' || $user->bidang_id === null) {
             $query->whereRaw('1 = 0');
 
-            return;
-        }
-
-        if ($user->bidang?->kode === Bidang::KEMANUSIAAN) {
             return;
         }
 
@@ -492,6 +488,20 @@ class Donasi extends Model
 
             // 1. Sukses / Lunas: settlement ATAU (capture dengan fraud_status accept)
             if ($transactionStatus === 'settlement' || ($transactionStatus === 'capture' && $fraudStatus === 'accept')) {
+                if (isset($payload['gross_amount']) && is_numeric($payload['gross_amount'])) {
+                    $grossAmount = (int) round((float) $payload['gross_amount']);
+
+                    if ($grossAmount !== (int) $donasi->nominal) {
+                        Log::alert('Midtrans Webhook: Nominal gross_amount tidak cocok dengan nominal donasi.', [
+                            'kode_donasi' => $donasi->kode_donasi,
+                            'expected_nominal' => (int) $donasi->nominal,
+                            'received_gross_amount' => $grossAmount,
+                        ]);
+
+                        throw new DomainException('Nominal pembayaran Midtrans tidak sesuai dengan nominal donasi.');
+                    }
+                }
+
                 // Idempoten: Jika sudah terverifikasi, perbarui metadata notifikasi tanpa mengubah tanggal verifikasi
                 if ($donasi->status_verifikasi !== self::STATUS_TERVERIFIKASI) {
                     $commonUpdates['status_verifikasi'] = self::STATUS_TERVERIFIKASI;
@@ -500,6 +510,15 @@ class Donasi extends Model
                     $commonUpdates['catatan_verifikasi'] = "Pembayaran Midtrans berhasil ({$paymentType})";
                 }
 
+                $donasi->update($commonUpdates);
+
+                return $donasi->refresh();
+            }
+
+            // 1b. Refund / Chargeback: tandai dibatalkan agar tidak lagi dihitung sebagai donasi terverifikasi
+            if (in_array($transactionStatus, ['refund', 'partial_refund', 'chargeback'], true)) {
+                $commonUpdates['status_verifikasi'] = self::STATUS_DIBATALKAN;
+                $commonUpdates['catatan_verifikasi'] = "Pembayaran Midtrans dibatalkan ({$transactionStatus}).";
                 $donasi->update($commonUpdates);
 
                 return $donasi->refresh();
@@ -525,10 +544,15 @@ class Donasi extends Model
             // 3. Expire / Cancel: Kedaluwarsa atau Dibatalkan
             if ($transactionStatus === 'expire' || $transactionStatus === 'cancel') {
                 if ($transactionStatus === 'expire' && $donasi->bisaDihapusOtomatis()) {
+                    $buktiPath = $donasi->bukti_transfer;
                     $commonUpdates['status_verifikasi'] = self::STATUS_DIBATALKAN;
                     $commonUpdates['catatan_verifikasi'] = 'Waktu pembayaran Midtrans kedaluwarsa.';
                     $donasi->fill($commonUpdates);
                     $donasi->delete();
+
+                    if (is_string($buktiPath) && $buktiPath !== '') {
+                        DB::afterCommit(fn () => Storage::disk('local')->delete($buktiPath));
+                    }
 
                     return $donasi;
                 }

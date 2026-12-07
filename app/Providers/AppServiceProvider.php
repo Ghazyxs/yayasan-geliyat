@@ -5,16 +5,22 @@ namespace App\Providers;
 use App\Models\AnakYatim;
 use App\Models\Donasi;
 use App\Models\Kegiatan;
+use App\Models\LaporanTahunan;
 use App\Models\TransaksiKeuangan;
 use App\Policies\AnakYatimPolicy;
 use App\Policies\DonasiPolicy;
 use App\Policies\KegiatanPolicy;
+use App\Policies\LaporanTahunanPolicy;
 use App\Policies\TransaksiKeuanganPolicy;
 use Carbon\CarbonImmutable;
+use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rules\Password;
 
 class AppServiceProvider extends ServiceProvider
@@ -33,7 +39,27 @@ class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         $this->configureDefaults();
+        $this->configureRateLimiting();
         $this->registerPolicies();
+    }
+
+    /**
+     * Daftarkan rate limiter untuk endpoint publik sensitif.
+     */
+    protected function configureRateLimiting(): void
+    {
+        RateLimiter::for('public-donasi', function (Request $request): array {
+            $limits = [
+                Limit::perMinute(10)->by('donasi-ip:'.(string) $request->ip()),
+            ];
+
+            $email = Str::lower(trim((string) $request->input('email', '')));
+            if ($email !== '') {
+                $limits[] = Limit::perMinute(3)->by('donasi-email:'.$email);
+            }
+
+            return $limits;
+        });
     }
 
     /**
@@ -45,6 +71,7 @@ class AppServiceProvider extends ServiceProvider
         Gate::policy(Donasi::class, DonasiPolicy::class);
         Gate::policy(TransaksiKeuangan::class, TransaksiKeuanganPolicy::class);
         Gate::policy(Kegiatan::class, KegiatanPolicy::class);
+        Gate::policy(LaporanTahunan::class, LaporanTahunanPolicy::class);
     }
 
     /**

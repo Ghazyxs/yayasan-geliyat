@@ -1,6 +1,12 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Form, Head, Link, usePage } from '@inertiajs/react';
-import { ArrowLeft, CheckCircle2 } from 'lucide-react';
+import {
+    ArrowLeft,
+    CheckCircle2,
+    Clock,
+    Lock,
+    ShieldAlert,
+} from 'lucide-react';
 import InputError from '@/components/input-error';
 import PasswordInput from '@/components/password-input';
 import TextLink from '@/components/text-link';
@@ -17,12 +23,25 @@ type Props = {
     status?: string;
     canResetPassword: boolean;
     demoPasswords?: Record<string, string> | null;
+    lockoutSeconds?: number;
+    maxAttempts?: number;
 };
+
+const TOTAL_LOCKOUT_SECONDS = 300;
+
+function formatCountdown(totalSeconds: number): string {
+    const minutes = Math.floor(totalSeconds / 60);
+    const seconds = totalSeconds % 60;
+
+    return `${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`;
+}
 
 export default function Login({
     status,
     canResetPassword,
     demoPasswords,
+    lockoutSeconds = 0,
+    maxAttempts = 5,
 }: Props) {
     const { appEnv } = usePage().props as unknown as { appEnv: string };
     const isLocalEnv = appEnv === 'local';
@@ -30,9 +49,36 @@ export default function Login({
     const [email, setEmail] = useState('');
     const [password, setPassword] = useState('');
     const [remember, setRemember] = useState(true);
+    const [secondsLeft, setSecondsLeft] = useState(lockoutSeconds);
+
+    useEffect(() => {
+        setSecondsLeft(lockoutSeconds);
+    }, [lockoutSeconds]);
+
+    useEffect(() => {
+        if (secondsLeft <= 0) {
+            return;
+        }
+
+        const timer = window.setInterval(() => {
+            setSecondsLeft((prev) => (prev > 1 ? prev - 1 : 0));
+        }, 1000);
+
+        return () => window.clearInterval(timer);
+    }, [secondsLeft > 0]);
+
+    const isLockedOut = secondsLeft > 0;
+    const lockoutProgress = Math.min(
+        100,
+        Math.max(0, (secondsLeft / TOTAL_LOCKOUT_SECONDS) * 100),
+    );
 
     // Fungsi ini hanya dipakai pada lingkungan development lokal
     const fillTestAccount = (userEmail: string) => {
+        if (isLockedOut) {
+            return;
+        }
+
         setEmail(userEmail);
         setPassword(demoPasswords?.[userEmail] || 'password');
     };
@@ -87,6 +133,45 @@ export default function Login({
                         </div>
                     )}
 
+                    {isLockedOut && (
+                        <div
+                            role="alert"
+                            aria-live="polite"
+                            className="mb-6 overflow-hidden rounded-xl border border-red-200 bg-red-50/90 p-4 text-red-900 shadow-xs"
+                        >
+                            <div className="flex items-start gap-3">
+                                <div className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-red-100 text-red-600">
+                                    <ShieldAlert className="size-5" />
+                                </div>
+                                <div className="min-w-0 flex-1">
+                                    <div className="flex flex-wrap items-center justify-between gap-2">
+                                        <p className="text-sm font-semibold text-red-800">
+                                            Login Diblokir Sementara
+                                        </p>
+                                        <span className="inline-flex items-center gap-1 rounded-full bg-red-100 px-2.5 py-0.5 font-mono text-xs font-semibold text-red-700 tabular-nums">
+                                            <Clock className="size-3" />
+                                            {formatCountdown(secondsLeft)}
+                                        </span>
+                                    </div>
+                                    <p className="mt-1 text-xs leading-relaxed text-red-700/90">
+                                        Anda telah mencapai batas {maxAttempts}x
+                                        percobaan login gagal. Demi keamanan
+                                        akun, tunggu hingga hitung mundur
+                                        selesai sebelum mencoba lagi.
+                                    </p>
+                                    <div className="mt-3 h-1.5 w-full overflow-hidden rounded-full bg-red-200/80">
+                                        <div
+                                            className="h-full rounded-full bg-red-500 transition-[width] duration-1000 ease-linear"
+                                            style={{
+                                                width: `${lockoutProgress}%`,
+                                            }}
+                                        />
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    )}
+
                     <Form
                         {...store.form()}
                         resetOnSuccess={['password']}
@@ -95,10 +180,7 @@ export default function Login({
                         {({ processing, errors }) => (
                             <>
                                 <div className="space-y-1">
-                                    <Label
-                                        htmlFor="email"
-                                        className="sr-only"
-                                    >
+                                    <Label htmlFor="email" className="sr-only">
                                         Email
                                     </Label>
                                     <Input
@@ -111,12 +193,15 @@ export default function Login({
                                         }
                                         required
                                         autoFocus
+                                        disabled={processing || isLockedOut}
                                         tabIndex={1}
                                         autoComplete="email"
                                         placeholder="Email"
-                                        className="h-11 rounded-none border-0 border-b border-gray-200 bg-transparent px-0 text-base text-[#1b2929] shadow-none placeholder:text-gray-400 focus-visible:border-[#14bace] focus-visible:ring-0 sm:text-sm"
+                                        className="h-11 rounded-none border-0 border-b border-gray-200 bg-transparent px-0 text-base text-[#1b2929] shadow-none placeholder:text-gray-400 focus-visible:border-[#14bace] focus-visible:ring-0 disabled:cursor-not-allowed disabled:opacity-50 sm:text-sm"
                                     />
-                                    <InputError message={errors.email} />
+                                    {!isLockedOut && (
+                                        <InputError message={errors.email} />
+                                    )}
                                 </div>
 
                                 <div className="space-y-1">
@@ -134,10 +219,11 @@ export default function Login({
                                             setPassword(e.target.value)
                                         }
                                         required
+                                        disabled={processing || isLockedOut}
                                         tabIndex={2}
                                         autoComplete="current-password"
                                         placeholder="Password"
-                                        className="h-11 rounded-none border-0 border-b border-gray-200 bg-transparent px-0 pr-9 text-base text-[#1b2929] shadow-none placeholder:text-gray-400 focus-visible:border-[#14bace] focus-visible:ring-0 sm:text-sm"
+                                        className="h-11 rounded-none border-0 border-b border-gray-200 bg-transparent px-0 pr-9 text-base text-[#1b2929] shadow-none placeholder:text-gray-400 focus-visible:border-[#14bace] focus-visible:ring-0 disabled:cursor-not-allowed disabled:opacity-50 sm:text-sm"
                                     />
                                     <InputError message={errors.password} />
                                 </div>
@@ -148,6 +234,7 @@ export default function Login({
                                             id="remember"
                                             name="remember"
                                             checked={remember}
+                                            disabled={processing || isLockedOut}
                                             onCheckedChange={(c) =>
                                                 setRemember(c === true)
                                             }
@@ -173,14 +260,26 @@ export default function Login({
 
                                 <Button
                                     type="submit"
-                                    className="mt-4 h-12 w-full rounded-lg bg-[#1d2b2d] text-sm font-medium text-white shadow-sm transition-colors duration-200 hover:bg-[#186972]"
+                                    className="mt-4 h-12 w-full rounded-lg bg-[#1d2b2d] text-sm font-medium text-white shadow-sm transition-colors duration-200 hover:bg-[#186972] disabled:cursor-not-allowed disabled:opacity-60"
                                     tabIndex={4}
-                                    disabled={processing}
+                                    disabled={processing || isLockedOut}
                                 >
-                                    {processing && (
-                                        <Spinner className="mr-2 size-4" />
+                                    {isLockedOut ? (
+                                        <>
+                                            <Lock className="mr-2 size-4" />
+                                            <span className="tabular-nums">
+                                                Terkunci (
+                                                {formatCountdown(secondsLeft)})
+                                            </span>
+                                        </>
+                                    ) : (
+                                        <>
+                                            {processing && (
+                                                <Spinner className="mr-2 size-4" />
+                                            )}
+                                            Masuk
+                                        </>
                                     )}
-                                    Masuk
                                 </Button>
                             </>
                         )}
@@ -198,20 +297,22 @@ export default function Login({
                             <div className="flex flex-wrap gap-2">
                                 <button
                                     type="button"
+                                    disabled={isLockedOut}
                                     onClick={() =>
                                         fillTestAccount('ketua@geliyat.or.id')
                                     }
-                                    className="flex items-center gap-1.5 rounded-md border border-amber-200 bg-white px-2.5 py-1.5 text-[11px] font-medium text-[#1b2929] transition-colors hover:border-[#14bace] hover:text-[#087f8c]"
+                                    className="flex items-center gap-1.5 rounded-md border border-amber-200 bg-white px-2.5 py-1.5 text-[11px] font-medium text-[#1b2929] transition-colors hover:border-[#14bace] hover:text-[#087f8c] disabled:cursor-not-allowed disabled:opacity-50"
                                 >
                                     <span className="size-1.5 rounded-full bg-purple-500" />
                                     Super Admin (Ketua)
                                 </button>
                                 <button
                                     type="button"
+                                    disabled={isLockedOut}
                                     onClick={() =>
                                         fillTestAccount('admin@geliyat.or.id')
                                     }
-                                    className="flex items-center gap-1.5 rounded-md border border-amber-200 bg-white px-2.5 py-1.5 text-[11px] font-medium text-[#1b2929] transition-colors hover:border-[#14bace] hover:text-[#087f8c]"
+                                    className="flex items-center gap-1.5 rounded-md border border-amber-200 bg-white px-2.5 py-1.5 text-[11px] font-medium text-[#1b2929] transition-colors hover:border-[#14bace] hover:text-[#087f8c] disabled:cursor-not-allowed disabled:opacity-50"
                                 >
                                     <span className="size-1.5 rounded-full bg-teal-500" />
                                     Admin Bidang

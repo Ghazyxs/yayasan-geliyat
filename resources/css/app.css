@@ -195,7 +195,7 @@ html body[data-scroll-locked] {
         --bidang-reveal-offset: calc(-1 * var(--bidang-reveal-distance));
     }
 
-    @media (width >=40rem) {
+    @media (width >= 40rem) {
         [data-bidang-reveal] {
             --bidang-reveal-distance: 72px;
         }

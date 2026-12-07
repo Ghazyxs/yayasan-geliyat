@@ -111,13 +111,6 @@ test('super admin can crud berita kegiatan with main image and gallery and auto 
             ->has('kegiatan.paragraf_berita', 2)
         );
 
-    $this->get(route('laporan-tahunan', ['tahun' => 2026]))
-        ->assertOk()
-        ->assertInertia(fn (Assert $page) => $page
-            ->where('laporanList.0.tahun', 2026)
-            ->where('laporanList.0.jumlah_kegiatan', fn ($count) => (int) $count >= 1)
-        );
-
     // 4. UPDATE (ganti gambar utama, pertahankan foto galeri pertama, tambah foto ketiga)
     $oldUtama = str_replace('/storage/', '', $kegiatan->gambar);
     $removedDoc = str_replace('/storage/', '', $kegiatan->dokumentasi[1]['url']);
@@ -370,4 +363,55 @@ test('super admin can view dedicated create, show, and edit pages for kegiatan a
             ->where('item.judul', 'Informasi Jadwal Santunan')
             ->where('item.jenis_konten', 'berita_umum')
         );
+});
+
+test('retained_dokumentasi rejects injected external urls and path traversal deletion attempts', function () {
+    Storage::disk('public')->put('kegiatan/dokumentasi/valid.jpg', 'valid-image');
+    Storage::disk('public')->put('laporan-tahunan/rahasia.pdf', 'important-report');
+    Storage::disk('public')->put('kegiatan/dokumentasi/other-kegiatan.jpg', 'other-image');
+
+    $kegiatan = Kegiatan::create([
+        'judul' => 'Kegiatan Uji Keamanan',
+        'bidang_id' => $this->bidangPendidikan->id,
+        'kategori' => 'Pendidikan',
+        'deskripsi' => 'Deskripsi kegiatan.',
+        'isi_berita' => 'Isi kegiatan.',
+        'lokasi' => 'Bandung',
+        'tanggal_kegiatan' => '2026-11-15',
+        'dokumentasi' => [
+            ['url' => '/storage/kegiatan/dokumentasi/valid.jpg', 'caption' => 'Foto Sah'],
+        ],
+        'created_by' => $this->adminPendidikan->id,
+    ]);
+
+    $this->actingAs($this->adminPendidikan)
+        ->put(route('admin.kegiatan.update', $kegiatan->id), [
+            'jenis_konten' => 'berita_kegiatan',
+            'judul' => 'Kegiatan Uji Keamanan',
+            'bidang_id' => $this->bidangPendidikan->id,
+            'tanggal_kegiatan' => '2026-11-15',
+            'lokasi' => 'Bandung',
+            'isi_berita' => 'Isi kegiatan.',
+            'retained_dokumentasi' => json_encode([
+                ['url' => '/storage/kegiatan/dokumentasi/valid.jpg', 'caption' => 'Foto Sah Diperbarui'],
+                ['url' => '/storage/kegiatan/../laporan-tahunan/rahasia.pdf', 'caption' => 'Traversal'],
+                ['url' => '/storage/kegiatan/dokumentasi/other-kegiatan.jpg', 'caption' => 'Milik Kegiatan Lain'],
+                ['url' => 'https://evil.example/tracker.png', 'caption' => 'Eksternal'],
+            ]),
+        ])
+        ->assertRedirect(route('admin.kegiatan'));
+
+    $kegiatan->refresh();
+    expect($kegiatan->dokumentasi)->toHaveCount(1);
+    expect($kegiatan->dokumentasi[0]['url'])->toBe('/storage/kegiatan/dokumentasi/valid.jpg');
+    expect($kegiatan->dokumentasi[0]['caption'])->toBe('Foto Sah Diperbarui');
+
+    // Hapus kegiatan -> hanya file milik kegiatan ini yang terhapus; file di luar kegiatan tetap aman
+    $this->actingAs($this->adminPendidikan)
+        ->delete(route('admin.kegiatan.destroy', $kegiatan->id))
+        ->assertRedirect(route('admin.kegiatan'));
+
+    Storage::disk('public')->assertMissing('kegiatan/dokumentasi/valid.jpg');
+    Storage::disk('public')->assertExists('laporan-tahunan/rahasia.pdf');
+    Storage::disk('public')->assertExists('kegiatan/dokumentasi/other-kegiatan.jpg');
 });

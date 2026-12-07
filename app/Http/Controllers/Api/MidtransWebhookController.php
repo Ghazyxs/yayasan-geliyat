@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Models\Donasi;
 use App\Services\Midtrans\MidtransService;
+use DomainException;
 use Exception;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -31,7 +32,10 @@ class MidtransWebhookController extends Controller
 
         if (! $this->midtrans->verifySignature($payload)) {
             Log::warning('Midtrans Webhook: Invalid Signature', [
-                'payload' => $payload,
+                'order_id' => isset($payload['order_id']) && is_scalar($payload['order_id']) ? (string) $payload['order_id'] : null,
+                'status_code' => isset($payload['status_code']) && is_scalar($payload['status_code']) ? (string) $payload['status_code'] : null,
+                'transaction_status' => isset($payload['transaction_status']) && is_scalar($payload['transaction_status']) ? (string) $payload['transaction_status'] : null,
+                'ip' => $request->ip(),
             ]);
 
             return response()->json([
@@ -76,6 +80,15 @@ class MidtransWebhookController extends Controller
                 'status' => 'success',
                 'message' => 'Notification processed successfully.',
             ]);
+        } catch (DomainException $e) {
+            Log::warning('Midtrans Webhook Rejected: '.$e->getMessage(), [
+                'order_id' => $orderId,
+            ]);
+
+            return response()->json([
+                'status' => 'error',
+                'message' => $e->getMessage(),
+            ], 422);
         } catch (Exception $e) {
             Log::error('Midtrans Webhook Error: '.$e->getMessage(), [
                 'order_id' => $orderId,

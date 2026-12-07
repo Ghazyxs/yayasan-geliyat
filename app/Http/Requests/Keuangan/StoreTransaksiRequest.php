@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Keuangan;
 
+use App\Http\Requests\Concerns\HasSafeFileValidation;
 use App\Models\TransaksiKeuangan;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Facades\Gate;
@@ -9,6 +10,8 @@ use Illuminate\Validation\Rule;
 
 class StoreTransaksiRequest extends FormRequest
 {
+    use HasSafeFileValidation;
+
     public function authorize(): bool
     {
         return Gate::allows('create', TransaksiKeuangan::class);
@@ -40,7 +43,9 @@ class StoreTransaksiRequest extends FormRequest
                 'nullable',
                 'file',
                 'mimes:jpg,jpeg,png,webp,pdf',
+                'mimetypes:image/jpeg,image/png,image/webp,application/pdf',
                 'max:5120',
+                $this->safeFilenameRule('bukti nota'),
             ],
         ];
     }
@@ -62,6 +67,7 @@ class StoreTransaksiRequest extends FormRequest
             'tanggal_transaksi.before_or_equal' => 'Tanggal transaksi tidak boleh mendahului hari ini.',
             'keterangan.required' => 'Keterangan transaksi wajib diisi.',
             'bukti_nota.mimes' => 'Bukti nota harus berupa file gambar (JPG, PNG, WEBP) atau PDF.',
+            'bukti_nota.mimetypes' => 'Tipe MIME file bukti nota tidak diizinkan.',
             'bukti_nota.max' => 'Ukuran file bukti nota maksimal 5 MB.',
         ];
     }

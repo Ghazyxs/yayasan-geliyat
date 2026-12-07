@@ -24,6 +24,17 @@ class EnsureUserHasRole
         if (! $user->is_active) {
             auth()->logout();
 
+            if ($request->hasSession()) {
+                $request->session()->invalidate();
+                $request->session()->regenerateToken();
+            }
+
+            if ($request->expectsJson() && ! $request->header('X-Inertia')) {
+                return response()->json([
+                    'message' => 'Akun Anda dinonaktifkan. Silakan hubungi Super Admin.',
+                ], Response::HTTP_FORBIDDEN);
+            }
+
             return redirect()->route('login')->withErrors([
                 'email' => 'Akun Anda dinonaktifkan. Silakan hubungi Super Admin.',
             ]);

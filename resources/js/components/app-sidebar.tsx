@@ -57,15 +57,11 @@ export function AppSidebar() {
                       href: '/admin/keuangan',
                       icon: KeuanganNavIcon,
                   },
-              ]
-            : []),
-        {
-            title: 'Laporan',
-            href: '/admin/laporan',
-            icon: LaporanNavIcon,
-        },
-        ...(isSuperAdmin
-            ? [
+                  {
+                      title: 'Laporan',
+                      href: '/admin/laporan',
+                      icon: LaporanNavIcon,
+                  },
                   {
                       title: 'Manajemen Pengguna',
                       href: '/admin/pengguna',

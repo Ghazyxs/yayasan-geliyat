@@ -674,3 +674,33 @@ test('public donation page includes csrf meta tag and shared csrf_token prop', f
             ->where('csrf_token', fn ($token) => is_string($token) && $token !== '')
         );
 });
+
+test('public donation submission ignores anak_yatim_id enumeration and enforces rate limiting', function () {
+    // 1. Mengirim anak_yatim_id tidak valid TIDAK membocorkan error eksistensi anak & tidak terikat ke anak manapun
+    $this->post(route('donasi.store'), [
+        'nama_donatur' => 'Donatur Publik',
+        'email' => 'donatur.publik@example.com',
+        'nominal' => 10000,
+        'anak_yatim_id' => 999999,
+    ])
+        ->assertRedirect(route('donasi'))
+        ->assertSessionHasNoErrors();
+
+    $donasi = Donasi::where('email_donatur', 'donatur.publik@example.com')->firstOrFail();
+    expect($donasi->anak_yatim_id)->toBeNull();
+
+    // 2. Mengirim lebih dari 3 kali ke email tujuan yang sama dalam 1 menit dibatasi (429 Too Many Requests)
+    for ($i = 0; $i < 2; $i++) {
+        $this->post(route('donasi.store'), [
+            'nama_donatur' => 'Donatur Publik',
+            'email' => 'donatur.publik@example.com',
+            'nominal' => 10000,
+        ])->assertRedirect(route('donasi'));
+    }
+
+    $this->post(route('donasi.store'), [
+        'nama_donatur' => 'Donatur Publik',
+        'email' => 'donatur.publik@example.com',
+        'nominal' => 10000,
+    ])->assertTooManyRequests();
+});

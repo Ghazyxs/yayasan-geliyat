@@ -3,7 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
-use App\Models\Kegiatan;
+use App\Http\Requests\Concerns\HasSafeFileValidation;
 use App\Models\LaporanTahunan;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -17,12 +17,14 @@ use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
 class LaporanTahunanAdminController extends Controller
 {
+    use HasSafeFileValidation;
+
     /**
-     * Tampilkan halaman daftar & upload Laporan Tahunan di Admin Panel.
+     * Tampilkan halaman daftar & upload Laporan Tahunan di Admin Panel (khusus Super Admin).
      */
     public function index(): Response
     {
-        Gate::authorize('viewAny', Kegiatan::class);
+        Gate::authorize('viewAny', LaporanTahunan::class);
 
         $laporanList = LaporanTahunan::query()
             ->with('pembuat:id,name')
@@ -30,9 +32,7 @@ class LaporanTahunanAdminController extends Controller
             ->orderByDesc('id')
             ->get()
             ->map(function (LaporanTahunan $laporan) {
-                $hasFile = is_string($laporan->file_path)
-                    && $laporan->file_path !== ''
-                    && Storage::disk('public')->exists($laporan->file_path);
+                $hasFile = $laporan->resolveStorageDisk() !== null;
 
                 return [
                     'id' => $laporan->id,
@@ -47,7 +47,7 @@ class LaporanTahunanAdminController extends Controller
                     'file_size_formatted' => $laporan->formatted_file_size,
                     'has_file' => $hasFile,
                     'is_published' => (bool) $laporan->is_published,
-                    'pengunggah' => $laporan->pembuat?->name ?? 'Pengurus Yayasan',
+                    'pengunggah' => $laporan->pembuat->name ?? 'Pengurus Yayasan',
                     'preview_url' => $hasFile ? route('admin.laporan.preview', $laporan) : null,
                     'download_url' => $hasFile ? route('admin.laporan.download', $laporan) : null,
                 ];
@@ -61,11 +61,11 @@ class LaporanTahunanAdminController extends Controller
     }
 
     /**
-     * Unggah dokumen Laporan Tahunan PDF baru.
+     * Unggah dokumen Laporan Tahunan PDF baru ke disk privat `local`.
      */
     public function store(Request $request): RedirectResponse
     {
-        Gate::authorize('create', Kegiatan::class);
+        Gate::authorize('create', LaporanTahunan::class);
 
         $validated = $request->validate([
             'tahun' => ['required', 'integer', 'min:2000', 'max:2100', Rule::unique('laporan_tahunan', 'tahun')],
@@ -73,11 +73,19 @@ class LaporanTahunanAdminController extends Controller
             'ringkasan' => ['nullable', 'string', 'max:1000'],
             'tanggal_penerbitan' => ['nullable', 'date'],
             'is_published' => ['nullable', 'boolean'],
-            'file_pdf' => ['required', 'file', 'mimes:pdf', 'max:20480'],
+            'file_pdf' => [
+                'required',
+                'file',
+                'mimes:pdf',
+                'mimetypes:application/pdf',
+                'max:20480',
+                $this->safeFilenameRule('laporan tahunan'),
+            ],
         ], [
             'tahun.unique' => 'Laporan tahunan untuk tahun tersebut sudah ada. Silakan edit dokumen yang ada jika ingin mengganti file.',
             'file_pdf.required' => 'File PDF laporan tahunan wajib diunggah.',
             'file_pdf.mimes' => 'Format dokumen harus berupa file PDF (.pdf).',
+            'file_pdf.mimetypes' => 'Tipe MIME dokumen harus berupa file PDF yang valid.',
             'file_pdf.max' => 'Ukuran maksimal file PDF adalah 20 MB.',
         ]);
 
@@ -85,8 +93,12 @@ class LaporanTahunanAdminController extends Controller
         $storedPath = $file->storeAs(
             'laporan-tahunan',
             Str::uuid()->toString().'.pdf',
-            'public'
+            'local'
         );
+
+        if ($storedPath === false) {
+            abort(500, 'Gagal menyimpan file PDF.');
+        }
 
         LaporanTahunan::create([
             'tahun' => (int) $validated['tahun'],
@@ -110,7 +122,7 @@ class LaporanTahunanAdminController extends Controller
      */
     public function update(Request $request, LaporanTahunan $laporan): RedirectResponse
     {
-        Gate::authorize('create', Kegiatan::class);
+        Gate::authorize('update', $laporan);
 
         $validated = $request->validate([
             'tahun' => [
@@ -124,10 +136,18 @@ class LaporanTahunanAdminController extends Controller
             'ringkasan' => ['nullable', 'string', 'max:1000'],
             'tanggal_penerbitan' => ['nullable', 'date'],
             'is_published' => ['nullable', 'boolean'],
-            'file_pdf' => ['nullable', 'file', 'mimes:pdf', 'max:20480'],
+            'file_pdf' => [
+                'nullable',
+                'file',
+                'mimes:pdf',
+                'mimetypes:application/pdf',
+                'max:20480',
+                $this->safeFilenameRule('laporan tahunan'),
+            ],
         ], [
             'tahun.unique' => 'Tahun laporan tersebut sudah digunakan oleh dokumen lain.',
             'file_pdf.mimes' => 'Format dokumen harus berupa file PDF (.pdf).',
+            'file_pdf.mimetypes' => 'Tipe MIME dokumen harus berupa file PDF yang valid.',
             'file_pdf.max' => 'Ukuran maksimal file PDF adalah 20 MB.',
         ]);
 
@@ -143,16 +163,18 @@ class LaporanTahunanAdminController extends Controller
             $storedPath = $file->storeAs(
                 'laporan-tahunan',
                 Str::uuid()->toString().'.pdf',
-                'public'
+                'local'
             );
+
+            if ($storedPath === false) {
+                abort(500, 'Gagal menyimpan file PDF.');
+            }
 
             $laporan->file_path = $storedPath;
             $laporan->file_name = $file->getClientOriginalName();
             $laporan->file_size = $file->getSize() ?: null;
 
-            if (is_string($oldPath) && $oldPath !== '' && Storage::disk('public')->exists($oldPath)) {
-                Storage::disk('public')->delete($oldPath);
-            }
+            LaporanTahunan::deleteStoredFile($oldPath);
         }
 
         $laporan->save();
@@ -167,16 +189,13 @@ class LaporanTahunanAdminController extends Controller
      */
     public function destroy(LaporanTahunan $laporan): RedirectResponse
     {
-        Gate::authorize('create', Kegiatan::class);
+        Gate::authorize('delete', $laporan);
 
         $tahun = $laporan->tahun;
         $filePath = $laporan->file_path;
 
         $laporan->delete();
-
-        if (is_string($filePath) && $filePath !== '' && Storage::disk('public')->exists($filePath)) {
-            Storage::disk('public')->delete($filePath);
-        }
+        LaporanTahunan::deleteStoredFile($filePath);
 
         return redirect()
             ->route('admin.laporan')
@@ -184,21 +203,24 @@ class LaporanTahunanAdminController extends Controller
     }
 
     /**
-     * Pratinjau file PDF yang diunggah langsung di browser (termasuk status Draft untuk admin).
+     * Pratinjau file PDF yang diunggah langsung di browser (termasuk status Draft untuk Super Admin).
      */
     public function preview(LaporanTahunan $laporan): BinaryFileResponse
     {
-        Gate::authorize('viewAny', Kegiatan::class);
+        Gate::authorize('view', $laporan);
 
-        if (! $laporan->file_path || ! Storage::disk('public')->exists($laporan->file_path)) {
+        $disk = $laporan->resolveStorageDisk();
+        if ($disk === null || ! $laporan->file_path) {
             abort(404, 'File PDF laporan tahunan tidak ditemukan.');
         }
 
         $downloadName = "Laporan-Tahunan-Yayasan-Geliyat-{$laporan->tahun}.pdf";
 
-        return response()->file(Storage::disk('public')->path($laporan->file_path), [
+        return response()->file(Storage::disk($disk)->path($laporan->file_path), [
             'Content-Type' => 'application/pdf',
             'Content-Disposition' => 'inline; filename="'.$downloadName.'"',
+            'X-Content-Type-Options' => 'nosniff',
+            'Cache-Control' => 'private, no-store, no-cache, must-revalidate',
         ]);
     }
 
@@ -207,14 +229,18 @@ class LaporanTahunanAdminController extends Controller
      */
     public function download(LaporanTahunan $laporan): BinaryFileResponse
     {
-        Gate::authorize('viewAny', Kegiatan::class);
+        Gate::authorize('view', $laporan);
 
-        if (! $laporan->file_path || ! Storage::disk('public')->exists($laporan->file_path)) {
+        $disk = $laporan->resolveStorageDisk();
+        if ($disk === null || ! $laporan->file_path) {
             abort(404, 'File PDF laporan tahunan tidak ditemukan.');
         }
 
         $downloadName = "Laporan-Tahunan-Yayasan-Geliyat-{$laporan->tahun}.pdf";
 
-        return response()->download(Storage::disk('public')->path($laporan->file_path), $downloadName);
+        return response()->download(Storage::disk($disk)->path($laporan->file_path), $downloadName, [
+            'X-Content-Type-Options' => 'nosniff',
+            'Cache-Control' => 'private, no-store, no-cache, must-revalidate',
+        ]);
     }
 }

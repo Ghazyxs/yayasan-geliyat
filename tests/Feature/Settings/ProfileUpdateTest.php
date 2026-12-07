@@ -1,5 +1,6 @@
 <?php
 
+use App\Models\Kegiatan;
 use App\Models\User;
 
 test('profile page is displayed', function () {
@@ -82,4 +83,49 @@ test('correct password must be provided to delete account', function () {
         ->assertRedirect(route('profile.edit'));
 
     expect($user->fresh())->not->toBeNull();
+});
+
+test('sole active super admin cannot delete their own account', function () {
+    $superAdmin = User::factory()->superAdmin()->create();
+
+    $response = $this
+        ->actingAs($superAdmin)
+        ->from(route('profile.edit'))
+        ->delete(route('profile.destroy'), [
+            'password' => 'password',
+        ]);
+
+    $response
+        ->assertSessionHasErrors('password')
+        ->assertRedirect(route('profile.edit'));
+
+    $this->assertAuthenticatedAs($superAdmin);
+    expect($superAdmin->fresh())->not->toBeNull();
+});
+
+test('user referenced by audit records cannot delete account or lose session with 500 error', function () {
+    $admin = User::factory()->create();
+
+    Kegiatan::create([
+        'judul' => 'Kegiatan Referensi FK',
+        'kategori' => 'Pendidikan',
+        'deskripsi' => 'Deskripsi kegiatan.',
+        'lokasi' => 'Bandung',
+        'tanggal_kegiatan' => '2026-11-10',
+        'created_by' => $admin->id,
+    ]);
+
+    $response = $this
+        ->actingAs($admin)
+        ->from(route('profile.edit'))
+        ->delete(route('profile.destroy'), [
+            'password' => 'password',
+        ]);
+
+    $response
+        ->assertSessionHasErrors('password')
+        ->assertRedirect(route('profile.edit'));
+
+    $this->assertAuthenticatedAs($admin);
+    expect($admin->fresh())->not->toBeNull();
 });
