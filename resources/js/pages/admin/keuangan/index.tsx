@@ -1,9 +1,8 @@
-import { Head, router, useForm, usePage } from '@inertiajs/react';
-import { useEffect, useRef, useState } from 'react';
+import { Head, Link, router, usePage } from '@inertiajs/react';
+import { useEffect, useState } from 'react';
 import { DateInput } from '@/components/admin/date-input';
 import { toast } from 'sonner';
 import { BrandSelect } from '@/components/admin/brand-select';
-import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
 import {
     Dialog,
@@ -13,6 +12,7 @@ import {
     DialogHeader,
     DialogTitle,
 } from '@/components/ui/dialog';
+import { create } from '@/routes/admin/keuangan';
 
 interface TransaksiItem {
     id: number;
@@ -125,26 +125,7 @@ export default function KeuanganAdmin({
         filters.tanggal_sampai ?? '',
     );
 
-    // Modals
-    const [isModalOpen, setIsModalOpen] = useState(false);
     const [detailItem, setDetailItem] = useState<TransaksiItem | null>(null);
-    const buktiInputRef = useRef<HTMLInputElement | null>(null);
-
-    const form = useForm<{
-        tipe: 'pemasukan' | 'pengeluaran';
-        kategori: string;
-        nominal: string;
-        tanggal_transaksi: string;
-        keterangan: string;
-        bukti_nota: File | null;
-    }>({
-        tipe: 'pengeluaran',
-        kategori: '',
-        nominal: '',
-        tanggal_transaksi: new Date().toISOString().split('T')[0],
-        keterangan: '',
-        bukti_nota: null,
-    });
 
     useEffect(() => {
         setSearchInput(filters.search ?? '');
@@ -212,37 +193,6 @@ export default function KeuanganAdmin({
         tanggalDari !== '' ||
         tanggalSampai !== '';
 
-    const openModalWithTipe = (tipe: 'pemasukan' | 'pengeluaran') => {
-        form.clearErrors();
-        if (buktiInputRef.current) {
-            buktiInputRef.current.value = '';
-        }
-        form.setData({
-            tipe,
-            kategori: '',
-            nominal: '',
-            tanggal_transaksi: new Date().toISOString().split('T')[0],
-            keterangan: '',
-            bukti_nota: null,
-        });
-        setIsModalOpen(true);
-    };
-
-    const handleFormSubmit = (e: React.FormEvent) => {
-        e.preventDefault();
-        form.post('/admin/transaksi', {
-            forceFormData: true,
-            preserveScroll: true,
-            onSuccess: () => {
-                setIsModalOpen(false);
-                form.reset();
-                if (buktiInputRef.current) {
-                    buktiInputRef.current.value = '';
-                }
-            },
-        });
-    };
-
     return (
         <>
             <Head title="Pengelolaan Keuangan Yayasan" />
@@ -277,19 +227,27 @@ export default function KeuanganAdmin({
                     </div>
                     <div className="flex flex-wrap items-center gap-2.5">
                         <Button
-                            type="button"
-                            onClick={() => openModalWithTipe('pemasukan')}
+                            asChild
                             className="bg-[#14bace] text-xs font-semibold text-white shadow-xs transition hover:bg-[#0fa0ae]"
                         >
-                            + Catat Pemasukan
+                            <Link
+                                href={create({ query: { tipe: 'pemasukan' } })}
+                            >
+                                + Catat Pemasukan
+                            </Link>
                         </Button>
                         <Button
-                            type="button"
+                            asChild
                             variant="outline"
-                            onClick={() => openModalWithTipe('pengeluaran')}
                             className="border-rose-200 bg-white text-xs font-semibold text-rose-600 shadow-none hover:bg-rose-50 hover:text-rose-700"
                         >
-                            + Catat Pengeluaran
+                            <Link
+                                href={create({
+                                    query: { tipe: 'pengeluaran' },
+                                })}
+                            >
+                                + Catat Pengeluaran
+                            </Link>
                         </Button>
                     </div>
                 </div>
@@ -784,196 +742,6 @@ export default function KeuanganAdmin({
                             </DialogFooter>
                         </>
                     )}
-                </DialogContent>
-            </Dialog>
-
-            {/* MODAL INPUT TRANSAKSI BARU */}
-            <Dialog open={isModalOpen} onOpenChange={setIsModalOpen}>
-                <DialogContent className="max-h-[90vh] overflow-y-auto border-[#e4eaec] bg-white font-poppins text-slate-800 sm:max-w-md">
-                    <DialogHeader>
-                        <DialogTitle className="font-poppins text-lg font-bold text-slate-800">
-                            {form.data.tipe === 'pemasukan'
-                                ? 'Catat Pemasukan Kas'
-                                : 'Catat Pengeluaran Kas'}
-                        </DialogTitle>
-                        <DialogDescription className="text-xs text-slate-500">
-                            Catat rincian transaksi pemasukan atau pengeluaran
-                            secara akurat pada buku kas yayasan.
-                        </DialogDescription>
-                    </DialogHeader>
-
-                    <form
-                        onSubmit={handleFormSubmit}
-                        className="space-y-4 pt-2 font-poppins text-xs"
-                    >
-                        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                            <div>
-                                <label className="mb-1 block font-semibold text-slate-700">
-                                    Jenis Transaksi{' '}
-                                    <span className="text-rose-500">*</span>
-                                </label>
-                                <BrandSelect
-                                    ariaLabel="Jenis Transaksi"
-                                    value={form.data.tipe}
-                                    onValueChange={(val) =>
-                                        form.setData(
-                                            'tipe',
-                                            val as 'pemasukan' | 'pengeluaran',
-                                        )
-                                    }
-                                    options={[
-                                        {
-                                            value: 'pengeluaran',
-                                            label: 'Pengeluaran (Keluar)',
-                                        },
-                                        {
-                                            value: 'pemasukan',
-                                            label: 'Pemasukan (Masuk)',
-                                        },
-                                    ]}
-                                />
-                                <InputError message={form.errors.tipe} />
-                            </div>
-                        </div>
-
-                        <div>
-                            <label
-                                htmlFor="kategori_trx"
-                                className="mb-1 block font-semibold text-slate-700"
-                            >
-                                Keperluan / Kategori{' '}
-                                <span className="text-rose-500">*</span>
-                            </label>
-                            <input
-                                id="kategori_trx"
-                                type="text"
-                                placeholder="Contoh: Santunan Yatim / Listrik / Perlengkapan Kantor"
-                                value={form.data.kategori}
-                                onChange={(e) =>
-                                    form.setData('kategori', e.target.value)
-                                }
-                                className="w-full rounded-lg border border-[#e4eaec] bg-white px-3 py-2 text-xs text-slate-800 outline-none focus:border-[#14bace] focus:ring-2 focus:ring-[#14bace]/20"
-                                required
-                            />
-                            <InputError message={form.errors.kategori} />
-                        </div>
-
-                        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                            <div>
-                                <label
-                                    htmlFor="nominal_trx"
-                                    className="mb-1 block font-semibold text-slate-700"
-                                >
-                                    Nominal Transaksi (Rp){' '}
-                                    <span className="text-rose-500">*</span>
-                                </label>
-                                <input
-                                    id="nominal_trx"
-                                    type="number"
-                                    min="1000"
-                                    placeholder="500000"
-                                    value={form.data.nominal}
-                                    onChange={(e) =>
-                                        form.setData('nominal', e.target.value)
-                                    }
-                                    className="w-full rounded-lg border border-[#e4eaec] bg-white px-3 py-2 text-xs text-slate-800 outline-none focus:border-[#14bace] focus:ring-2 focus:ring-[#14bace]/20"
-                                    required
-                                />
-                                <InputError message={form.errors.nominal} />
-                            </div>
-
-                            <div>
-                                <label
-                                    htmlFor="tanggal_trx"
-                                    className="mb-1 block font-semibold text-slate-700"
-                                >
-                                    Tanggal Transaksi{' '}
-                                    <span className="text-rose-500">*</span>
-                                </label>
-                                <DateInput
-                                    id="tanggal_trx"
-                                    pickerLabel="Pilih tanggal transaksi"
-                                    value={form.data.tanggal_transaksi}
-                                    onChange={(e) =>
-                                        form.setData(
-                                            'tanggal_transaksi',
-                                            e.target.value,
-                                        )
-                                    }
-                                    className="w-full rounded-lg border border-[#e4eaec] bg-white px-3 py-2 text-xs text-slate-800 outline-none focus:border-[#14bace] focus:ring-2 focus:ring-[#14bace]/20"
-                                    required
-                                />
-                                <InputError
-                                    message={form.errors.tanggal_transaksi}
-                                />
-                            </div>
-                        </div>
-
-                        <div>
-                            <label
-                                htmlFor="keterangan_trx"
-                                className="mb-1 block font-semibold text-slate-700"
-                            >
-                                Keterangan Transaksi{' '}
-                                <span className="text-rose-500">*</span>
-                            </label>
-                            <textarea
-                                id="keterangan_trx"
-                                rows={2}
-                                placeholder="Tuliskan rincian keperluan atau sumber pemasukan..."
-                                value={form.data.keterangan}
-                                onChange={(e) =>
-                                    form.setData('keterangan', e.target.value)
-                                }
-                                className="w-full rounded-lg border border-[#e4eaec] bg-white px-3 py-2 text-xs text-slate-800 outline-none focus:border-[#14bace] focus:ring-2 focus:ring-[#14bace]/20"
-                                required
-                            />
-                            <InputError message={form.errors.keterangan} />
-                        </div>
-
-                        <div>
-                            <label
-                                htmlFor="bukti_nota_trx"
-                                className="mb-1 block font-semibold text-slate-700"
-                            >
-                                Lampiran Nota / Bukti (Opsional)
-                            </label>
-                            <input
-                                ref={buktiInputRef}
-                                id="bukti_nota_trx"
-                                type="file"
-                                accept=".jpg,.jpeg,.png,.webp,.pdf,image/jpeg,image/png,image/webp,application/pdf"
-                                onChange={(e) =>
-                                    form.setData(
-                                        'bukti_nota',
-                                        e.target.files?.[0] ?? null,
-                                    )
-                                }
-                                className="block w-full cursor-pointer text-[11px] text-slate-600 file:mr-2.5 file:cursor-pointer file:rounded-md file:border file:border-[#cbebf0] file:bg-[#f7fcfd] file:px-2.5 file:py-1 file:text-[11px] file:font-semibold file:text-[#087f8c] hover:file:bg-[#e8f8fa]"
-                            />
-                            <InputError message={form.errors.bukti_nota} />
-                        </div>
-
-                        <DialogFooter className="gap-2 pt-2">
-                            <Button
-                                type="button"
-                                variant="outline"
-                                onClick={() => setIsModalOpen(false)}
-                                className="border-[#e4eaec] text-xs text-slate-600"
-                            >
-                                Batal
-                            </Button>
-                            <Button
-                                type="submit"
-                                disabled={form.processing}
-                                className="bg-[#14bace] text-xs font-semibold text-white hover:bg-[#0fa0ae]"
-                            >
-                                {form.processing
-                                    ? 'Menyimpan...'
-                                    : 'Simpan Transaksi'}
-                            </Button>
-                        </DialogFooter>
-                    </form>
                 </DialogContent>
             </Dialog>
         </>

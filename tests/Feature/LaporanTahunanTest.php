@@ -5,6 +5,58 @@ use App\Models\LaporanTahunan;
 use App\Models\User;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
+use Inertia\Testing\AssertableInertia as Assert;
+
+test('super admin can open separate annual report upload and edit pages', function () {
+    Storage::fake('local');
+
+    $superAdmin = User::factory()->create(['role' => 'super_admin']);
+    $pdfPath = 'laporan-tahunan/laporan-2026.pdf';
+    Storage::disk('local')->put($pdfPath, '%PDF-1.4 dummy');
+    $laporan = LaporanTahunan::create([
+        'tahun' => 2026,
+        'judul' => 'Laporan Tahunan Yayasan Geliyat 2026',
+        'tanggal_penerbitan' => '2026-12-31',
+        'file_path' => $pdfPath,
+        'file_name' => 'laporan-2026.pdf',
+        'is_published' => false,
+    ]);
+
+    $this->actingAs($superAdmin)
+        ->get(route('admin.laporan.create'))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('admin/laporan/form')
+            ->missing('laporan'));
+
+    $editUrl = route('admin.laporan.edit', $laporan);
+    $this->get($editUrl)
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('admin/laporan/form')
+            ->where('laporan.tahun', 2026)
+            ->where('laporan.judul', 'Laporan Tahunan Yayasan Geliyat 2026')
+            ->where('laporan.tanggal_penerbitan', '2026-12-31')
+            ->where('laporan.is_published', false)
+            ->where('laporan.file_name', 'laporan-2026.pdf')
+            ->where('laporan.preview_url', route('admin.laporan.preview', $laporan)));
+
+    $this->from($editUrl)
+        ->post(route('admin.laporan.update', $laporan), [
+            '_method' => 'put',
+            'tahun' => 2026,
+            'judul' => 'Laporan Tahunan 2026 (Revisi)',
+            'is_published' => '0',
+        ])
+        ->assertRedirect(route('admin.laporan'));
+
+    $this->assertDatabaseHas('laporan_tahunan', [
+        'id' => $laporan->id,
+        'judul' => 'Laporan Tahunan 2026 (Revisi)',
+        'file_path' => $pdfPath,
+    ]);
+    Storage::disk('local')->assertExists($pdfPath);
+});
 
 test('super admin can upload, update, preview, download, and delete annual report pdf on private local storage', function () {
     Storage::fake('local');
@@ -87,6 +139,8 @@ test('regular admin bidang is strictly forbidden from accessing annual report ma
     ]);
 
     $this->actingAs($adminBidang)->get('/admin/laporan')->assertForbidden();
+    $this->get(route('admin.laporan.create'))->assertForbidden();
+    $this->get(route('admin.laporan.edit', $laporan))->assertForbidden();
     $this->actingAs($adminBidang)->post('/admin/laporan', [
         'tahun' => 2027,
         'judul' => 'Ilegal',

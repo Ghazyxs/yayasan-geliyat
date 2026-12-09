@@ -1,5 +1,3 @@
-import { ChevronDown } from 'lucide-react';
-
 interface WatermarkProps {
     text: string;
 }
@@ -32,45 +30,5 @@ export function SectionWatermark({ text }: WatermarkProps) {
         >
             {text}
         </span>
-    );
-}
-
-function ChevronStack() {
-    return (
-        <div className="flex flex-col items-center -space-y-2 text-slate-400/75">
-            <ChevronDown className="size-3.5 opacity-45" strokeWidth={1.75} />
-            <ChevronDown className="size-3.5 opacity-75" strokeWidth={1.75} />
-            <ChevronDown className="size-3.5 opacity-100" strokeWidth={1.75} />
-        </div>
-    );
-}
-
-export function ScrollDownDivider({ href = '#bidang' }: { href?: string }) {
-    return (
-        <div className="relative overflow-hidden border-b border-[#e4eaec]/70 bg-white py-5 sm:py-6">
-            <a
-                href={href}
-                aria-label="Scroll ke bawah"
-                className="mx-auto flex max-w-6xl items-center justify-center gap-8 px-4 transition-opacity hover:opacity-80 sm:gap-16 lg:gap-24"
-            >
-                <span
-                    aria-hidden="true"
-                    className="hidden font-poppins text-xs font-semibold tracking-[0.45em] text-slate-400/45 lowercase select-none md:inline"
-                >
-                    scrolldown
-                </span>
-                <ChevronStack />
-                <span className="font-poppins text-xs font-semibold tracking-[0.45em] text-[#1d2b2d] lowercase sm:text-sm">
-                    scrolldown
-                </span>
-                <ChevronStack />
-                <span
-                    aria-hidden="true"
-                    className="hidden font-poppins text-xs font-semibold tracking-[0.45em] text-slate-400/45 lowercase select-none md:inline"
-                >
-                    scrolldown
-                </span>
-            </a>
-        </div>
     );
 }
