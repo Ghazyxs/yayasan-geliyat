@@ -22,7 +22,15 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  ci:
+    if: github.event_name == 'push' || inputs.mode == 'deploy'
+    uses: ./.github/workflows/tests.yml
+
   deploy:
+    needs: ci
+    if: >-
+      ${{ !cancelled() && (needs.ci.result == 'success' ||
+        (needs.ci.result == 'skipped' && github.event_name == 'workflow_dispatch' && inputs.mode != 'deploy')) }}
     runs-on: ubuntu-latest
 
     steps:
@@ -60,6 +68,7 @@ jobs:
         if: github.event_name == 'push' || inputs.mode == 'deploy'
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          ref: ${{ github.sha }}
           persist-credentials: false
 
       - name: Setup PHP
@@ -96,6 +105,7 @@ jobs:
       - name: Deploy code & database on Hostinger
         if: github.event_name == 'push' || inputs.mode == 'deploy'
         env:
+          DEPLOY_SHA: ${{ github.sha }}
           SSHPASS: ${{ secrets.SSH_PASSWORD }}
           SSH_HOST: ${{ secrets.SSH_HOST }}
           SSH_PORT: ${{ secrets.SSH_PORT }}
@@ -105,16 +115,18 @@ jobs:
             -o StrictHostKeyChecking=yes \
             -o "UserKnownHostsFile=$HOME/.ssh/geliyat_known_hosts" \
             -o GlobalKnownHostsFile=/dev/null \
-            "$SSH_USER@$SSH_HOST" '
-            set -e
-            cd ~/domains/geliyat.or.id/laravel-dev
-            git fetch origin main
-            git reset --hard origin/main
-            /opt/alt/php84/usr/bin/php /usr/local/bin/composer install --no-dev --optimize-autoloader --no-scripts --no-interaction
-            /opt/alt/php84/usr/bin/php artisan package:discover --ansi
-            /opt/alt/php84/usr/bin/php artisan migrate --force
-            /opt/alt/php84/usr/bin/php artisan optimize
-          '
+            "$SSH_USER@$SSH_HOST" "bash -s -- '$DEPLOY_SHA'" <<'REMOTE'
+          set -e
+          deploy_sha="$1"
+          cd ~/domains/geliyat.or.id/laravel-dev
+          git fetch --no-tags origin "$deploy_sha"
+          git reset --hard "$deploy_sha"
+          test "$(git rev-parse HEAD)" = "$deploy_sha"
+          /opt/alt/php84/usr/bin/php /usr/local/bin/composer install --no-dev --optimize-autoloader --no-scripts --no-interaction
+          /opt/alt/php84/usr/bin/php artisan package:discover --ansi
+          /opt/alt/php84/usr/bin/php artisan migrate --force
+          /opt/alt/php84/usr/bin/php artisan optimize
+          REMOTE
 
       - name: Sync built frontend assets to Hostinger
         if: github.event_name == 'push' || inputs.mode == 'deploy'

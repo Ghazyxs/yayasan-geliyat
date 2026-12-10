@@ -160,11 +160,10 @@ class Seo
 
         if ($identitas instanceof Bidang) {
             $bidang = $identitas;
-        } elseif (is_string($identitas) || is_int($identitas)) {
-            $raw = (string) $identitas;
-            $bidang = ctype_digit($raw)
-                ? Bidang::query()->find((int) $raw)
-                : Bidang::query()->where('kode', strtolower(trim($raw)))->first();
+        } elseif (is_string($identitas)) {
+            $bidang = ctype_digit($identitas)
+                ? Bidang::query()->find((int) $identitas)
+                : Bidang::query()->where('kode', strtolower(trim($identitas)))->first();
         }
 
         if (! $bidang) {
@@ -296,7 +295,7 @@ class Seo
             ],
             'author' => [
                 '@type' => $berita->pembuat ? 'Person' : 'Organization',
-                'name' => $berita->pembuat?->name ?? self::SITE_NAME,
+                'name' => $berita->pembuat->name ?? self::SITE_NAME,
             ],
             'publisher' => self::publisherSchema($baseUrl),
         ];

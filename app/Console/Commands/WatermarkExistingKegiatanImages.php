@@ -56,6 +56,7 @@ class WatermarkExistingKegiatanImages extends Command
                 if (! $force && $watermarkService->isWatermarked($relativePath)) {
                     $skipped++;
                     $this->line("Lewati (sudah ter-watermark): {$relativePath}");
+
                     continue;
                 }
 
