@@ -34,6 +34,25 @@ beforeEach(function () {
     ]);
 });
 
+test('super admin can open the transaction form with the selected type', function () {
+    $this->actingAs($this->adminBiasa)
+        ->get(route('admin.keuangan.create'))
+        ->assertForbidden();
+
+    $this->actingAs($this->superAdmin)
+        ->get(route('admin.keuangan.create', ['tipe' => 'pemasukan']))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('admin/keuangan/create')
+            ->where('defaultTipe', 'pemasukan'));
+
+    $this->get(route('admin.keuangan.create', ['tipe' => 'pengeluaran']))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('admin/keuangan/create')
+            ->where('defaultTipe', 'pengeluaran'));
+});
+
 test('keuangan page displays simplified stats and accurately reflects income and expense totals', function () {
     // 1. Admin biasa ditolak (403)
     $this->actingAs($this->adminBiasa)
@@ -53,6 +72,7 @@ test('keuangan page displays simplified stats and accurately reflects income and
 
     // 3. Catat pemasukan manual Rp 250.000
     $this->actingAs($this->superAdmin)
+        ->from(route('admin.keuangan.create', ['tipe' => 'pemasukan']))
         ->post(route('admin.transaksi.store'), [
             'tipe' => TransaksiKeuangan::TIPE_PEMASUKAN,
             'sumber_dana' => TransaksiKeuangan::SUMBER_OPERASIONAL,
@@ -61,7 +81,7 @@ test('keuangan page displays simplified stats and accurately reflects income and
             'tanggal_transaksi' => '2026-11-15',
             'keterangan' => 'Setoran hasil koperasi bulan November',
         ])
-        ->assertRedirect()
+        ->assertRedirect(route('admin.keuangan'))
         ->assertSessionHas('success');
 
     // 4. Catat pengeluaran manual Rp 300.000

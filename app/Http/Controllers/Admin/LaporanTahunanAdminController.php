@@ -20,7 +20,7 @@ class LaporanTahunanAdminController extends Controller
     use HasSafeFileValidation;
 
     /**
-     * Tampilkan halaman daftar & upload Laporan Tahunan di Admin Panel (khusus Super Admin).
+     * Tampilkan daftar Laporan Tahunan di Admin Panel (khusus Super Admin).
      */
     public function index(): Response
     {
@@ -32,23 +32,16 @@ class LaporanTahunanAdminController extends Controller
             ->orderByDesc('id')
             ->get()
             ->map(function (LaporanTahunan $laporan) {
-                $hasFile = $laporan->resolveStorageDisk() !== null;
+                $formData = $this->formData($laporan);
+                $hasFile = $formData['preview_url'] !== null;
 
                 return [
-                    'id' => $laporan->id,
-                    'tahun' => $laporan->tahun,
-                    'judul' => $laporan->judul,
-                    'ringkasan' => $laporan->ringkasan,
-                    'tanggal_penerbitan' => $laporan->tanggal_penerbitan?->format('Y-m-d'),
+                    ...$formData,
                     'tanggal_formatted' => $laporan->tanggal_penerbitan
                         ? $laporan->tanggal_penerbitan->translatedFormat('d F Y')
                         : ($laporan->created_at?->translatedFormat('d F Y') ?? '-'),
-                    'file_name' => $laporan->file_name,
-                    'file_size_formatted' => $laporan->formatted_file_size,
                     'has_file' => $hasFile,
-                    'is_published' => (bool) $laporan->is_published,
                     'pengunggah' => $laporan->pembuat->name ?? 'Pengurus Yayasan',
-                    'preview_url' => $hasFile ? route('admin.laporan.preview', $laporan) : null,
                     'download_url' => $hasFile ? route('admin.laporan.download', $laporan) : null,
                 ];
             })
@@ -57,6 +50,15 @@ class LaporanTahunanAdminController extends Controller
 
         return Inertia::render('admin/laporan/index', [
             'laporanList' => $laporanList,
+        ]);
+    }
+
+    public function create(): Response
+    {
+        Gate::authorize('create', LaporanTahunan::class);
+
+        return Inertia::render('admin/laporan/form', [
+            'defaultTanggal' => now()->toDateString(),
         ]);
     }
 
@@ -115,6 +117,16 @@ class LaporanTahunanAdminController extends Controller
         return redirect()
             ->route('admin.laporan')
             ->with('success', "Dokumen Laporan Tahunan {$validated['tahun']} berhasil diunggah.");
+    }
+
+    public function edit(LaporanTahunan $laporan): Response
+    {
+        Gate::authorize('update', $laporan);
+
+        return Inertia::render('admin/laporan/form', [
+            'laporan' => $this->formData($laporan),
+            'defaultTanggal' => now()->toDateString(),
+        ]);
     }
 
     /**
@@ -242,5 +254,23 @@ class LaporanTahunanAdminController extends Controller
             'X-Content-Type-Options' => 'nosniff',
             'Cache-Control' => 'private, no-store, no-cache, must-revalidate',
         ]);
+    }
+
+    /**
+     * @return array{id: int, tahun: int, judul: string, ringkasan: ?string, tanggal_penerbitan: ?string, file_name: ?string, file_size_formatted: ?string, is_published: bool, preview_url: ?string}
+     */
+    private function formData(LaporanTahunan $laporan): array
+    {
+        return [
+            'id' => $laporan->id,
+            'tahun' => $laporan->tahun,
+            'judul' => $laporan->judul,
+            'ringkasan' => $laporan->ringkasan,
+            'tanggal_penerbitan' => $laporan->tanggal_penerbitan?->format('Y-m-d'),
+            'file_name' => $laporan->file_name,
+            'file_size_formatted' => $laporan->formatted_file_size,
+            'is_published' => (bool) $laporan->is_published,
+            'preview_url' => $laporan->resolveStorageDisk() !== null ? route('admin.laporan.preview', $laporan) : null,
+        ];
     }
 }

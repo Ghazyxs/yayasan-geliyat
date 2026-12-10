@@ -110,6 +110,18 @@ class TransaksiKeuanganController extends Controller
         ]);
     }
 
+    public function create(Request $request): Response
+    {
+        Gate::authorize('create', TransaksiKeuangan::class);
+
+        return Inertia::render('admin/keuangan/create', [
+            'defaultTipe' => $request->query('tipe') === TransaksiKeuangan::TIPE_PEMASUKAN
+                ? TransaksiKeuangan::TIPE_PEMASUKAN
+                : TransaksiKeuangan::TIPE_PENGELUARAN,
+            'defaultTanggal' => now()->toDateString(),
+        ]);
+    }
+
     /**
      * Tampilkan rincian satu transaksi keuangan (JSON).
      */
@@ -190,7 +202,7 @@ class TransaksiKeuanganController extends Controller
         ]);
 
         return redirect()
-            ->back()
+            ->route('admin.keuangan')
             ->with('success', "Transaksi {$transaksi->kode_transaksi} berhasil dicatat.");
     }
 

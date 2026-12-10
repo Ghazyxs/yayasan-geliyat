@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Head, router, usePage } from '@inertiajs/react';
+import { Head, Link, router, usePage } from '@inertiajs/react';
 import {
     Calendar,
     CheckCircle2,
@@ -14,8 +14,6 @@ import {
 } from 'lucide-react';
 import { PdfCoverThumbnail } from '@/components/pdf-cover-thumbnail';
 import { Button } from '@/components/ui/button';
-import { Checkbox } from '@/components/ui/checkbox';
-import { DateInput } from '@/components/admin/date-input';
 import {
     Dialog,
     DialogContent,
@@ -24,8 +22,7 @@ import {
     DialogHeader,
     DialogTitle,
 } from '@/components/ui/dialog';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
+import { create, edit } from '@/routes/admin/laporan';
 import type { BreadcrumbItem } from '@/types';
 
 interface AdminLaporanItem {
@@ -56,104 +53,13 @@ const breadcrumbs: BreadcrumbItem[] = [
 export default function AdminLaporanIndex({ laporanList }: PageProps) {
     const pageProps = usePage().props as {
         flash?: { success?: string; error?: string };
-        errors?: Record<string, string>;
     };
-
-    const currentYear = new Date().getFullYear();
-
-    // Form Modal State (dipakai untuk Tambah & Edit)
-    const [isFormOpen, setIsFormOpen] = useState(false);
-    const [editingItem, setEditingItem] = useState<AdminLaporanItem | null>(
-        null,
-    );
-    const [tahun, setTahun] = useState<string>(String(currentYear));
-    const [judul, setJudul] = useState<string>('');
-    const [ringkasan, setRingkasan] = useState<string>('');
-    const [tanggalPenerbitan, setTanggalPenerbitan] = useState<string>(
-        new Date().toISOString().slice(0, 10),
-    );
-    const [isPublished, setIsPublished] = useState<boolean>(true);
-    const [filePdf, setFilePdf] = useState<File | null>(null);
-    const [processing, setProcessing] = useState(false);
-    const [formErrors, setFormErrors] = useState<Record<string, string>>({});
 
     // Delete Modal State
     const [deletingItem, setDeletingItem] = useState<AdminLaporanItem | null>(
         null,
     );
     const [deleting, setDeleting] = useState(false);
-
-    const openCreateModal = () => {
-        setEditingItem(null);
-        setTahun(String(currentYear));
-        setJudul(`Laporan Tahunan Yayasan Geliyat ${currentYear}`);
-        setRingkasan('');
-        setTanggalPenerbitan(new Date().toISOString().slice(0, 10));
-        setIsPublished(true);
-        setFilePdf(null);
-        setFormErrors({});
-        setIsFormOpen(true);
-    };
-
-    const openEditModal = (doc: AdminLaporanItem) => {
-        setEditingItem(doc);
-        setTahun(String(doc.tahun));
-        setJudul(doc.judul);
-        setRingkasan(doc.ringkasan ?? '');
-        setTanggalPenerbitan(
-            doc.tanggal_penerbitan ?? new Date().toISOString().slice(0, 10),
-        );
-        setIsPublished(doc.is_published);
-        setFilePdf(null);
-        setFormErrors({});
-        setIsFormOpen(true);
-    };
-
-    const handleSubmit = (e: React.FormEvent) => {
-        e.preventDefault();
-        setProcessing(true);
-        setFormErrors({});
-
-        const formData = new FormData();
-        formData.append('tahun', tahun);
-        formData.append('judul', judul);
-        formData.append('ringkasan', ringkasan);
-        formData.append('tanggal_penerbitan', tanggalPenerbitan);
-        formData.append('is_published', isPublished ? '1' : '0');
-
-        if (filePdf) {
-            formData.append('file_pdf', filePdf);
-        }
-
-        if (editingItem) {
-            formData.append('_method', 'put');
-            router.post(`/admin/laporan/${editingItem.id}`, formData, {
-                preserveScroll: true,
-                onSuccess: () => {
-                    setIsFormOpen(false);
-                    setEditingItem(null);
-                    setFilePdf(null);
-                },
-                onError: (errors) => {
-                    setFormErrors(errors);
-                },
-                onFinish: () => setProcessing(false),
-            });
-            return;
-        }
-
-        router.post('/admin/laporan', formData, {
-            preserveScroll: true,
-            onSuccess: () => {
-                setIsFormOpen(false);
-                setFilePdf(null);
-            },
-            onError: (errors) => {
-                setFormErrors(errors);
-            },
-            onFinish: () => setProcessing(false),
-        });
-    };
 
     const handleConfirmDelete = () => {
         if (!deletingItem) return;
@@ -203,12 +109,13 @@ export default function AdminLaporanIndex({ laporanList }: PageProps) {
                         </a>
 
                         <Button
-                            type="button"
-                            onClick={openCreateModal}
+                            asChild
                             className="h-9 bg-[#087f8c] px-4 text-xs font-semibold text-white shadow-2xs hover:bg-[#066570]"
                         >
-                            <Plus className="mr-1.5 size-4" />
-                            Unggah Laporan Tahunan
+                            <Link href={create()}>
+                                <Plus className="mr-1.5 size-4" />
+                                Unggah Laporan Tahunan
+                            </Link>
                         </Button>
                     </div>
                 </div>
@@ -307,14 +214,15 @@ export default function AdminLaporanIndex({ laporanList }: PageProps) {
                                         )}
 
                                         <Button
-                                            type="button"
+                                            asChild
                                             variant="outline"
                                             size="sm"
-                                            onClick={() => openEditModal(doc)}
                                             className="h-8 gap-1.5 text-xs font-semibold text-slate-700"
                                         >
-                                            <Edit3 className="size-3.5 text-[#087f8c]" />
-                                            <span>Edit</span>
+                                            <Link href={edit(doc.id)}>
+                                                <Edit3 className="size-3.5 text-[#087f8c]" />
+                                                <span>Edit</span>
+                                            </Link>
                                         </Button>
 
                                         <Button
@@ -346,245 +254,17 @@ export default function AdminLaporanIndex({ laporanList }: PageProps) {
                             sini agar tampil di halaman publik.
                         </p>
                         <Button
-                            type="button"
-                            onClick={openCreateModal}
+                            asChild
                             className="mt-5 h-9 bg-[#087f8c] px-4 text-xs font-semibold text-white hover:bg-[#066570]"
                         >
-                            <Plus className="mr-1.5 size-4" />
-                            Unggah Laporan Pertama
+                            <Link href={create()}>
+                                <Plus className="mr-1.5 size-4" />
+                                Unggah Laporan Pertama
+                            </Link>
                         </Button>
                     </div>
                 )}
             </div>
-
-            {/* Modal Upload / Edit Laporan Tahunan */}
-            <Dialog open={isFormOpen} onOpenChange={setIsFormOpen}>
-                <DialogContent className="max-h-[90vh] overflow-y-auto border border-[#e4eaec] bg-white font-poppins text-slate-800 sm:max-w-lg">
-                    <DialogHeader>
-                        <DialogTitle className="text-base font-bold text-slate-800 sm:text-lg">
-                            {editingItem
-                                ? `Edit Laporan Tahunan ${editingItem.tahun}`
-                                : 'Unggah Laporan Tahunan Baru'}
-                        </DialogTitle>
-                        <DialogDescription className="text-xs text-slate-500">
-                            {editingItem
-                                ? 'Perbarui informasi dokumen atau unggah file PDF baru untuk mengganti dokumen lama.'
-                                : 'Unggah file PDF laporan tahunan yang telah disiapkan. Jika dipublikasikan, dokumen akan langsung tampil di halaman publik.'}
-                        </DialogDescription>
-                    </DialogHeader>
-
-                    <form onSubmit={handleSubmit} className="space-y-4 py-2">
-                        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                            <div className="space-y-1.5">
-                                <Label
-                                    htmlFor="tahun"
-                                    className="text-xs font-semibold text-slate-700"
-                                >
-                                    Tahun Laporan{' '}
-                                    <span className="text-rose-500">*</span>
-                                </Label>
-                                <Input
-                                    id="tahun"
-                                    type="number"
-                                    min={2000}
-                                    max={2100}
-                                    required
-                                    value={tahun}
-                                    onChange={(e) => setTahun(e.target.value)}
-                                    className="h-9 text-sm"
-                                />
-                                {formErrors.tahun && (
-                                    <p className="text-xs text-rose-600">
-                                        {formErrors.tahun}
-                                    </p>
-                                )}
-                            </div>
-
-                            <div className="space-y-1.5">
-                                <Label
-                                    htmlFor="tanggal_penerbitan"
-                                    className="text-xs font-semibold text-slate-700"
-                                >
-                                    Tanggal Penerbitan
-                                </Label>
-                                <DateInput
-                                    id="tanggal_penerbitan"
-                                    pickerLabel="Pilih tanggal penerbitan"
-                                    value={tanggalPenerbitan}
-                                    onChange={(e) =>
-                                        setTanggalPenerbitan(e.target.value)
-                                    }
-                                    className="h-9 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm text-slate-800 focus:border-[#14bace] focus:ring-2 focus:ring-[#14bace]/20 focus:outline-hidden"
-                                />
-                                {formErrors.tanggal_penerbitan && (
-                                    <p className="text-xs text-rose-600">
-                                        {formErrors.tanggal_penerbitan}
-                                    </p>
-                                )}
-                            </div>
-                        </div>
-
-                        <div className="space-y-1.5">
-                            <Label
-                                htmlFor="judul"
-                                className="text-xs font-semibold text-slate-700"
-                            >
-                                Judul Laporan{' '}
-                                <span className="text-rose-500">*</span>
-                            </Label>
-                            <Input
-                                id="judul"
-                                type="text"
-                                required
-                                placeholder="Contoh: Laporan Kegiatan Tahunan Yayasan Geliyat 2026"
-                                value={judul}
-                                onChange={(e) => setJudul(e.target.value)}
-                                className="h-9 text-sm"
-                            />
-                            {formErrors.judul && (
-                                <p className="text-xs text-rose-600">
-                                    {formErrors.judul}
-                                </p>
-                            )}
-                        </div>
-
-                        <div className="space-y-1.5">
-                            <Label
-                                htmlFor="ringkasan"
-                                className="text-xs font-semibold text-slate-700"
-                            >
-                                Ringkasan Singkat (Opsional)
-                            </Label>
-                            <textarea
-                                id="ringkasan"
-                                rows={3}
-                                value={ringkasan}
-                                onChange={(e) => setRingkasan(e.target.value)}
-                                placeholder="Deskripsi singkat isi laporan yang akan tampil pada kartu arsip publik..."
-                                className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-800 placeholder:text-slate-400 focus:border-[#14bace] focus:ring-2 focus:ring-[#14bace]/20 focus:outline-hidden"
-                            />
-                            {formErrors.ringkasan && (
-                                <p className="text-xs text-rose-600">
-                                    {formErrors.ringkasan}
-                                </p>
-                            )}
-                        </div>
-
-                        <div className="space-y-1.5">
-                            <Label
-                                htmlFor="file_pdf"
-                                className="text-xs font-semibold text-slate-700"
-                            >
-                                File Dokumen PDF{' '}
-                                {!editingItem && (
-                                    <span className="text-rose-500">*</span>
-                                )}
-                            </Label>
-                            <div className="rounded-xl border border-dashed border-[#cbebf0] bg-[#f7fcfd] p-3.5">
-                                <input
-                                    id="file_pdf"
-                                    type="file"
-                                    accept="application/pdf,.pdf"
-                                    required={!editingItem}
-                                    onChange={(e) =>
-                                        setFilePdf(e.target.files?.[0] ?? null)
-                                    }
-                                    className="block w-full cursor-pointer text-xs text-slate-600 file:mr-3 file:rounded-lg file:border-0 file:bg-[#087f8c] file:px-3 file:py-1.5 file:font-poppins file:text-xs file:font-semibold file:text-white hover:file:bg-[#066570]"
-                                />
-                                <p className="mt-2 text-[11px] text-slate-500">
-                                    {editingItem && editingItem.file_name
-                                        ? `File saat ini: ${editingItem.file_name}. Kosongkan jika tidak ingin mengganti file.`
-                                        : 'Format khusus PDF (.pdf), ukuran maksimal 20 MB.'}
-                                </p>
-
-                                {(filePdf || editingItem?.preview_url) && (
-                                    <div className="mt-3 flex items-center gap-3.5 rounded-xl border border-[#e4eaec] bg-white p-3">
-                                        <PdfCoverThumbnail
-                                            file={filePdf}
-                                            src={
-                                                filePdf
-                                                    ? undefined
-                                                    : editingItem?.preview_url
-                                            }
-                                            title="Pratinjau Halaman Depan PDF"
-                                            className="w-20 shrink-0"
-                                            renderWidth={320}
-                                        />
-                                        <div className="min-w-0 space-y-1">
-                                            <p className="text-[11px] font-bold tracking-wide text-[#087f8c] uppercase">
-                                                Pratinjau Cover (Halaman 1)
-                                            </p>
-                                            <p className="truncate text-xs font-semibold text-slate-800">
-                                                {filePdf
-                                                    ? filePdf.name
-                                                    : editingItem?.file_name}
-                                            </p>
-                                            <p className="text-[11px] text-slate-500">
-                                                {filePdf
-                                                    ? `${(filePdf.size / (1024 * 1024)).toFixed(2)} MB • Siap diunggah`
-                                                    : editingItem?.file_size_formatted
-                                                      ? `${editingItem.file_size_formatted} • Dokumen tersimpan`
-                                                      : 'Dokumen tersimpan'}
-                                            </p>
-                                        </div>
-                                    </div>
-                                )}
-                            </div>
-                            {formErrors.file_pdf && (
-                                <p className="text-xs text-rose-600">
-                                    {formErrors.file_pdf}
-                                </p>
-                            )}
-                        </div>
-
-                        <div className="flex items-start gap-2.5 rounded-xl border border-[#e4eaec] bg-slate-50/70 p-3">
-                            <Checkbox
-                                id="is_published"
-                                checked={isPublished}
-                                onCheckedChange={(checked) =>
-                                    setIsPublished(checked === true)
-                                }
-                                className="mt-0.5"
-                            />
-                            <div className="space-y-0.5">
-                                <Label
-                                    htmlFor="is_published"
-                                    className="cursor-pointer text-xs font-semibold text-slate-700"
-                                >
-                                    Publikasikan ke Halaman Publik
-                                </Label>
-                                <p className="text-[11px] text-slate-500">
-                                    Jika dicentang, dokumen akan langsung tampil
-                                    di menu Laporan Tahunan untuk pengunjung
-                                    website.
-                                </p>
-                            </div>
-                        </div>
-
-                        <DialogFooter className="gap-2 pt-2">
-                            <Button
-                                type="button"
-                                variant="outline"
-                                onClick={() => setIsFormOpen(false)}
-                                className="text-xs font-semibold"
-                            >
-                                Batal
-                            </Button>
-                            <Button
-                                type="submit"
-                                disabled={processing}
-                                className="bg-[#087f8c] text-xs font-semibold text-white hover:bg-[#066570]"
-                            >
-                                {processing
-                                    ? 'Menyimpan...'
-                                    : editingItem
-                                      ? 'Simpan Perubahan'
-                                      : 'Unggah & Simpan'}
-                            </Button>
-                        </DialogFooter>
-                    </form>
-                </DialogContent>
-            </Dialog>
 
             {/* Modal Konfirmasi Hapus */}
             <Dialog

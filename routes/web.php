@@ -109,13 +109,16 @@ Route::middleware(['auth', 'role:admin,super_admin'])->group(function () {
         // Super Admin Restricted Modules
         Route::middleware(['role:super_admin'])->group(function () {
             Route::get('laporan', [LaporanTahunanAdminController::class, 'index'])->name('laporan');
+            Route::get('laporan/create', [LaporanTahunanAdminController::class, 'create'])->name('laporan.create');
             Route::post('laporan', [LaporanTahunanAdminController::class, 'store'])->name('laporan.store');
+            Route::get('laporan/{laporan}/edit', [LaporanTahunanAdminController::class, 'edit'])->name('laporan.edit');
             Route::match(['put', 'patch'], 'laporan/{laporan}', [LaporanTahunanAdminController::class, 'update'])->name('laporan.update');
             Route::delete('laporan/{laporan}', [LaporanTahunanAdminController::class, 'destroy'])->name('laporan.destroy');
             Route::get('laporan/{laporan}/preview', [LaporanTahunanAdminController::class, 'preview'])->name('laporan.preview');
             Route::get('laporan/{laporan}/download', [LaporanTahunanAdminController::class, 'download'])->name('laporan.download');
 
             Route::get('keuangan', [TransaksiKeuanganController::class, 'index'])->name('keuangan');
+            Route::get('keuangan/create', [TransaksiKeuanganController::class, 'create'])->name('keuangan.create');
             Route::get('keuangan/{transaksi}', [TransaksiKeuanganController::class, 'show'])->name('keuangan.show');
             Route::get('keuangan/{transaksi}/bukti-nota', [TransaksiKeuanganController::class, 'buktiNota'])->name('keuangan.bukti');
             Route::post('transaksi', [TransaksiKeuanganController::class, 'store'])->name('transaksi.store');

@@ -7,10 +7,7 @@ import {
     Newspaper,
 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
-import {
-    ScrollDownDivider,
-    SectionWatermark,
-} from '@/components/public/page-decorations';
+import { SectionWatermark } from '@/components/public/page-decorations';
 import { ProtectedImage } from '@/components/public/protected-image';
 import PublicLayout from '@/layouts/public-layout';
 import { useLanguage } from '@/hooks/use-language';
@@ -613,9 +610,6 @@ export default function Welcome({
                     </div>
                 </div>
             </section>
-
-            {/* Scroll Down Editorial Divider */}
-            <ScrollDownDivider href="#bidang" />
 
             {/* Bidang Yayasan Section */}
             <section
