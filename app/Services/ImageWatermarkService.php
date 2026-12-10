@@ -32,7 +32,7 @@ class ImageWatermarkService
             return false;
         }
 
-        $mime = strtolower((string) ($imageInfo['mime'] ?? ''));
+        $mime = strtolower($imageInfo['mime']);
         $source = $this->createImageFromPath($absolutePath, $mime);
 
         if (! $source instanceof GdImage) {
@@ -45,6 +45,12 @@ class ImageWatermarkService
         }
 
         $canvas = $this->resizeIfNeeded($source, $mime);
+        if ($canvas === null) {
+            imagedestroy($source);
+
+            return false;
+        }
+
         if ($canvas !== $source) {
             imagedestroy($source);
         }
@@ -57,13 +63,9 @@ class ImageWatermarkService
 
         $fontPath = $this->resolveFontPath();
 
-        // 1. Pola watermark diagonal halus agar foto tidak bisa di-crop/disalahgunakan
-        $this->drawDiagonalPattern($canvas, $width, $height, $fontPath);
-
-        // 2. Badge logo + nama yayasan di pojok kanan bawah
-        $this->drawCornerBadge($canvas, $width, $height, $fontPath);
-
-        $saved = $this->saveImageToPath($canvas, $absolutePath, $mime);
+        $saved = $this->drawDiagonalPattern($canvas, $width, $height, $fontPath)
+            && $this->drawCornerBadge($canvas, $width, $height, $fontPath)
+            && $this->saveImageToPath($canvas, $absolutePath, $mime);
         imagedestroy($canvas);
 
         return $saved;
@@ -133,45 +135,45 @@ class ImageWatermarkService
         return $image;
     }
 
-    private function resizeIfNeeded(GdImage $image, string $mime): GdImage
+    private function resizeIfNeeded(GdImage $image, string $mime): ?GdImage
     {
         $width = imagesx($image);
         $height = imagesy($image);
 
-        if ($width <= self::MAX_WIDTH) {
-            if (! imageistruecolor($image)) {
-                $trueColor = imagecreatetruecolor($width, $height);
-                if ($mime === 'image/png' || $mime === 'image/webp') {
-                    imagealphablending($trueColor, false);
-                    imagesavealpha($trueColor, true);
-                    $transparent = imagecolorallocatealpha($trueColor, 0, 0, 0, 127);
-                    imagefilledrectangle($trueColor, 0, 0, $width, $height, $transparent);
-                }
-                imagecopy($trueColor, $image, 0, 0, 0, 0, $width, $height);
-
-                return $trueColor;
-            }
-
+        if ($width <= self::MAX_WIDTH && imageistruecolor($image)) {
             return $image;
         }
 
-        $targetWidth = self::MAX_WIDTH;
-        $targetHeight = max(1, (int) round($height * ($targetWidth / $width)));
-
-        $resized = imagecreatetruecolor($targetWidth, $targetHeight);
-        if ($mime === 'image/png' || $mime === 'image/webp') {
-            imagealphablending($resized, false);
-            imagesavealpha($resized, true);
-            $transparent = imagecolorallocatealpha($resized, 0, 0, 0, 127);
-            imagefilledrectangle($resized, 0, 0, $targetWidth, $targetHeight, $transparent);
+        $targetWidth = min($width, self::MAX_WIDTH);
+        $targetHeight = $targetWidth === $width ? $height : max(1, (int) round($height * ($targetWidth / $width)));
+        $canvas = imagecreatetruecolor($targetWidth, $targetHeight);
+        if ($canvas === false) {
+            return null;
         }
 
-        imagecopyresampled($resized, $image, 0, 0, 0, 0, $targetWidth, $targetHeight, $width, $height);
+        if ($mime === 'image/png' || $mime === 'image/webp') {
+            imagealphablending($canvas, false);
+            imagesavealpha($canvas, true);
+            $transparent = imagecolorallocatealpha($canvas, 0, 0, 0, 127);
+            if ($transparent === false) {
+                imagedestroy($canvas);
 
-        return $resized;
+                return null;
+            }
+
+            imagefill($canvas, 0, 0, $transparent);
+        }
+
+        if ($targetWidth === $width) {
+            imagecopy($canvas, $image, 0, 0, 0, 0, $width, $height);
+        } else {
+            imagecopyresampled($canvas, $image, 0, 0, 0, 0, $targetWidth, $targetHeight, $width, $height);
+        }
+
+        return $canvas;
     }
 
-    private function drawDiagonalPattern(GdImage $canvas, int $width, int $height, ?string $fontPath): void
+    private function drawDiagonalPattern(GdImage $canvas, int $width, int $height, ?string $fontPath): bool
     {
         $minDim = min($width, $height);
         $label = '© '.self::WATERMARK_TEXT;
@@ -179,6 +181,9 @@ class ImageWatermarkService
         // Alpha 104/127 (~18% opacity): jelas terbaca bila disalahgunakan, tetap nyaman dilihat
         $textColor = imagecolorallocatealpha($canvas, 255, 255, 255, 102);
         $shadowColor = imagecolorallocatealpha($canvas, 13, 42, 46, 110);
+        if ($textColor === false || $shadowColor === false) {
+            return false;
+        }
 
         if ($fontPath !== null && function_exists('imagettftext')) {
             $fontSize = max(11, (int) round($minDim * 0.026));
@@ -197,7 +202,7 @@ class ImageWatermarkService
                 $rowIndex++;
             }
 
-            return;
+            return true;
         }
 
         // Fallback bila font TTF tidak tersedia
@@ -209,9 +214,11 @@ class ImageWatermarkService
                 imagestring($canvas, 4, $x, $y, $label, $textColor);
             }
         }
+
+        return true;
     }
 
-    private function drawCornerBadge(GdImage $canvas, int $width, int $height, ?string $fontPath): void
+    private function drawCornerBadge(GdImage $canvas, int $width, int $height, ?string $fontPath): bool
     {
         $minDim = min($width, $height);
         $margin = max(12, (int) round($minDim * 0.025));
@@ -226,8 +233,8 @@ class ImageWatermarkService
         if ($fontPath !== null && function_exists('imagettfbbox')) {
             $bbox = @imagettfbbox($fontSize, 0, $fontPath, $badgeText);
             if (is_array($bbox)) {
-                $textW = abs($bbox[2] - $bbox[0]);
-                $textH = abs($bbox[7] - $bbox[1]);
+                $textW = abs((int) ($bbox[2] - $bbox[0]));
+                $textH = abs((int) ($bbox[7] - $bbox[1]));
             }
         }
         if ($textW === 0) {
@@ -250,11 +257,20 @@ class ImageWatermarkService
         // Latar gelap semi-transparan di pojok kanan bawah
         $bgColor = imagecolorallocatealpha($canvas, 13, 42, 46, 52);
         $borderColor = imagecolorallocatealpha($canvas, 20, 186, 206, 60);
+        $textColor = imagecolorallocatealpha($canvas, 255, 255, 255, 18);
+        if ($bgColor === false || $borderColor === false || $textColor === false) {
+            if ($logoImg instanceof GdImage) {
+                imagedestroy($logoImg);
+            }
+
+            return false;
+        }
+
         imagefilledrectangle($canvas, $boxX, $boxY, $boxX + $boxW, $boxY + $boxH, $bgColor);
         imagerectangle($canvas, $boxX, $boxY, $boxX + $boxW, $boxY + $boxH, $borderColor);
 
         $cursorX = $boxX + $padX;
-        if ($logoImg instanceof GdImage && $logoSize > 0) {
+        if ($logoImg instanceof GdImage) {
             $logoY = $boxY + (int) round(($boxH - $logoSize) / 2);
             imagecopyresampled(
                 $canvas,
@@ -272,7 +288,6 @@ class ImageWatermarkService
             $cursorX += $logoSize + $gap;
         }
 
-        $textColor = imagecolorallocatealpha($canvas, 255, 255, 255, 18);
         if ($fontPath !== null && function_exists('imagettftext')) {
             $textBaselineY = $boxY + (int) round(($boxH + $textH) / 2) - 1;
             @imagettftext($canvas, $fontSize, 0, $cursorX, $textBaselineY, $textColor, $fontPath, $badgeText);
@@ -280,6 +295,8 @@ class ImageWatermarkService
             $textY = $boxY + (int) round(($boxH - $textH) / 2);
             imagestring($canvas, 3, $cursorX, $textY, $badgeText, $textColor);
         }
+
+        return true;
     }
 
     private function saveImageToPath(GdImage $canvas, string $path, string $mime): bool
@@ -339,6 +356,6 @@ class ImageWatermarkService
     {
         $path = storage_path(self::MANIFEST_PATH);
         File::ensureDirectoryExists(dirname($path));
-        File::put($path, json_encode($manifest, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES));
+        File::put($path, json_encode($manifest, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR));
     }
 }

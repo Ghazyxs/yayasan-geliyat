@@ -206,9 +206,10 @@ class DashboardController extends Controller
 
         if ($user->isSuperAdmin()) {
             // Penerimaan donasi manual lama yang tidak memiliki pasangan di tabel donasi.
+            $akhir = $buckets[count($buckets) - 1]['end'];
             $legacy = TransaksiKeuangan::query()->valid()->pemasukan()
                 ->whereNull('donasi_id')->where('sumber_dana', TransaksiKeuangan::SUMBER_DONASI)
-                ->whereBetween('tanggal_transaksi', [$awal->toDateString(), $buckets[array_key_last($buckets)]['end']->toDateTimeString()])
+                ->whereBetween('tanggal_transaksi', [$awal->toDateString(), $akhir->toDateTimeString()])
                 ->get(['tanggal_transaksi', 'nominal']);
 
             foreach ($legacy as $item) {
