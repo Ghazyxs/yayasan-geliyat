@@ -5,6 +5,14 @@ on:
     branches:
       - main
   workflow_dispatch:
+    inputs:
+      mode:
+        description: Check the Hostinger SSH connection or deploy the preview
+        type: choice
+        default: ssh-check
+        options:
+          - ssh-check
+          - deploy
 
 permissions:
   contents: read
@@ -18,12 +26,44 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
+      - name: Install sshpass
+        run: sudo apt-get update && sudo apt-get install -y sshpass
+
+      - name: Configure trusted Hostinger SSH host key
+        env:
+          SSH_KNOWN_HOSTS: ${{ secrets.SSH_KNOWN_HOSTS }}
+        run: |
+          if [ -z "$SSH_KNOWN_HOSTS" ]; then
+            echo '::error::Add the verified Hostinger host key to the SSH_KNOWN_HOSTS repository secret.'
+            exit 1
+          fi
+          umask 077
+          mkdir -p "$HOME/.ssh"
+          printf '%s\n' "$SSH_KNOWN_HOSTS" > "$HOME/.ssh/geliyat_known_hosts"
+
+      - name: Verify Hostinger SSH connection
+        if: github.event_name == 'workflow_dispatch' && inputs.mode != 'deploy'
+        env:
+          SSHPASS: ${{ secrets.SSH_PASSWORD }}
+          SSH_HOST: ${{ secrets.SSH_HOST }}
+          SSH_PORT: ${{ secrets.SSH_PORT }}
+          SSH_USER: ${{ secrets.SSH_USER }}
+        run: |
+          sshpass -e ssh -T -p "$SSH_PORT" \
+            -o ConnectTimeout=10 \
+            -o StrictHostKeyChecking=yes \
+            -o "UserKnownHostsFile=$HOME/.ssh/geliyat_known_hosts" \
+            -o GlobalKnownHostsFile=/dev/null \
+            "$SSH_USER@$SSH_HOST" 'test -d "$HOME/domains/geliyat.or.id/laravel-dev"'
+
       - name: Checkout code
+        if: github.event_name == 'push' || inputs.mode == 'deploy'
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
 
       - name: Setup PHP
+        if: github.event_name == 'push' || inputs.mode == 'deploy'
         uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # v2
         with:
           php-version: '8.4'
@@ -31,18 +71,21 @@ jobs:
           coverage: none
 
       - name: Setup Node
+        if: github.event_name == 'push' || inputs.mode == 'deploy'
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: '22'
           cache: 'npm'
 
       - name: Install PHP dependencies for Vite/Wayfinder build
+        if: github.event_name == 'push' || inputs.mode == 'deploy'
         run: |
           composer install --no-interaction --prefer-dist --no-progress
           cp .env.example .env
           php artisan key:generate
 
       - name: Build frontend assets
+        if: github.event_name == 'push' || inputs.mode == 'deploy'
         env:
           APP_ENV: production
           APP_DEBUG: false
@@ -50,17 +93,19 @@ jobs:
           npm ci
           npm run build
 
-      - name: Install sshpass
-        run: sudo apt-get update && sudo apt-get install -y sshpass
-
       - name: Deploy code & database on Hostinger
+        if: github.event_name == 'push' || inputs.mode == 'deploy'
         env:
           SSHPASS: ${{ secrets.SSH_PASSWORD }}
           SSH_HOST: ${{ secrets.SSH_HOST }}
           SSH_PORT: ${{ secrets.SSH_PORT }}
           SSH_USER: ${{ secrets.SSH_USER }}
         run: |
-          sshpass -e ssh -p "$SSH_PORT" -o StrictHostKeyChecking=no "$SSH_USER@$SSH_HOST" '
+          sshpass -e ssh -p "$SSH_PORT" \
+            -o StrictHostKeyChecking=yes \
+            -o "UserKnownHostsFile=$HOME/.ssh/geliyat_known_hosts" \
+            -o GlobalKnownHostsFile=/dev/null \
+            "$SSH_USER@$SSH_HOST" '
             set -e
             cd ~/domains/geliyat.or.id/laravel-dev
             git fetch origin main
@@ -72,6 +117,7 @@ jobs:
           '
 
       - name: Sync built frontend assets to Hostinger
+        if: github.event_name == 'push' || inputs.mode == 'deploy'
         env:
           SSHPASS: ${{ secrets.SSH_PASSWORD }}
           SSH_HOST: ${{ secrets.SSH_HOST }}
@@ -79,6 +125,6 @@ jobs:
           SSH_USER: ${{ secrets.SSH_USER }}
         run: |
           sshpass -e rsync -avz --delete \
-            -e "ssh -p $SSH_PORT -o StrictHostKeyChecking=no" \
+            -e "ssh -p $SSH_PORT -o StrictHostKeyChecking=yes -o UserKnownHostsFile='$HOME/.ssh/geliyat_known_hosts' -o GlobalKnownHostsFile=/dev/null" \
             public/build/ \
             "$SSH_USER@$SSH_HOST:~/domains/geliyat.or.id/laravel-dev/public/build/"

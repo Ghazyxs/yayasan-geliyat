@@ -129,7 +129,7 @@ export default function AnakYatimCreate({
                 errors[field] = label + ' wajib diisi.';
             } else if (!/^[\p{L} ]+$/u.test(value)) {
                 errors[field] = label + ' hanya boleh berisi huruf dan spasi.';
-            } else if ([...value].length > max) {
+            } else if (Array.from(value).length > max) {
                 errors[field] = label + ' maksimal ' + max + ' karakter.';
             }
         };
