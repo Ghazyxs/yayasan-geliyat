@@ -7,9 +7,11 @@ use App\Models\Bidang;
 use App\Models\Donasi;
 use App\Models\TransaksiKeuangan;
 use App\Models\User;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\URL;
 use Inertia\Testing\AssertableInertia as Assert;
 
@@ -122,6 +124,165 @@ test('public donation submission allows optional email and null whatsapp, reject
 
     // Pastikan belum masuk ke transaksi buku kas saat berstatus menunggu
     expect(TransaksiKeuangan::where('donasi_id', $donasi->id)->count())->toBe(0);
+});
+
+function snapSubmissionWithProof(): array
+{
+    return [
+        'nama_donatur' => 'Donatur Uji',
+        'email' => 'uji@example.com',
+        'no_whatsapp' => '081234567890',
+        'pesan_doa' => 'Doa pribadi',
+        'nominal' => 25000,
+        'bukti_transfer' => UploadedFile::fake()->createWithContent('bukti.pdf', "%PDF-1.4\n%%EOF"),
+    ];
+}
+
+test('missing Snap credentials fail before saving any donor data', function () {
+    Storage::fake('local');
+    Mail::fake();
+    Config::set('services.midtrans.server_key', null);
+
+    $this->postJson(route('donasi.store'), snapSubmissionWithProof())->assertStatus(503)
+        ->assertJsonMissingPath('invoice_url');
+
+    Http::assertNothingSent();
+    Mail::assertNothingSent();
+    expect(Donasi::count())->toBe(0)
+        ->and(Storage::disk('local')->allFiles())->toBeEmpty();
+});
+
+test('a definite Snap rejection leaves no donation, upload, payment link or success message', function (int $code, string $error) {
+    Storage::fake('local');
+    Mail::fake();
+    Http::fake([
+        'https://app.sandbox.midtrans.com/snap/v1/transactions' => Http::response(['error_messages' => [$error]], $code),
+    ]);
+
+    $this->postJson(route('donasi.store'), snapSubmissionWithProof())->assertStatus(502)
+        ->assertJsonPath('status', 'error')
+        ->assertJsonMissingPath('invoice_url')
+        ->assertDontSee($error);
+    $this->post(route('donasi.store'), snapSubmissionWithProof())->assertRedirect(route('donasi'))
+        ->assertSessionHasErrors('payment')
+        ->assertSessionMissing('success')
+        ->assertSessionMissing('donasi_submitted');
+
+    expect(Donasi::count())->toBe(0)
+        ->and(Storage::disk('local')->allFiles())->toBeEmpty();
+    Mail::assertNothingSent();
+})->with([
+    [401, 'Access denied'],
+    [400, 'transaction_details.gross_amount is not equal to the sum of item_details'],
+]);
+
+test('ambiguous Snap failure keeps only an anonymous order for bounded reconciliation and late settlement', function (int $code, array $body) {
+    Storage::fake('local');
+    Mail::fake();
+    Http::fake([
+        'https://app.sandbox.midtrans.com/snap/v1/transactions' => $code === 0
+            ? Http::failedConnection()
+            : Http::response($body, $code),
+    ]);
+
+    $this->postJson(route('donasi.store'), snapSubmissionWithProof())->assertStatus(502)
+        ->assertJsonMissingPath('snap_token')->assertJsonMissingPath('invoice_url');
+
+    $donasi = Donasi::sole();
+    expect($donasi->status_verifikasi)->toBe(Donasi::STATUS_DITOLAK)
+        ->and($donasi->nama_donatur)->not->toBe('Donatur Uji')
+        ->and($donasi->email_donatur)->toBeNull()
+        ->and($donasi->no_whatsapp)->toBeNull()
+        ->and($donasi->pesan_doa)->toBeNull()
+        ->and($donasi->bukti_transfer)->toBeNull()
+        ->and($donasi->snap_token)->toBeNull()
+        ->and(Storage::disk('local')->allFiles())->toBeEmpty();
+    Mail::assertNothingSent();
+
+    Http::fakeSequence('https://api.sandbox.midtrans.com/v2/'.$donasi->kode_donasi.'/status')
+        ->push(['status_code' => '404'])
+        ->push([
+            'order_id' => $donasi->kode_donasi,
+            'transaction_status' => 'settlement',
+            'status_code' => '200',
+            'gross_amount' => '25000.00',
+        ]);
+    $this->travelTo($donasi->payment_expires_at->addMinute());
+    $this->artisan('donasi:prune-expired')->assertSuccessful();
+    $this->artisan('donasi:prune-expired')->assertSuccessful();
+    expect($donasi->refresh()->payment_expires_at)->toBeNull()
+        ->and(Donasi::totalTerverifikasi())->toBe(0);
+
+    $this->postJson(route('midtrans.webhook'), signedMidtransNotification($donasi))->assertOk();
+    expect(Donasi::totalTerverifikasi())->toBe(25000);
+    Mail::assertNothingSent();
+})->with([
+    'connection lost' => [0, []],
+    'internal error' => [500, []],
+    'missing token' => [201, []],
+    'empty token' => [201, ['token' => '   ']],
+    'order already used' => [400, ['error_messages' => ['transaction_details.order_id has been paid and utilized']]],
+]);
+
+test('Snap success saves the uploaded proof and donor details only after the token arrives', function () {
+    Storage::fake('local');
+    Mail::fake();
+    Http::fake(function ($request) {
+        expect(Donasi::sole()->email_donatur)->toBeNull()
+            ->and(Storage::disk('local')->allFiles())->toBeEmpty()
+            ->and($request['customer_details']['email'])->toBe('uji@example.com');
+
+        return Http::response(['token' => 'test-token'], 201);
+    });
+
+    $this->postJson(route('donasi.store'), snapSubmissionWithProof())->assertOk();
+    $donasi = Donasi::sole();
+    expect($donasi->email_donatur)->toBe('uji@example.com')
+        ->and($donasi->status_verifikasi)->toBe(Donasi::STATUS_MENUNGGU);
+    Storage::disk('local')->assertExists($donasi->bukti_transfer);
+    Mail::assertSent(DonasiPendingMail::class, 1);
+});
+
+test('a payment confirmed during Snap creation survives a late response without a stray proof or reminder', function (int $code) {
+    Storage::fake('local');
+    Mail::fake();
+    Http::fake(function () use ($code) {
+        $order = Donasi::sole();
+        $order->update([
+            'status_verifikasi' => Donasi::STATUS_TERVERIFIKASI,
+            'paid_at' => now(),
+            'verified_at' => now(),
+            'midtrans_transaction_status' => 'settlement',
+        ]);
+
+        return Http::response($code === 201 ? ['token' => 'late-token'] : [], $code);
+    });
+
+    $this->postJson(route('donasi.store'), snapSubmissionWithProof())->assertStatus($code === 201 ? 503 : 502);
+
+    expect(Donasi::sole()->status_verifikasi)->toBe(Donasi::STATUS_TERVERIFIKASI)
+        ->and(Donasi::totalTerverifikasi())->toBe(25000)
+        ->and(Storage::disk('local')->allFiles())->toBeEmpty();
+    Mail::assertNothingSent();
+})->with([201, 401]);
+
+test('scheduled reconciliation restores a payment that was started during a Snap timeout', function () {
+    Mail::fake();
+    Http::fake([
+        'https://app.sandbox.midtrans.com/snap/v1/transactions' => Http::failedConnection(),
+    ]);
+    $this->postJson(route('donasi.store'), ['nama_donatur' => 'Donatur Uji', 'nominal' => 25000])->assertStatus(502);
+    $donasi = Donasi::sole();
+    $this->travelTo($donasi->payment_expires_at->addMinute());
+    fakeMidtransStatus($donasi, 'pending', ['transaction_id' => 'confirmed-id', 'status_code' => '201']);
+
+    $this->artisan('donasi:prune-expired')->assertSuccessful();
+
+    expect($donasi->refresh()->status_verifikasi)->toBe(Donasi::STATUS_MENUNGGU)
+        ->and($donasi->midtrans_transaction_id)->toBe('confirmed-id')
+        ->and($donasi->payment_expires_at)->not->toBeNull()
+        ->and(Donasi::totalTerverifikasi())->toBe(0);
+    Mail::assertNothingSent();
 });
 
 test('midtrans webhook settlement updates donation to verified without posting to internal cash', function () {

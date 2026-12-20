@@ -6,6 +6,8 @@ use App\Models\Donasi;
 use App\Models\TransaksiKeuangan;
 use App\Models\User;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Storage;
 use Inertia\Testing\AssertableInertia as Assert;
 
@@ -23,6 +25,16 @@ function buatFileJpgTest(string $filename = 'bukti-transfer-bsi.jpg'): UploadedF
 
 beforeEach(function () {
     Storage::fake('local');
+    Mail::fake();
+    config([
+        'services.midtrans.server_key' => 'test-server-key',
+        'services.midtrans.client_key' => 'test-client-key',
+        'services.midtrans.is_production' => false,
+    ]);
+    Http::preventStrayRequests();
+    Http::fake([
+        'https://app.sandbox.midtrans.com/snap/v1/transactions' => Http::response(['token' => 'test-snap-token'], 201),
+    ]);
 
     $this->bidangKemanusiaan = Bidang::where('kode', Bidang::KEMANUSIAAN)->firstOrFail();
     $this->bidangPendidikan = Bidang::where('kode', Bidang::PENDIDIKAN)->firstOrFail();

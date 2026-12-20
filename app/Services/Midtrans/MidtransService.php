@@ -104,15 +104,24 @@ class MidtransService
             throw new MidtransException('Tidak dapat terhubung ke Midtrans.', previous: $e);
         }
 
-        if (! $response->successful() || ! is_string($response->json('token'))) {
-            $pesan = $response->json('error_messages.0') ?? 'Gagal membuat transaksi pembayaran.';
+        $token = $response->json('token');
+        $redirect = $response->json('redirect_url');
+        if (! $response->successful() || ! is_string($token) || blank($token) || strlen($token) > 255) {
+            // HTTP 400 juga bisa berarti order_id sudah dibayar. Hapus reservasi
+            // anonim hanya saat autentikasi atau validasi input jelas ditolak.
+            $error = $response->json('error_messages.0');
+            $validationFailed = $response->status() === 400 && is_string($error)
+                && Str::startsWith($error, ['transaction_details.gross_amount', 'customer_details.', 'item_details.']);
+            if ($response->status() === 401 || $validationFailed) {
+                $donasi->unconfirmedSnapOrder()->delete();
+            }
 
-            throw new MidtransException((string) $pesan, $response->status());
+            throw new MidtransException('Gagal membuat transaksi pembayaran.', $response->status());
         }
 
         return [
-            'token' => $response->json('token'),
-            'redirect_url' => $response->json('redirect_url'),
+            'token' => $token,
+            'redirect_url' => is_string($redirect) && strlen($redirect) <= 500 ? $redirect : null,
         ];
     }
 

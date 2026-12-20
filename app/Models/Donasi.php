@@ -193,6 +193,31 @@ class Donasi extends Model
         return $this->metode_pembayaran === self::METODE_MIDTRANS;
     }
 
+    /** @param  Builder<Donasi>  $query */
+    #[Scope]
+    protected function withoutSnapConfirmation(Builder $query): void
+    {
+        $query->where('metode_pembayaran', self::METODE_MIDTRANS)
+            ->whereNull('snap_token')
+            ->whereNull('midtrans_notified_at')
+            ->whereNull('midtrans_transaction_id')
+            ->whereNull('midtrans_transaction_status')
+            ->whereNull('paid_at')
+            ->whereNull('verified_at')
+            ->doesntHave('transaksi');
+    }
+
+    /** @return Builder<Donasi> */
+    public function unconfirmedSnapOrder(): Builder
+    {
+        return self::query()->whereKey($this->getKey())
+            ->withoutSnapConfirmation()
+            ->where('status_verifikasi', self::STATUS_DITOLAK)
+            ->whereNull('bukti_transfer')
+            ->whereNull('email_donatur')
+            ->whereNull('no_whatsapp');
+    }
+
     public function effectiveExpiresAt(): ?CarbonInterface
     {
         $rawExpiry = is_array($this->midtrans_payload) ? ($this->midtrans_payload['expiry_time'] ?? null) : null;
@@ -259,6 +284,8 @@ class Donasi extends Model
 
         $claimed = self::query()
             ->whereKey($this->id)
+            ->where('status_verifikasi', self::STATUS_MENUNGGU)
+            ->whereNotNull('snap_token')
             ->whereNull('pending_email_sent_at')
             ->update(['pending_email_sent_at' => now()]);
 
@@ -599,7 +626,10 @@ class Donasi extends Model
 
             // 2. Pending: Menunggu pembayaran oleh donatur
             if ($transactionStatus === 'pending') {
-                if ($donasi->status_verifikasi === self::STATUS_MENUNGGU) {
+                if ($donasi->status_verifikasi === self::STATUS_MENUNGGU
+                    || ($donasi->status_verifikasi === self::STATUS_DITOLAK && $donasi->unconfirmedSnapOrder()->exists())) {
+                    $commonUpdates['status_verifikasi'] = self::STATUS_MENUNGGU;
+                    $commonUpdates['payment_expires_at'] = $donasi->payment_expires_at ?? now();
                     $commonUpdates['catatan_verifikasi'] = "Menunggu pembayaran ({$paymentType})";
                     $donasi->update($commonUpdates);
                 } else {
