@@ -28,25 +28,12 @@ class DonasiPolicy
      */
     public function viewAny(User $user): bool
     {
-        return $user->role === 'admin' && $user->bidang_id !== null;
+        return $user->role === 'admin';
     }
 
-    /**
-     * Menentukan apakah user dapat melihat detail donasi.
-     * - Donasi umum (tanpa anak spesifik): seluruh admin bidang aktif dapat melihat.
-     * - Donasi anak spesifik: hanya admin yang bidangnya terhubung ke anak tersebut.
-     */
     public function view(User $user, Donasi $donasi): bool
     {
-        if ($user->role !== 'admin' || $user->bidang_id === null) {
-            return false;
-        }
-
-        if ($donasi->anak_yatim_id !== null) {
-            return $donasi->anakYatim?->terhubungKeBidang($user->bidang_id) ?? false;
-        }
-
-        return true;
+        return $this->viewAny($user);
     }
 
     /**
@@ -54,14 +41,14 @@ class DonasiPolicy
      */
     public function create(User $user): bool
     {
-        return $user->role === 'admin' && $user->bidang_id !== null;
+        return $this->viewAny($user);
     }
 
     /**
      * Menentukan apakah user dapat memverifikasi donasi.
      * Hanya donasi dengan status `menunggu` yang boleh diverifikasi.
      * Donasi Midtrans diverifikasi melalui konfirmasi pembayaran.
-     * Admin Kemanusiaan atau admin dari bidang anak yang bersangkutan diizinkan.
+     * Admin aktif dapat memverifikasi donasi manual lintas bidang.
      */
     public function verify(User $user, Donasi $donasi): bool
     {

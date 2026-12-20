@@ -15,6 +15,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Storage;
@@ -325,30 +326,16 @@ class Donasi extends Model
     }
 
     /**
-     * Batasi query donasi berdasarkan hak akses:
-     * - Super Admin: seluruh donasi.
-     * - Admin Bidang aktif: donasi umum (anak_yatim_id NULL) ATAU donasi anak yang terhubung ke bidangnya.
-     * - Admin tanpa bidang_id / peran lain: kosong (fail-safe).
+     * Data operasional tersedia lintas bidang untuk akun yang berwenang.
      *
      * @param  Builder<Donasi>  $query
      */
     #[Scope]
     protected function visibleTo(Builder $query, User $user): void
     {
-        if ($user->isSuperAdmin()) {
-            return;
-        }
-
-        if ($user->role !== 'admin' || $user->bidang_id === null) {
+        if (Gate::forUser($user)->denies('viewAny', self::class)) {
             $query->whereRaw('1 = 0');
-
-            return;
         }
-
-        $query->where(function (Builder $q) use ($user) {
-            $q->whereNull('anak_yatim_id')
-                ->orWhereHas('anakYatim.bidang', fn (Builder $sub) => $sub->whereKey($user->bidang_id));
-        });
     }
 
     /**

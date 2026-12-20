@@ -183,7 +183,7 @@ test('super admin can perform full crud with private document uploads and encryp
     expect($sensitiveRes->json('data.no_kk'))->toBe('3273000011112222');
     expect($sensitiveRes->json('data.alamat_detail'))->toBe('Jl. Cigending Raya No. 12 RT 01 RW 04');
 
-    // Dokumen privat dapat diakses seragam oleh Super Admin & Admin Bidang yang mengasuh anak tersebut
+    // Dokumen privat dapat diakses seragam oleh Super Admin dan Admin aktif
     $this->actingAs($this->superAdmin)
         ->get(route('admin.anak-yatim.dokumen', [$anak->id, 'foto']))
         ->assertOk();
@@ -197,7 +197,7 @@ test('super admin can perform full crud with private document uploads and encryp
         ->get(route('admin.anak-yatim.dokumen', [$anak->id, 'kk']))
         ->assertOk();
 
-    // Admin bidang lain yang tidak mengasuh anak tersebut tetap ditolak (403)
+    // Admin Ekonomi juga dapat membuka dokumen anak lintas bidang
     $bidangEkonomi = Bidang::where('kode', Bidang::EKONOMI)->firstOrFail();
     $adminEkonomi = User::create([
         'name' => 'Admin Ekonomi',
@@ -209,7 +209,7 @@ test('super admin can perform full crud with private document uploads and encryp
     ]);
     $this->actingAs($adminEkonomi)
         ->get(route('admin.anak-yatim.dokumen', [$anak->id, 'kk']))
-        ->assertForbidden();
+        ->assertOk();
 
     // Update jenjang SMA/SMK tanpa menghapus data sensitif ketika update_sensitive = false
     $updatePayload = payloadAnakValid([
@@ -244,7 +244,7 @@ test('super admin can perform full crud with private document uploads and encryp
     Storage::disk('local')->assertMissing($oldFoto);
 });
 
-test('admin can perform crud only within their own bidang and cannot access other bidang', function () {
+test('active admins can manage child records across bidang and preserve program affiliations', function () {
     $this->actingAs($this->adminKemanusiaan)
         ->post(route('admin.anak-yatim.store'), payloadTambahAnak([
             'nama_lengkap' => 'Siti Aisyah',
@@ -259,6 +259,7 @@ test('admin can perform crud only within their own bidang and cannot access othe
     $this->actingAs($this->adminPendidikan)
         ->post(route('admin.anak-yatim.store'), payloadTambahAnak([
             'nama_lengkap' => 'Bima Sakti',
+            'bidang_ids' => [$this->bidangPendidikan->id],
         ]))
         ->assertRedirect(route('admin.anak-yatim'));
 
@@ -268,34 +269,43 @@ test('admin can perform crud only within their own bidang and cannot access othe
         ->get(route('admin.anak-yatim'))
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
-            ->has('anakYatim.data', 1)
-            ->where('anakYatim.data.0.nama_lengkap', 'Siti Aisyah')
+            ->has('anakYatim.data', 2)
         );
 
     $this->actingAs($this->adminKemanusiaan)
         ->getJson(route('admin.anak-yatim.show', $anakPendidikan))
-        ->assertForbidden();
+        ->assertOk();
 
     $this->actingAs($this->adminKemanusiaan)
         ->put(route('admin.anak-yatim.update', $anakPendidikan), payloadAnakValid([
-            'nama_lengkap' => 'Hacked Name',
+            'nama_lengkap' => 'Bima Aditya',
         ]))
-        ->assertForbidden();
+        ->assertRedirect(route('admin.anak-yatim'))
+        ->assertSessionHas('success');
+
+    $anakPendidikan->refresh();
+    expect($anakPendidikan->nama_lengkap)->toBe('Bima Aditya');
+    expect($anakPendidikan->bidang()->pluck('bidang.id')->all())->toBe([$this->bidangPendidikan->id]);
 
     $this->actingAs($this->adminKemanusiaan)
         ->delete(route('admin.anak-yatim.destroy', $anakPendidikan))
-        ->assertForbidden();
+        ->assertRedirect(route('admin.anak-yatim'))
+        ->assertSessionHas('success');
+    $this->assertModelMissing($anakPendidikan);
 
     $this->actingAs($this->adminKemanusiaan)
         ->post(route('admin.anak-yatim.store'), payloadTambahAnak([
-            'nama_lengkap' => 'Anak Tampered',
+            'nama_lengkap' => 'Anak Binaan Baru',
             'bidang_ids' => [$this->bidangPendidikan->id],
         ]))
-        ->assertForbidden();
+        ->assertRedirect(route('admin.anak-yatim'));
+
+    $anakBaru = AnakYatim::where('nama_lengkap', 'Anak Binaan Baru')->firstOrFail();
+    expect($anakBaru->bidang()->pluck('bidang.id')->all())->toBe([$this->bidangPendidikan->id]);
 
     $this->actingAs($this->adminTanpaBidang)
         ->get(route('admin.anak-yatim'))
-        ->assertForbidden();
+        ->assertOk();
 });
 
 test('nik and no_kk are encrypted in database and validation rejects invalid input', function () {

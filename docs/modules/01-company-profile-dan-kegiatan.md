@@ -29,12 +29,12 @@ Menyediakan kanal informasi digital resmi milik Yayasan Geliyat untuk memperkena
 
 ### B. Sisi Internal Admin Panel (`/admin/kegiatan`)
 
-| ID           | Nama Fitur                                | Deskripsi & Aturan Bisnis                                                                                                                                                                                                                     | Aktor              |
-| :----------- | :---------------------------------------- | :-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | :----------------- |
-| **FR-KG-01** | **Daftar Kegiatan Berbasis Scope Bidang** | Menampilkan tabel kegiatan menggunakan scope `Kegiatan::visibleTo($user)`:\n- **Super Admin:** melihat seluruh kegiatan.\n- **Admin Bidang:** melihat kegiatan sesuai `bidang_id` miliknya serta kegiatan lintas bidang (`bidang_id = NULL`). | Admin, Super Admin |
-| **FR-KG-02** | **Tambah Kegiatan Baru**                  | Form input kegiatan meliputi: `judul`, `bidang_id`, `kategori`, `tanggal_kegiatan`, `lokasi`, unggah `gambar` (JPG/PNG/WebP maks. 2MB), dan `deskripsi`. Otomatis mencatat `created_by`.                                                      | Admin, Super Admin |
-| **FR-KG-03** | **Ubah & Perbarui Kegiatan**              | Admin dapat menyunting konten kegiatan sesuai hak akses bidangnya.                                                                                                                                                                            | Admin, Super Admin |
-| **FR-KG-04** | **Hapus Kegiatan**                        | Admin dapat menghapus data kegiatan dengan dialog konfirmasi keamanan.                                                                                                                                                                        | Admin, Super Admin |
+| ID           | Nama Fitur                         | Deskripsi & Aturan Bisnis                                                                                                                                                                | Aktor              |
+| :----------- | :--------------------------------- | :--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | :----------------- |
+| **FR-KG-01** | **Daftar Kegiatan Seluruh Bidang** | Admin dan Super Admin aktif dapat melihat kegiatan dari seluruh bidang.                                                                                                                  | Admin, Super Admin |
+| **FR-KG-02** | **Tambah Kegiatan Baru**           | Form input kegiatan meliputi: `judul`, `bidang_id`, `kategori`, `tanggal_kegiatan`, `lokasi`, unggah `gambar` (JPG/PNG/WebP maks. 2MB), dan `deskripsi`. Otomatis mencatat `created_by`. | Admin, Super Admin |
+| **FR-KG-03** | **Ubah & Perbarui Kegiatan**       | Admin dan Super Admin dapat menyunting kegiatan dari seluruh bidang.                                                                                                                     | Admin, Super Admin |
+| **FR-KG-04** | **Hapus Kegiatan**                 | Admin dapat menghapus data kegiatan dengan dialog konfirmasi keamanan.                                                                                                                   | Admin, Super Admin |
 
 ---
 
@@ -55,4 +55,4 @@ flowchart LR
 
 1. Seluruh halaman publik (`/`, `/profil`, `/bidang`, `/kegiatan`) tampil rapi dan responsif baik di layar smartphone (lebar 360px–430px) maupun desktop (1440px).
 2. Filter kategori bidang dan pencarian kata kunci di halaman `/kegiatan` berfungsi secara _real-time_ tanpa error.
-3. Admin dengan `bidang_id` tertentu hanya dapat memodifikasi kegiatan pada bidangnya sendiri, sedangkan Super Admin dapat mengelola kegiatan seluruh bidang.
+3. Admin dan Super Admin aktif memiliki akses kegiatan lintas bidang. Bidang berfungsi sebagai kategori kegiatan.

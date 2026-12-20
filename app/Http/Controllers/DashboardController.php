@@ -50,24 +50,23 @@ class DashboardController extends Controller
     /**
      * Tampilkan halaman dashboard utama aplikasi.
      * Super Admin: Agregasi keuangan global (pemisahan Dana Donasi vs Kas Operasional) & tren 6 bulan.
-     * Admin Biasa: Hanya data binaan, kegiatan, dan sebaran kelurahan sesuai batas kewenangan bidangnya.
+     * Admin Biasa: Ringkasan anak binaan dan donasi lintas bidang.
      */
     public function index(Request $request): Response
     {
         $user = $request->user();
-        $isSuperAdmin = $user->isSuperAdmin();
+        $totalAnakYatim = AnakYatim::query()
+            ->where('status_binaan', 'aktif')
+            ->count();
 
-        if ($isSuperAdmin) {
+        $trenAnakYatim = $this->hitungTrenAnakYatim();
+        $trenDonasiMasuk = $this->hitungTrenDonasiMasuk($user);
+        $sebaranKelurahan = $this->hitungSebaranKelurahan();
+
+        if ($user->isSuperAdmin()) {
             $ringkasanKeuangan = TransaksiKeuangan::ringkasanKeuangan();
 
-            $totalAnakYatim = AnakYatim::query()
-                ->where('status_binaan', 'aktif')
-                ->count();
-
-            $trenAnakYatim = $this->hitungTrenAnakYatim();
-            $trenDonasiMasuk = $this->hitungTrenDonasiMasuk($user);
             $trenKeuanganOperasional = $this->hitungTrenKeuanganOperasional();
-            $sebaranKelurahan = $this->hitungSebaranKelurahan();
 
             return Inertia::render('dashboard', [
                 'isSuperAdmin' => true,
@@ -81,29 +80,15 @@ class DashboardController extends Controller
             ]);
         }
 
-        // --- SCOPED DASHBOARD UNTUK ADMIN BIDANG ---
-        // Menjaga agar tidak membocorkan data keuangan global maupun data bidang lain
-        $bidang = $user->bidang;
-
-        $totalAnakYatim = $bidang !== null
-            ? $bidang->anakYatim()->where('status_binaan', 'aktif')->count()
-            : 0;
-
-        $trenAnakYatim = $this->hitungTrenAnakYatim($bidang?->id);
-        $totalDonasiMasuk = Donasi::totalTerverifikasi($user);
-        $trenDonasiMasuk = $this->hitungTrenDonasiMasuk($user);
-        $sebaranKelurahan = $this->hitungSebaranKelurahan($bidang?->id);
-
         return Inertia::render('dashboard', [
             'isSuperAdmin' => false,
             'ringkasanKeuangan' => null, // Dilarang membocorkan ringkasan kas ke admin biasa
             'totalAnakYatim' => $totalAnakYatim,
-            'totalDonasiMasuk' => $totalDonasiMasuk,
+            'totalDonasiMasuk' => Donasi::totalTerverifikasi($user),
             'trenAnakYatim' => $trenAnakYatim,
             'trenDonasiMasuk' => $trenDonasiMasuk,
             'trenKeuanganOperasional' => [],
             'sebaranKelurahan' => $sebaranKelurahan,
-            'namaBidang' => $bidang->nama ?? 'Unit Kerja',
         ]);
     }
 
@@ -138,14 +123,11 @@ class DashboardController extends Controller
      *
      * @return array<int, array{bulan: string, label: string, fullLabel: string, total: int}>
      */
-    private function hitungTrenAnakYatim(?int $bidangId = null): array
+    private function hitungTrenAnakYatim(): array
     {
         $buckets = $this->rentangEnamBulanTerakhir();
 
         $query = AnakYatim::query()->where('status_binaan', 'aktif');
-        if ($bidangId !== null) {
-            $query->whereHas('bidang', fn ($q) => $q->where('bidang.id', $bidangId));
-        }
 
         $timestamps = $query->toBase()
             ->pluck('created_at')
@@ -274,12 +256,9 @@ class DashboardController extends Controller
      *
      * @return array{items: array<int, array{kelurahan: string, count: int, percent: string}>, lainnya: int, total: int}
      */
-    private function hitungSebaranKelurahan(?int $bidangId = null): array
+    private function hitungSebaranKelurahan(): array
     {
         $query = AnakYatim::query()->where('status_binaan', 'aktif');
-        if ($bidangId !== null) {
-            $query->whereHas('bidang', fn ($q) => $q->where('bidang.id', $bidangId));
-        }
 
         $rows = $query->toBase()
             ->selectRaw('kelurahan, COUNT(*) as aggregate_total')

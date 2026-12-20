@@ -162,7 +162,7 @@ test('super admin has universal authorization across all models and all bidang',
     expect(Gate::forUser($this->superAdmin)->allows('void', $transaksi))->toBeTrue();
 });
 
-test('admin without bidang_id is strictly denied from accessing anak yatim data', function () {
+test('admin without bidang_id can access anak yatim data', function () {
     $anak = buatAnakTest([
         'nama_lengkap' => 'Budi Santoso',
         'alias' => 'Budi',
@@ -170,25 +170,25 @@ test('admin without bidang_id is strictly denied from accessing anak yatim data'
     ]);
     $anak->bidang()->attach($this->bidangKemanusiaan->id);
 
-    // Policy gates must all deny
-    expect(Gate::forUser($this->adminTanpaBidang)->denies('viewAny', AnakYatim::class))->toBeTrue();
-    expect(Gate::forUser($this->adminTanpaBidang)->denies('view', $anak))->toBeTrue();
-    expect(Gate::forUser($this->adminTanpaBidang)->denies('create', AnakYatim::class))->toBeTrue();
-    expect(Gate::forUser($this->adminTanpaBidang)->denies('update', $anak))->toBeTrue();
-    expect(Gate::forUser($this->adminTanpaBidang)->denies('delete', $anak))->toBeTrue();
-    expect(Gate::forUser($this->adminTanpaBidang)->denies('viewSensitiveData', $anak))->toBeTrue();
+    // Admin permissions apply without a bidang affiliation.
+    expect(Gate::forUser($this->adminTanpaBidang)->allows('viewAny', AnakYatim::class))->toBeTrue();
+    expect(Gate::forUser($this->adminTanpaBidang)->allows('view', $anak))->toBeTrue();
+    expect(Gate::forUser($this->adminTanpaBidang)->allows('create', AnakYatim::class))->toBeTrue();
+    expect(Gate::forUser($this->adminTanpaBidang)->allows('update', $anak))->toBeTrue();
+    expect(Gate::forUser($this->adminTanpaBidang)->allows('delete', $anak))->toBeTrue();
+    expect(Gate::forUser($this->adminTanpaBidang)->allows('viewSensitiveData', $anak))->toBeTrue();
 
-    // Model scope visibleTo must return 0 records
+    // The same access applies to the list query.
     $visibleCount = AnakYatim::visibleTo($this->adminTanpaBidang)->count();
-    expect($visibleCount)->toBe(0);
+    expect($visibleCount)->toBe(1);
 
-    // HTTP Route Model access must return 403 Forbidden
+    // The detail endpoint applies the same rule.
     $this->actingAs($this->adminTanpaBidang)
         ->getJson("/admin/anak-yatim/{$anak->id}")
-        ->assertForbidden();
+        ->assertOk();
 });
 
-test('admin can only view and manage anak yatim connected to their specific bidang', function () {
+test('admin can view and manage anak yatim across bidang', function () {
     $anakKemanusiaan = buatAnakTest([
         'nama_lengkap' => 'Citra Lestari',
         'alias' => 'Citra',
@@ -207,32 +207,32 @@ test('admin can only view and manage anak yatim connected to their specific bida
     ]);
     $anakPendidikan->bidang()->attach($this->bidangPendidikan->id);
 
-    // Admin Kemanusiaan: Allowed for Citra, Denied for Doni
+    // Admin Kemanusiaan: Allowed for both children
     expect(Gate::forUser($this->adminKemanusiaan)->allows('view', $anakKemanusiaan))->toBeTrue();
     expect(Gate::forUser($this->adminKemanusiaan)->allows('update', $anakKemanusiaan))->toBeTrue();
     expect(Gate::forUser($this->adminKemanusiaan)->allows('delete', $anakKemanusiaan))->toBeTrue();
 
-    expect(Gate::forUser($this->adminKemanusiaan)->denies('view', $anakPendidikan))->toBeTrue();
-    expect(Gate::forUser($this->adminKemanusiaan)->denies('update', $anakPendidikan))->toBeTrue();
-    expect(Gate::forUser($this->adminKemanusiaan)->denies('delete', $anakPendidikan))->toBeTrue();
+    expect(Gate::forUser($this->adminKemanusiaan)->allows('view', $anakPendidikan))->toBeTrue();
+    expect(Gate::forUser($this->adminKemanusiaan)->allows('update', $anakPendidikan))->toBeTrue();
+    expect(Gate::forUser($this->adminKemanusiaan)->allows('delete', $anakPendidikan))->toBeTrue();
 
-    // Admin Pendidikan: Allowed for Doni, Denied for Citra
+    // Admin Pendidikan: Allowed for both children
     expect(Gate::forUser($this->adminPendidikan)->allows('view', $anakPendidikan))->toBeTrue();
     expect(Gate::forUser($this->adminPendidikan)->allows('update', $anakPendidikan))->toBeTrue();
     expect(Gate::forUser($this->adminPendidikan)->allows('delete', $anakPendidikan))->toBeTrue();
 
-    expect(Gate::forUser($this->adminPendidikan)->denies('view', $anakKemanusiaan))->toBeTrue();
-    expect(Gate::forUser($this->adminPendidikan)->denies('update', $anakKemanusiaan))->toBeTrue();
-    expect(Gate::forUser($this->adminPendidikan)->denies('delete', $anakKemanusiaan))->toBeTrue();
+    expect(Gate::forUser($this->adminPendidikan)->allows('view', $anakKemanusiaan))->toBeTrue();
+    expect(Gate::forUser($this->adminPendidikan)->allows('update', $anakKemanusiaan))->toBeTrue();
+    expect(Gate::forUser($this->adminPendidikan)->allows('delete', $anakKemanusiaan))->toBeTrue();
 
-    // Scope check: Admin only sees children from their own bidang
+    // Scope check: both admins see the same children
     $kemanusiaanIds = AnakYatim::visibleTo($this->adminKemanusiaan)->pluck('id')->all();
     expect($kemanusiaanIds)->toContain($anakKemanusiaan->id);
-    expect($kemanusiaanIds)->not->toContain($anakPendidikan->id);
+    expect($kemanusiaanIds)->toContain($anakPendidikan->id);
 
     $pendidikanIds = AnakYatim::visibleTo($this->adminPendidikan)->pluck('id')->all();
     expect($pendidikanIds)->toContain($anakPendidikan->id);
-    expect($pendidikanIds)->not->toContain($anakKemanusiaan->id);
+    expect($pendidikanIds)->toContain($anakKemanusiaan->id);
 
     // Super Admin sees all
     $superAdminIds = AnakYatim::visibleTo($this->superAdmin)->pluck('id')->all();
@@ -240,7 +240,7 @@ test('admin can only view and manage anak yatim connected to their specific bida
     expect($superAdminIds)->toContain($anakPendidikan->id);
 });
 
-test('url and id parameter tampering by admin to access other bidang orphan returns 403 forbidden', function () {
+test('details across bidang omit sensitive data', function () {
     $anakPendidikan = buatAnakTest([
         'nama_lengkap' => 'Eka Saputra',
         'alias' => 'Eka',
@@ -251,10 +251,12 @@ test('url and id parameter tampering by admin to access other bidang orphan retu
     ]);
     $anakPendidikan->bidang()->attach($this->bidangPendidikan->id);
 
-    // Admin Kemanusiaan attempts to access anakPendidikan by manipulating ID in URL
+    // Admin Kemanusiaan can view the Pendidikan record.
     $this->actingAs($this->adminKemanusiaan)
         ->getJson("/admin/anak-yatim/{$anakPendidikan->id}")
-        ->assertForbidden();
+        ->assertOk()
+        ->assertJsonMissingPath('data.nik')
+        ->assertJsonMissingPath('data.alamat_detail');
 
     // Admin Pendidikan accessing own child succeeds with 200 OK
     $response = $this->actingAs($this->adminPendidikan)
@@ -268,7 +270,7 @@ test('url and id parameter tampering by admin to access other bidang orphan retu
     expect($responseData['nama_lengkap'])->toBe('Eka Saputra');
 });
 
-test('child connected to multiple bidang can be accessed by admins of those respective bidang', function () {
+test('child connected to multiple bidang can be accessed by admins from any bidang', function () {
     $anakMultiBidang = buatAnakTest([
         'nama_lengkap' => 'Fajar Nugraha',
         'alias' => 'Fajar',
@@ -285,7 +287,7 @@ test('child connected to multiple bidang can be accessed by admins of those resp
     expect(Gate::forUser($this->adminKemanusiaan)->allows('view', $anakMultiBidang))->toBeTrue();
     expect(Gate::forUser($this->adminPendidikan)->allows('view', $anakMultiBidang))->toBeTrue();
 
-    // Admin Ekonomi is denied
+    // Admin Ekonomi has the same access
     $adminEkonomi = User::create([
         'name' => 'Admin Ekonomi',
         'email' => 'admin.ekonomi@geliyat.or.id',
@@ -294,7 +296,7 @@ test('child connected to multiple bidang can be accessed by admins of those resp
         'bidang_id' => $this->bidangEkonomi->id,
         'is_active' => true,
     ]);
-    expect(Gate::forUser($adminEkonomi)->denies('view', $anakMultiBidang))->toBeTrue();
+    expect(Gate::forUser($adminEkonomi)->allows('view', $anakMultiBidang))->toBeTrue();
 
     // HTTP Route check
     $this->actingAs($this->adminKemanusiaan)
@@ -307,7 +309,7 @@ test('child connected to multiple bidang can be accessed by admins of those resp
 
     $this->actingAs($adminEkonomi)
         ->getJson("/admin/anak-yatim/{$anakMultiBidang->id}")
-        ->assertForbidden();
+        ->assertOk();
 });
 
 test('sensitive data (nik and alamat_detail) is protected and authorized via viewSensitiveData', function () {
@@ -335,7 +337,7 @@ test('sensitive data (nik and alamat_detail) is protected and authorized via vie
     // Admin Pendidikan: Allowed (seluruh admin bidang memiliki hak akses seragam untuk anak di bidangnya)
     expect(Gate::forUser($this->adminPendidikan)->allows('viewSensitiveData', $anak))->toBeTrue();
 
-    // Admin Ekonomi (tidak terhubung ke anak ini): DENIED
+    // Admin Ekonomi memiliki akses sensitif lintas bidang
     $adminEkonomi = User::create([
         'name' => 'Admin Ekonomi Sensitif',
         'email' => 'admin.ekonomi.sensitif@geliyat.or.id',
@@ -344,7 +346,7 @@ test('sensitive data (nik and alamat_detail) is protected and authorized via vie
         'bidang_id' => $this->bidangEkonomi->id,
         'is_active' => true,
     ]);
-    expect(Gate::forUser($adminEkonomi)->denies('viewSensitiveData', $anak))->toBeTrue();
+    expect(Gate::forUser($adminEkonomi)->allows('viewSensitiveData', $anak))->toBeTrue();
 
     // Admin Kemanusiaan & Admin Pendidikan HTTP access to sensitive endpoint returns 200 with decrypted NIK
     $responseKemanusiaan = $this->actingAs($this->adminKemanusiaan)
@@ -359,13 +361,14 @@ test('sensitive data (nik and alamat_detail) is protected and authorized via vie
         ->assertOk();
     expect($responsePendidikan->json('data.nik'))->toBe($rawNik);
 
-    // Admin Ekonomi HTTP access to sensitive endpoint returns 403 Forbidden
+    // Admin Ekonomi HTTP access to sensitive endpoint returns the same data
     $this->actingAs($adminEkonomi)
         ->getJson("/admin/anak-yatim/{$anak->id}/sensitive")
-        ->assertForbidden();
+        ->assertOk()
+        ->assertJsonPath('data.nik', $rawNik);
 });
 
-test('admin cannot tamper with attachBidang or detachBidang for other bidang', function () {
+test('admin can update child program affiliations across bidang', function () {
     $anak = buatAnakTest([
         'nama_lengkap' => 'Hadi Sucipto',
         'alias' => 'Hadi',
@@ -377,12 +380,12 @@ test('admin cannot tamper with attachBidang or detachBidang for other bidang', f
     expect(Gate::forUser($this->adminKemanusiaan)->allows('attachBidang', [$anak, $this->bidangKemanusiaan->id]))->toBeTrue();
     expect(Gate::forUser($this->adminKemanusiaan)->allows('detachBidang', [$anak, $this->bidangKemanusiaan->id]))->toBeTrue();
 
-    // Admin Kemanusiaan is DENIED from attaching/detaching Pendidikan bidang (preventing parameter tampering)
-    expect(Gate::forUser($this->adminKemanusiaan)->denies('attachBidang', [$anak, $this->bidangPendidikan->id]))->toBeTrue();
-    expect(Gate::forUser($this->adminKemanusiaan)->denies('detachBidang', [$anak, $this->bidangPendidikan->id]))->toBeTrue();
+    // Admin Kemanusiaan can also manage Pendidikan affiliations.
+    expect(Gate::forUser($this->adminKemanusiaan)->allows('attachBidang', [$anak, $this->bidangPendidikan->id]))->toBeTrue();
+    expect(Gate::forUser($this->adminKemanusiaan)->allows('detachBidang', [$anak, $this->bidangPendidikan->id]))->toBeTrue();
 });
 
-test('kegiatan policy allows active admin bidang across all bidang and denies admin without bidang', function () {
+test('kegiatan policy allows active admins across all bidang', function () {
     $kegiatanUmum = buatKegiatanTest([
         'judul' => 'Milad Yayasan Geliyat',
         'bidang_id' => null, // Umum / lintas bidang
@@ -416,13 +419,13 @@ test('kegiatan policy allows active admin bidang across all bidang and denies ad
         }
     }
 
-    // Admin without bidang_id is denied across all Kegiatan abilities and visibleTo scope
-    expect(Gate::forUser($this->adminTanpaBidang)->denies('viewAny', Kegiatan::class))->toBeTrue();
-    expect(Gate::forUser($this->adminTanpaBidang)->denies('create', Kegiatan::class))->toBeTrue();
-    expect(Gate::forUser($this->adminTanpaBidang)->denies('view', $kegiatanPendidikan))->toBeTrue();
-    expect(Gate::forUser($this->adminTanpaBidang)->denies('update', $kegiatanPendidikan))->toBeTrue();
-    expect(Gate::forUser($this->adminTanpaBidang)->denies('delete', $kegiatanPendidikan))->toBeTrue();
-    expect(Kegiatan::visibleTo($this->adminTanpaBidang)->count())->toBe(0);
+    // Admin without an affiliation has the same access
+    expect(Gate::forUser($this->adminTanpaBidang)->allows('viewAny', Kegiatan::class))->toBeTrue();
+    expect(Gate::forUser($this->adminTanpaBidang)->allows('create', Kegiatan::class))->toBeTrue();
+    expect(Gate::forUser($this->adminTanpaBidang)->allows('view', $kegiatanPendidikan))->toBeTrue();
+    expect(Gate::forUser($this->adminTanpaBidang)->allows('update', $kegiatanPendidikan))->toBeTrue();
+    expect(Gate::forUser($this->adminTanpaBidang)->allows('delete', $kegiatanPendidikan))->toBeTrue();
+    expect(Kegiatan::visibleTo($this->adminTanpaBidang)->count())->toBe(3);
 
     // HTTP Route check
     $this->actingAs($this->adminKemanusiaan)
@@ -431,7 +434,7 @@ test('kegiatan policy allows active admin bidang across all bidang and denies ad
 
     $this->actingAs($this->adminTanpaBidang)
         ->getJson("/admin/kegiatan/{$kegiatanPendidikan->id}")
-        ->assertForbidden();
+        ->assertOk();
 
     // Scope check: Kegiatan::visibleTo for active admin bidang includes all activities
     $kemanusiaanKegiatanIds = Kegiatan::visibleTo($this->adminKemanusiaan)->pluck('id')->all();
@@ -440,7 +443,7 @@ test('kegiatan policy allows active admin bidang across all bidang and denies ad
     expect($kemanusiaanKegiatanIds)->toContain($kegiatanPendidikan->id);
 });
 
-test('donasi policy allows admins according to bidang and restricts cancellation to super admin', function () {
+test('donasi policy allows admins across bidang and restricts cancellation to super admin', function () {
     $anakKemanusiaan = buatAnakTest([
         'nama_lengkap' => 'Indah Permata',
         'alias' => 'Indah',
@@ -471,6 +474,9 @@ test('donasi policy allows admins according to bidang and restricts cancellation
     expect(Gate::forUser($this->adminKemanusiaan)->allows('view', $donasiUmum))->toBeTrue();
     expect(Gate::forUser($this->adminKemanusiaan)->allows('view', $donasiYatim))->toBeTrue();
     expect(Gate::forUser($this->adminKemanusiaan)->allows('verify', $donasiYatim))->toBeTrue();
+
+    expect(Gate::forUser($this->adminPendidikan)->allows('view', $donasiYatim))->toBeTrue();
+    expect(Gate::forUser($this->adminTanpaBidang)->allows('verify', $donasiYatim))->toBeTrue();
 
     // Regular admin CANNOT cancel verified donations
     expect(Gate::forUser($this->adminKemanusiaan)->denies('cancel', $donasiYatim))->toBeTrue();

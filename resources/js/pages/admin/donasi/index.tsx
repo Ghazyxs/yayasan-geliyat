@@ -12,7 +12,6 @@ import {
     DialogTitle,
 } from '@/components/ui/dialog';
 import {
-    type BidangOption,
     decodePaginationLabel,
     type DonasiItem,
     formatRupiah,
@@ -39,9 +38,7 @@ interface DonasiAdminProps {
         tanggal: string;
     };
     permissions?: {
-        is_super_admin: boolean;
         can_create: boolean;
-        user_bidang: BidangOption | null;
     };
 }
 
@@ -79,9 +76,7 @@ export default function DonasiAdmin({
     stats = DEFAULT_STATS,
     filters = DEFAULT_FILTERS,
     permissions = {
-        is_super_admin: false,
         can_create: false,
-        user_bidang: null,
     },
 }: DonasiAdminProps) {
     const pageProps = usePage<{

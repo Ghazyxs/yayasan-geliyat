@@ -154,7 +154,7 @@ test('super admin dashboard displays live aggregated finances with split donatio
         );
 });
 
-test('regular admin dashboard does not leak global financial figures', function () {
+test('regular admin dashboard does not expose operational finance', function () {
     // Kunjungi dashboard sebagai admin bidang
     $this->actingAs($this->adminKemanusiaan)
         ->get(route('dashboard'))
@@ -164,7 +164,7 @@ test('regular admin dashboard does not leak global financial figures', function 
             ->where('isSuperAdmin', false)
             ->where('ringkasanKeuangan', null) // DILARANG bocor ke admin biasa
             ->where('totalAnakYatim', 1)
-            ->where('namaBidang', 'Bidang Kemanusiaan & Yatim')
+
         );
 });
 
@@ -456,7 +456,7 @@ test('super admin dashboard provides 6-month trend charts and 5-kelurahan distri
         );
 });
 
-test('regular admin dashboard scopes kelurahan, child trends, and donation trends per bidang without leaking operational finance', function () {
+test('regular admins see unified child and donation totals across bidang', function () {
     $adminPendidikan = User::create([
         'name' => 'Admin Pendidikan',
         'email' => 'admin.pendidikan.dash@geliyat.or.id',
@@ -497,7 +497,7 @@ test('regular admin dashboard scopes kelurahan, child trends, and donation trend
         'verified_at' => now(),
     ]);
 
-    // Donasi terverifikasi khusus untuk anak bidang kemanusiaan -> TIDAK boleh masuk hitungan admin pendidikan
+    // Donasi terverifikasi khusus untuk anak bidang kemanusiaan -> ikut dihitung lintas bidang
     Donasi::create([
         'kode_donasi' => 'DON-KEMANUSIAAN-01',
         'nama_donatur' => 'Donatur Kemanusiaan',
@@ -524,25 +524,28 @@ test('regular admin dashboard scopes kelurahan, child trends, and donation trend
 
     $bulanIniKey = now()->format('Y-m');
 
-    $this->actingAs($adminPendidikan)
-        ->get(route('dashboard'))
-        ->assertOk()
-        ->assertInertia(fn (Assert $page) => $page
-            ->component('dashboard')
-            ->where('isSuperAdmin', false)
-            ->where('namaBidang', $this->bidangPendidikan->nama)
-            ->where('ringkasanKeuangan', null)
-            ->where('trenKeuanganOperasional', [])
-            ->where('totalDonasiMasuk', 350000)
-            ->has('trenDonasiMasuk', 6)
-            ->where('trenDonasiMasuk.5.bulan', $bulanIniKey)
-            ->where('trenDonasiMasuk.5.total', 350000)
-            ->has('trenAnakYatim', 6)
-            ->where('trenAnakYatim.5.total', 1)
-            ->where('sebaranKelurahan.total', 1)
-            ->where('sebaranKelurahan.items.0.kelurahan', 'Cigending')
-            ->where('sebaranKelurahan.items.0.count', 0)
-            ->where('sebaranKelurahan.items.4.kelurahan', 'Pasirwangi')
-            ->where('sebaranKelurahan.items.4.count', 1)
-        );
+    foreach ([$adminPendidikan, $this->adminKemanusiaan] as $admin) {
+        $this->actingAs($admin)
+            ->get(route('dashboard'))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('dashboard')
+                ->where('isSuperAdmin', false)
+
+                ->where('ringkasanKeuangan', null)
+                ->where('trenKeuanganOperasional', [])
+                ->where('totalDonasiMasuk', 850000)
+                ->has('trenDonasiMasuk', 6)
+                ->where('trenDonasiMasuk.5.bulan', $bulanIniKey)
+                ->where('trenDonasiMasuk.5.total', 850000)
+                ->where('totalAnakYatim', 2)
+                ->has('trenAnakYatim', 6)
+                ->where('trenAnakYatim.5.total', 2)
+                ->where('sebaranKelurahan.total', 2)
+                ->where('sebaranKelurahan.items.0.kelurahan', 'Cigending')
+                ->where('sebaranKelurahan.items.0.count', 1)
+                ->where('sebaranKelurahan.items.4.kelurahan', 'Pasirwangi')
+                ->where('sebaranKelurahan.items.4.count', 1)
+            );
+    }
 });

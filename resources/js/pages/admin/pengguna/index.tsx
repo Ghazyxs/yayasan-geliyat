@@ -56,8 +56,6 @@ export default function PenggunaAdmin({
 
     const [isCreateOpen, setIsCreateOpen] = useState(false);
 
-    const defaultBidangId = bidangList[0] ? String(bidangList[0].id) : '';
-
     const form = useForm<{
         name: string;
         email: string;
@@ -71,7 +69,7 @@ export default function PenggunaAdmin({
         email: '',
         phone: '',
         role: 'admin',
-        bidang_id: defaultBidangId,
+        bidang_id: '',
         password: '',
         password_confirmation: '',
     });
@@ -91,7 +89,7 @@ export default function PenggunaAdmin({
             email: '',
             phone: '',
             role: 'admin',
-            bidang_id: bidangList[0] ? String(bidangList[0].id) : '',
+            bidang_id: '',
             password: '',
             password_confirmation: '',
         });
@@ -103,10 +101,7 @@ export default function PenggunaAdmin({
         form.setData((prev) => ({
             ...prev,
             role: nextRole,
-            bidang_id:
-                nextRole === 'super_admin'
-                    ? ''
-                    : prev.bidang_id || defaultBidangId,
+            bidang_id: nextRole === 'super_admin' ? '' : prev.bidang_id,
         }));
     };
 
@@ -276,8 +271,8 @@ export default function PenggunaAdmin({
                             </DialogTitle>
                             <DialogDescription className="text-xs text-slate-500">
                                 Buat akun pengurus agar dapat masuk ke sistem
-                                sesuai peran dan bidang kerjanya. Kata sandi
-                                otomatis terenkripsi aman.
+                                sesuai perannya. Kata sandi otomatis terenkripsi
+                                aman.
                             </DialogDescription>
                         </DialogHeader>
 
@@ -369,7 +364,7 @@ export default function PenggunaAdmin({
                                         options={[
                                             {
                                                 value: 'admin',
-                                                label: 'Admin Bidang',
+                                                label: 'Admin',
                                             },
                                             {
                                                 value: 'super_admin',
@@ -386,10 +381,7 @@ export default function PenggunaAdmin({
                                             htmlFor="pengguna_bidang"
                                             className="text-xs font-medium text-slate-700"
                                         >
-                                            Bidang Kerja{' '}
-                                            <span className="text-rose-500">
-                                                *
-                                            </span>
+                                            Afiliasi Bidang (opsional)
                                         </Label>
                                         <BrandSelect
                                             id="pengguna_bidang"
@@ -397,10 +389,16 @@ export default function PenggunaAdmin({
                                             onValueChange={(val) =>
                                                 form.setData('bidang_id', val)
                                             }
-                                            options={bidangList.map((b) => ({
-                                                value: String(b.id),
-                                                label: b.nama,
-                                            }))}
+                                            options={[
+                                                {
+                                                    value: '',
+                                                    label: 'Tanpa afiliasi',
+                                                },
+                                                ...bidangList.map((b) => ({
+                                                    value: String(b.id),
+                                                    label: b.nama,
+                                                })),
+                                            ]}
                                         />
                                         <InputError
                                             message={form.errors.bidang_id}
@@ -408,8 +406,8 @@ export default function PenggunaAdmin({
                                     </div>
                                 ) : (
                                     <div className="flex items-center rounded-lg border border-purple-200 bg-purple-50/70 px-3 py-2 text-[11px] text-purple-800">
-                                        Super Admin memiliki wewenang akses
-                                        lintas seluruh bidang yayasan.
+                                        Super Admin juga dapat mengelola
+                                        pengguna, keuangan, dan laporan tahunan.
                                     </div>
                                 )}
                             </div>

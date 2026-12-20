@@ -9,6 +9,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Gate;
 
 /**
  * Kegiatan yayasan. `bidang_id` NULL = kegiatan umum/lintas bidang.
@@ -63,19 +64,15 @@ class Kegiatan extends Model
     }
 
     /**
-     * Batasi query kegiatan berdasarkan hak akses:
-     * - Super Admin & Admin: seluruh kegiatan (seluruh bidang).
-     * - Peran lain: kosong (fail-safe).
+     * Data operasional tersedia lintas bidang untuk akun yang berwenang.
      *
      * @param  Builder<Kegiatan>  $query
      */
     #[Scope]
     protected function visibleTo(Builder $query, User $user): void
     {
-        if ($user->isSuperAdmin() || ($user->role === 'admin' && $user->bidang_id !== null)) {
-            return;
+        if (Gate::forUser($user)->denies('viewAny', self::class)) {
+            $query->whereRaw('1 = 0');
         }
-
-        $query->whereRaw('1 = 0');
     }
 }

@@ -9,7 +9,7 @@
 
 ## 1. Tujuan Modul
 
-Memusatkan pendataan dan pembaruan bulanan anak yatim dari 5 kelurahan binaan (_Cigending, Pasanggrahan, Pasir Endah, Pasirjati, Pasirwangi_) ke dalam satu basis data terpadu yang menerapkan enkripsi data pribadi dan pembatasan hak akses per bidang sesuai Undang-Undang Pelindungan Data Pribadi (UU PDP).
+Memusatkan pendataan dan pembaruan bulanan anak yatim dari 5 kelurahan binaan (_Cigending, Pasanggrahan, Pasir Endah, Pasirjati, Pasirwangi_) ke dalam satu basis data terpadu yang menerapkan enkripsi data pribadi dan pembatasan akses data internal berdasarkan peran.
 
 ---
 
@@ -43,9 +43,9 @@ Memusatkan pendataan dan pembaruan bulanan anak yatim dari 5 kelurahan binaan (_
 
 ### B. Sisi Internal Admin Panel (`/admin/anak-yatim`)
 
-- **FR-AY-03 (Filter Scope Hak Akses `visibleTo`):**
+- **FR-AY-03 (Hak Akses Internal):**
     - **Super Admin:** melihat dan mengelola seluruh data anak yatim dari semua bidang dan kelurahan.
-    - **Admin Bidang:** melihat data anak yatim yang terhubung dengan bidangnya melalui tabel pivot `anak_yatim_bidang`.
+    - **Admin:** melihat dan mengelola data anak dari seluruh bidang. Tabel pivot `anak_yatim_bidang` mencatat keikutsertaan anak pada program bidang.
 - **FR-AY-04 (Tambah & Edit Data Anak Binaan):** Form CRUD lengkap meliputi:
     - `nik` (opsional/terenkripsi), `nama_lengkap`, `alias`, `jenis_kelamin`, `tanggal_lahir`
     - `jenjang`, `kelas`, `nama_sekolah`

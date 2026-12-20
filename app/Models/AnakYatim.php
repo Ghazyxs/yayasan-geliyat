@@ -12,6 +12,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Facades\Gate;
 
 /**
  * Data anak binaan (bersifat privasi / UU PDP, tidak ditampilkan ke halaman publik).
@@ -121,27 +122,16 @@ class AnakYatim extends Model
     }
 
     /**
-     * Batasi query ke data anak yang boleh diakses user.
-     * - Super Admin: seluruh data.
-     * - Admin: hanya anak yang terhubung ke bidangnya.
-     * - Admin tanpa bidang / role lain: tidak ada data (fail-safe).
+     * Data operasional tersedia lintas bidang untuk akun yang berwenang.
      *
      * @param  Builder<AnakYatim>  $query
      */
     #[Scope]
     protected function visibleTo(Builder $query, User $user): void
     {
-        if ($user->isSuperAdmin()) {
-            return;
-        }
-
-        if ($user->role !== 'admin' || $user->bidang_id === null) {
+        if (Gate::forUser($user)->denies('viewAny', self::class)) {
             $query->whereRaw('1 = 0');
-
-            return;
         }
-
-        $query->whereHas('bidang', fn (Builder $q) => $q->whereKey($user->bidang_id));
     }
 
     /** Apakah anak ini terhubung ke bidang tertentu. */

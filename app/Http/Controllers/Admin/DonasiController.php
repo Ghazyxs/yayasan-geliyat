@@ -26,14 +26,13 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 class DonasiController extends Controller
 {
     /**
-     * Tampilkan halaman daftar donasi sesuai cakupan bidang pengguna.
+     * Tampilkan daftar donasi lintas bidang.
      */
     public function index(Request $request): Response
     {
         Gate::authorize('viewAny', Donasi::class);
 
         $user = $request->user();
-        $user->loadMissing('bidang');
 
         $search = trim((string) $request->input('search', ''));
         $statusVerifikasi = (string) $request->input('status_verifikasi', '');
@@ -145,13 +144,7 @@ class DonasiController extends Controller
                 'tanggal' => $tanggal,
             ],
             'permissions' => [
-                'is_super_admin' => $user->isSuperAdmin(),
                 'can_create' => Gate::forUser($user)->allows('create', Donasi::class),
-                'user_bidang' => $user->bidang ? [
-                    'id' => $user->bidang->id,
-                    'kode' => $user->bidang->kode,
-                    'nama' => $user->bidang->nama,
-                ] : null,
             ],
         ]);
     }

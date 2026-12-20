@@ -273,8 +273,8 @@ test('super admin can add new board member securely with hashed password and pro
     ])->assertForbidden();
 });
 
-test('pengguna creation validates inputs, rejects duplicate emails, and creates super admin with null bidang_id', function () {
-    // 1. Validasi gagal untuk input kosong, email tidak valid, password terlalu pendek, konfirmasi beda, dan admin tanpa bidang
+test('pengguna creation validates inputs, rejects duplicate emails, and allows an admin without a bidang affiliation', function () {
+    // 1. Validasi gagal untuk input kosong, email tidak valid, password terlalu pendek, dan konfirmasi beda
     $this->actingAs($this->superAdmin)
         ->post(route('admin.pengguna.store'), [
             'name' => '',
@@ -287,7 +287,6 @@ test('pengguna creation validates inputs, rejects duplicate emails, and creates 
         ->assertSessionHasErrors([
             'name',
             'email',
-            'bidang_id',
             'password',
         ]);
 
@@ -304,6 +303,23 @@ test('pengguna creation validates inputs, rejects duplicate emails, and creates 
         ->assertSessionHasErrors(['email']);
 
     expect(User::where('email', 'ketua.kp@geliyat.or.id')->count())->toBe(1);
+
+    $this->actingAs($this->superAdmin)
+        ->post(route('admin.pengguna.store'), [
+            'name' => 'Admin Operasional',
+            'email' => 'admin.operasional@example.com',
+            'role' => 'admin',
+            'password' => 'AdminAman2026!',
+            'password_confirmation' => 'AdminAman2026!',
+        ])
+        ->assertRedirect(route('admin.pengguna'))
+        ->assertSessionHas('success');
+
+    $this->assertDatabaseHas('users', [
+        'email' => 'admin.operasional@example.com',
+        'role' => 'admin',
+        'bidang_id' => null,
+    ]);
 
     // 3. Buat Super Admin baru -> bidang_id wajib null & bisa mengakses keuangan/pengguna setelah login
     $this->actingAs($this->superAdmin)
