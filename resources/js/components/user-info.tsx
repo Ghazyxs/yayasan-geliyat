@@ -29,9 +29,7 @@ export function UserInfo({
                     </span>
                 ) : (
                     <span className="truncate text-[11px] font-semibold text-[#087f8c]">
-                        {user.role === 'super_admin'
-                            ? 'Super Admin'
-                            : 'Admin Bidang'}
+                        {user.role === 'super_admin' ? 'Super Admin' : 'Admin'}
                     </span>
                 )}
             </div>

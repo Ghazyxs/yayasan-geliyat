@@ -14,7 +14,6 @@ import {
 import { Input } from '@/components/ui/input';
 import {
     type AnakYatimItem,
-    type BidangItem,
     countUploadedDocs,
     formatTanggalIndo,
     hitungUsia,
@@ -40,9 +39,7 @@ interface PageProps {
     jenjangList: string[];
     kelurahanList: string[];
     permissions: {
-        is_super_admin: boolean;
         can_create: boolean;
-        user_bidang: BidangItem | null;
     };
     flash?: {
         success?: string | null;

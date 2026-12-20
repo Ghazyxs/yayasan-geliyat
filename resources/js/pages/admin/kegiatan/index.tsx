@@ -11,7 +11,6 @@ import {
     DialogTitle,
 } from '@/components/ui/dialog';
 import {
-    type BidangOption,
     type ContentItem,
     decodePaginationLabel,
     KATEGORI_LIST,
@@ -34,9 +33,7 @@ interface KegiatanPageProps {
     };
     tahunList?: number[];
     permissions?: {
-        is_super_admin: boolean;
         can_create: boolean;
-        user_bidang: BidangOption | null;
     };
     flash?: {
         success?: string | null;
@@ -76,9 +73,7 @@ export default function KegiatanAdmin({
     filters = DEFAULT_FILTERS,
     tahunList = [],
     permissions = {
-        is_super_admin: false,
         can_create: false,
-        user_bidang: null,
     },
 }: KegiatanPageProps) {
     const pageProps = usePage<{

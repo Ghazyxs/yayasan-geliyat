@@ -321,7 +321,7 @@ test('cancelling a verified donation is restricted to super admin and voids the 
     expect(Donasi::totalTerverifikasi())->toBe(0);
 });
 
-test('bidang authorization prevents admin from accessing or verifying donations of another bidang while super admin accesses all', function () {
+test('active admins can list view and verify manual donations across bidang', function () {
     $donasiAnakKemanusiaan = Donasi::create([
         'kode_donasi' => 'DON-BID-KEM01',
         'nama_donatur' => 'Donatur Anak Kemanusiaan',
@@ -344,37 +344,38 @@ test('bidang authorization prevents admin from accessing or verifying donations 
         'status_verifikasi' => Donasi::STATUS_MENUNGGU,
     ]);
 
-    // 1. Admin Pendidikan TIDAK DAPAT mengakses atau memverifikasi donasi khusus anak Kemanusiaan (403)
+    // 1. Admin Pendidikan dapat mengakses dan memverifikasi donasi anak Kemanusiaan
     $this->actingAs($this->adminPendidikan)
         ->getJson(route('admin.donasi.show', $donasiAnakKemanusiaan->id))
-        ->assertForbidden();
+        ->assertOk();
 
     $this->actingAs($this->adminPendidikan)
         ->post(route('admin.donasi.verify', $donasiAnakKemanusiaan->id))
-        ->assertForbidden();
+        ->assertSessionHas('success');
+    expect($donasiAnakKemanusiaan->fresh()->status_verifikasi)->toBe(Donasi::STATUS_TERVERIFIKASI);
 
-    // 2. Admin Ekonomi TIDAK DAPAT mengakses donasi anak Pendidikan maupun Kemanusiaan (403)
+    // 2. Admin Ekonomi memiliki hak akses yang sama
     $this->actingAs($this->adminEkonomi)
         ->getJson(route('admin.donasi.show', $donasiAnakPendidikan->id))
-        ->assertForbidden();
+        ->assertOk();
 
     $this->actingAs($this->adminEkonomi)
         ->post(route('admin.donasi.verify', $donasiAnakPendidikan->id))
-        ->assertForbidden();
+        ->assertSessionHas('success');
+    expect($donasiAnakPendidikan->fresh()->status_verifikasi)->toBe(Donasi::STATUS_TERVERIFIKASI);
 
-    // 3. Admin Tanpa Bidang ditolak sepenuhnya (403)
+    // 3. Admin tanpa afiliasi juga dapat membuka daftar
     $this->actingAs($this->adminTanpaBidang)
         ->get(route('admin.donasi'))
-        ->assertForbidden();
+        ->assertOk();
 
-    // 4. Pada daftar index, Admin Pendidikan hanya melihat donasi anak Pendidikan (bukan donasi anak Kemanusiaan)
+    // 4. Daftar Admin Pendidikan mencakup kedua bidang
     $this->actingAs($this->adminPendidikan)
         ->get(route('admin.donasi'))
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
             ->component('admin/donasi/index')
-            ->has('donasi.data', 1)
-            ->where('donasi.data.0.kode_donasi', 'DON-BID-PEN01')
+            ->has('donasi.data', 2)
         );
 
     // 5. Super Admin dapat melihat dan mengakses seluruh donasi lintas bidang
@@ -414,15 +415,15 @@ test('proof of transfer file is protected and cannot be accessed without proper 
     $this->get(route('admin.donasi.bukti', $donasiAnakKemanusiaan->id))
         ->assertRedirect(route('login'));
 
-    // 2. Admin dari bidang lain yang tidak berwenang (Admin Pendidikan) ditolak dengan 403 Forbidden
+    // 2. Admin Pendidikan dapat membuka bukti transfer lintas bidang
     $this->actingAs($this->adminPendidikan)
         ->get(route('admin.donasi.bukti', $donasiAnakKemanusiaan->id))
-        ->assertForbidden();
+        ->assertOk();
 
-    // 3. Admin Tanpa Bidang ditolak dengan 403 Forbidden
+    // 3. Admin tanpa afiliasi dapat membuka bukti transfer
     $this->actingAs($this->adminTanpaBidang)
         ->get(route('admin.donasi.bukti', $donasiAnakKemanusiaan->id))
-        ->assertForbidden();
+        ->assertOk();
 
     // 4. Admin Kemanusiaan yang berwenang berhasil mengakses bukti transfer (200 OK)
     $this->actingAs($this->adminKemanusiaan)
@@ -564,15 +565,21 @@ test('manual donation rejects invalid donor names', function (string $name) {
     $this->assertDatabaseMissing('donasi', ['nama_donatur' => $name]);
 })->with(['Budi123', 'Budi@']);
 
-test('admin can manually record donation without optional fields, block cross-bidang tampering, and filter by payment method', function () {
-    // 1. Admin Pendidikan ditolak (403) jika mencoba mencatat donasi untuk anak bidang Kemanusiaan
+test('admin can manually record donation without optional fields, assign donations across bidang, and filter by payment method', function () {
+    // 1. Admin Pendidikan dapat mencatat donasi untuk anak Kemanusiaan
     $this->actingAs($this->adminPendidikan)
         ->post(route('admin.donasi.store'), [
-            'nama_donatur' => 'Donatur Tampering',
+            'nama_donatur' => 'Donasi Antarbidang',
             'anak_yatim_id' => $this->anakKemanusiaan->id,
             'nominal' => 200000,
         ])
-        ->assertForbidden();
+        ->assertRedirect(route('admin.donasi'))
+        ->assertSessionHas('success');
+
+    $this->assertDatabaseHas('donasi', [
+        'nama_donatur' => 'Donasi Antarbidang',
+        'anak_yatim_id' => $this->anakKemanusiaan->id,
+    ]);
 
     // 2. Admin Pendidikan berhasil mencatat donasi manual TANPA no_whatsapp, rekening_tujuan, jenis_donasi, maupun bukti_transfer
     $this->actingAs($this->adminPendidikan)

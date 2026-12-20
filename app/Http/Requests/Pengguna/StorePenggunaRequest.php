@@ -55,7 +55,6 @@ class StorePenggunaRequest extends FormRequest
             'phone' => ['nullable', 'string', 'max:30', 'regex:/^[0-9+\-\s()]{8,25}$/'],
             'role' => ['required', 'string', Rule::in(['admin', 'super_admin'])],
             'bidang_id' => [
-                Rule::requiredIf(fn () => $this->input('role') === 'admin'),
                 'nullable',
                 'integer',
                 Rule::exists('bidang', 'id'),
@@ -76,8 +75,7 @@ class StorePenggunaRequest extends FormRequest
             'email.unique' => 'Email ini sudah terdaftar. Gunakan alamat email lain.',
             'phone.regex' => 'Format nomor telepon / WhatsApp tidak valid.',
             'role.required' => 'Peran pengguna wajib dipilih.',
-            'role.in' => 'Peran harus Admin Bidang atau Super Admin.',
-            'bidang_id.required' => 'Bidang kerja wajib dipilih untuk akun Admin Bidang.',
+            'role.in' => 'Peran harus Admin atau Super Admin.',
             'bidang_id.exists' => 'Bidang kerja yang dipilih tidak valid.',
             'password.required' => 'Kata sandi wajib diisi.',
             'password.min' => 'Kata sandi minimal terdiri dari 8 karakter.',

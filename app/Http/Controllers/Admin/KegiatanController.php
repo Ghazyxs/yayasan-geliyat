@@ -45,7 +45,6 @@ class KegiatanController extends Controller
         Gate::authorize('viewAny', Kegiatan::class);
 
         $user = $request->user();
-        $user->loadMissing('bidang');
 
         $search = trim((string) $request->input('search', ''));
         $jenis = (string) $request->input('jenis', '');
@@ -192,13 +191,7 @@ class KegiatanController extends Controller
             ],
             'tahunList' => $tahunList,
             'permissions' => [
-                'is_super_admin' => $user->isSuperAdmin(),
                 'can_create' => Gate::forUser($user)->allows('create', Kegiatan::class),
-                'user_bidang' => $user->bidang ? [
-                    'id' => $user->bidang->id,
-                    'kode' => $user->bidang->kode,
-                    'nama' => $user->bidang->nama,
-                ] : null,
             ],
         ]);
     }
@@ -206,24 +199,17 @@ class KegiatanController extends Controller
     /**
      * Tampilkan halaman form tambah Kegiatan atau Berita Umum.
      */
-    public function create(Request $request): Response
+    public function create(): Response
     {
         Gate::authorize('create', Kegiatan::class);
-
-        $user = $request->user();
-        $user->loadMissing('bidang');
 
         $bidangList = Bidang::query()
             ->orderBy('id')
             ->get(['id', 'kode', 'nama']);
 
-        $defaultBidangId = $user->isSuperAdmin()
-            ? ($bidangList->first() ? (string) $bidangList->first()->id : '')
-            : ($user->bidang_id ? (string) $user->bidang_id : '');
-
         return Inertia::render('admin/kegiatan/create', [
             'bidangList' => $bidangList,
-            'defaultBidangId' => $defaultBidangId,
+            'defaultBidangId' => (string) $bidangList->first()?->id,
         ]);
     }
 
@@ -265,7 +251,7 @@ class KegiatanController extends Controller
         }
 
         // Berita Kegiatan -> tersimpan di tabel `kegiatan`, terhubung otomatis ke Beranda & Rekap Tahunan
-        $bidang = $this->resolveAuthorizedBidang($user, isset($validated['bidang_id']) ? (int) $validated['bidang_id'] : null);
+        $bidang = $this->resolveBidang(isset($validated['bidang_id']) ? (int) $validated['bidang_id'] : null);
         $kategori = self::BIDANG_KATEGORI_MAP[$bidang->kode] ?? 'Kemanusiaan';
 
         $gambarUtamaUrl = null;
@@ -349,10 +335,9 @@ class KegiatanController extends Controller
     {
         Gate::authorize('update', $kegiatan);
 
-        $user = $request->user();
         $validated = $request->validated();
 
-        $bidang = $this->resolveAuthorizedBidang($user, isset($validated['bidang_id']) ? (int) $validated['bidang_id'] : $kegiatan->bidang_id);
+        $bidang = $this->resolveBidang(isset($validated['bidang_id']) ? (int) $validated['bidang_id'] : $kegiatan->bidang_id);
         $kategori = self::BIDANG_KATEGORI_MAP[$bidang->kode] ?? $kegiatan->kategori;
 
         $filesToDeleteAfterCommit = [];
@@ -578,19 +563,15 @@ class KegiatanController extends Controller
     }
 
     /**
-     * Tentukan bidang yang sah untuk kegiatan.
+     * Tentukan kategori bidang untuk kegiatan.
      */
-    private function resolveAuthorizedBidang(User $user, ?int $requestedBidangId): Bidang
+    private function resolveBidang(?int $requestedBidangId): Bidang
     {
         if ($requestedBidangId !== null) {
             return Bidang::findOrFail((int) $requestedBidangId);
         }
 
-        if ($user->bidang_id !== null) {
-            return Bidang::findOrFail((int) $user->bidang_id);
-        }
-
-        return Bidang::firstOrFail();
+        return Bidang::orderBy('id')->firstOrFail();
     }
 
     /**

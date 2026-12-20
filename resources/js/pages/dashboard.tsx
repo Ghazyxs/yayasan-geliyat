@@ -37,7 +37,6 @@ interface DashboardProps {
     trenDonasiMasuk?: MonthlyTotalPoint[];
     trenKeuanganOperasional?: MonthlyFinancePoint[];
     sebaranKelurahan?: SebaranKelurahanData;
-    namaBidang?: string;
 }
 
 const DEFAULT_KELURAHAN_DATA: SebaranKelurahanData = {
@@ -78,7 +77,7 @@ export default function Dashboard({
     return (
         <div className="flex min-h-screen flex-col gap-6 bg-[#f7f9fa] p-4 font-poppins text-[#1d2b2d] sm:gap-8 sm:p-6 md:p-8">
             <Head
-                title={`Dashboard - ${isSuperAdmin ? 'Super Admin' : 'Admin Bidang'}`}
+                title={`Dashboard - ${isSuperAdmin ? 'Super Admin' : 'Admin'}`}
             />
 
             {/* Top Greeting Header */}
@@ -90,7 +89,7 @@ export default function Dashboard({
                     <p className="mt-1.5 text-xs text-[#718083] sm:text-sm">
                         {isSuperAdmin
                             ? 'Pantau perkembangan anak binaan, amanah donasi, dan arus kas yayasan secara terpadu.'
-                            : 'Pantau perkembangan anak binaan dan donasi masuk sebagai Admin Bidang secara terpadu.'}
+                            : 'Pantau perkembangan anak binaan dan donasi masuk dari seluruh bidang.'}
                     </p>
                 </div>
 
@@ -121,9 +120,9 @@ export default function Dashboard({
                                     ? 'bg-[#14bace] font-semibold text-white'
                                     : 'text-gray-600 hover:bg-gray-100'
                             }`}
-                            title="Beralih ke Admin Bidang"
+                            title="Beralih ke Admin"
                         >
-                            Admin Bidang
+                            Admin
                         </a>
                     </div>
                 )}

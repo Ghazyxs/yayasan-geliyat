@@ -71,7 +71,7 @@ export function AppSidebarHeader({
                                     <span className="hidden truncate text-[11px] font-medium text-[#087f8c] sm:block">
                                         {user.role === 'super_admin'
                                             ? 'Super Admin'
-                                            : 'Admin Bidang'}
+                                            : 'Admin'}
                                     </span>
                                 </div>
                                 <ChevronDown className="size-3 shrink-0 text-slate-400 sm:size-3.5" />

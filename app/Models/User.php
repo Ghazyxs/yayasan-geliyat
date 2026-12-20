@@ -57,7 +57,7 @@ class User extends Authenticatable implements MustVerifyEmail
 
     /**
      * Relasi ke unit kerja / bidang yayasan.
-     * Bernilai NULL untuk Super Admin (karena memiliki wewenang lintas seluruh bidang).
+     * Afiliasi organisasi pengurus untuk profil akun.
      *
      * @return BelongsTo<Bidang, $this>
      */

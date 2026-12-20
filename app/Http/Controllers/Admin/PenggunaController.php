@@ -31,11 +31,9 @@ class PenggunaController extends Controller
                 'email' => $u->email,
                 'phone' => $u->phone,
                 'role' => $u->role,
-                'role_label' => $u->isSuperAdmin() ? 'Super Admin' : 'Admin Bidang',
+                'role_label' => $u->isSuperAdmin() ? 'Super Admin' : 'Admin',
                 'bidang_id' => $u->bidang_id,
-                'bidang_nama' => $u->isSuperAdmin()
-                    ? 'Lintas Seluruh Bidang (Pimpinan)'
-                    : ($u->bidang->nama ?? '-'),
+                'bidang_nama' => $u->bidang->nama ?? '-',
                 'is_active' => (bool) $u->is_active,
                 'status_label' => $u->is_active ? 'Aktif' : 'Nonaktif',
                 'created_at_formatted' => $u->created_at?->format('d M Y'),
@@ -66,9 +64,7 @@ class PenggunaController extends Controller
                 'email' => $validated['email'],
                 'password' => Hash::make($validated['password']),
                 'role' => $validated['role'],
-                'bidang_id' => $validated['role'] === 'super_admin'
-                    ? null
-                    : (int) $validated['bidang_id'],
+                'bidang_id' => $validated['bidang_id'] ?? null,
                 'phone' => $validated['phone'] ?? null,
                 'is_active' => true,
                 'email_verified_at' => now(),

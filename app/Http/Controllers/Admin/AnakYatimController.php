@@ -61,14 +61,13 @@ class AnakYatimController extends Controller
     ];
 
     /**
-     * Tampilkan halaman daftar anak yatim sesuai cakupan bidang pengguna.
+     * Tampilkan daftar anak yatim lintas bidang.
      */
     public function index(Request $request): Response
     {
         Gate::authorize('viewAny', AnakYatim::class);
 
         $user = $request->user();
-        $user->loadMissing('bidang');
 
         $search = trim((string) $request->input('search', ''));
         $jenisKelamin = (string) $request->input('jenis_kelamin', '');
@@ -144,13 +143,7 @@ class AnakYatimController extends Controller
             'jenjangList' => AnakYatim::JENJANG_LIST,
             'kelurahanList' => $kelurahanList,
             'permissions' => [
-                'is_super_admin' => $user->isSuperAdmin(),
                 'can_create' => Gate::forUser($user)->allows('create', AnakYatim::class),
-                'user_bidang' => $user->bidang ? [
-                    'id' => $user->bidang->id,
-                    'kode' => $user->bidang->kode,
-                    'nama' => $user->bidang->nama,
-                ] : null,
             ],
         ]);
     }
@@ -163,7 +156,6 @@ class AnakYatimController extends Controller
         Gate::authorize('create', AnakYatim::class);
 
         $user = $request->user();
-        $user->loadMissing('bidang');
 
         return Inertia::render('admin/anak-yatim/create', [
             'jenjangList' => AnakYatim::JENJANG_LIST,
@@ -179,22 +171,11 @@ class AnakYatimController extends Controller
         $user = $request->user();
         $validated = $request->validated();
 
-        $dummyAnak = new AnakYatim;
-
-        if ($user->isSuperAdmin()) {
-            $bidangIds = array_values(array_unique(array_map('intval', $validated['bidang_ids'] ?? [])));
-            if ($bidangIds === []) {
-                $defaultBidangId = Bidang::where('kode', Bidang::KEMANUSIAAN)->value('id')
-                    ?? Bidang::orderBy('id')->value('id');
-                $bidangIds = $defaultBidangId ? [(int) $defaultBidangId] : [];
-            }
-        } else {
-            // Admin wajib hanya menghubungkan ke bidangnya sendiri (cegah parameter tampering)
-            foreach ($validated['bidang_ids'] ?? [] as $targetBidangId) {
-                Gate::authorize('attachBidang', [$dummyAnak, (int) $targetBidangId]);
-            }
-
-            $bidangIds = [(int) $user->bidang_id];
+        $bidangIds = array_values(array_unique(array_map('intval', $validated['bidang_ids'] ?? [])));
+        if ($bidangIds === []) {
+            $defaultBidangId = Bidang::where('kode', Bidang::KEMANUSIAAN)->value('id')
+                ?? Bidang::orderBy('id')->value('id');
+            $bidangIds = $defaultBidangId ? [(int) $defaultBidangId] : [];
         }
 
         $uploadedPaths = [];
@@ -269,7 +250,6 @@ class AnakYatimController extends Controller
         Gate::authorize('update', $anak_yatim);
 
         $user = $request->user();
-        $user->loadMissing('bidang');
         $anak_yatim->load(['bidang:id,kode,nama', 'pembuat:id,name'])->loadCount('donasi');
 
         return Inertia::render('admin/anak-yatim/edit', [
@@ -335,12 +315,6 @@ class AnakYatimController extends Controller
         $user = $request->user();
         $validated = $request->validated();
 
-        if (! $user->isSuperAdmin()) {
-            foreach ($validated['bidang_ids'] ?? [] as $targetBidangId) {
-                Gate::authorize('attachBidang', [$anak_yatim, (int) $targetBidangId]);
-            }
-        }
-
         $canManageSensitive = Gate::forUser($user)->allows('viewSensitiveData', $anak_yatim);
         $shouldUpdateSensitive = $canManageSensitive && (
             $request->boolean('update_sensitive')
@@ -362,7 +336,7 @@ class AnakYatimController extends Controller
             }
         }
 
-        DB::transaction(function () use ($anak_yatim, $validated, $user, $shouldUpdateSensitive, $newUploads, $request) {
+        DB::transaction(function () use ($anak_yatim, $validated, $shouldUpdateSensitive, $newUploads) {
             $attributes = array_merge([
                 'nama_lengkap' => $validated['nama_lengkap'],
                 'anak_ke' => (int) $validated['anak_ke'],
@@ -385,12 +359,10 @@ class AnakYatimController extends Controller
 
             $anak_yatim->update($attributes);
 
-            $hasExplicitBidangIds = $request->has('bidang_ids') && is_array($validated['bidang_ids'] ?? null) && $validated['bidang_ids'] !== [];
+            $bidangIds = array_values(array_unique(array_map('intval', $validated['bidang_ids'] ?? [])));
             $catatan = $validated['catatan_program'] ?? null;
 
-            if ($user->isSuperAdmin() && $hasExplicitBidangIds) {
-                $bidangIds = array_values(array_unique(array_map('intval', $validated['bidang_ids'])));
-
+            if ($bidangIds !== []) {
                 if ($catatan !== null) {
                     $syncData = [];
                     foreach ($bidangIds as $bId) {
@@ -399,15 +371,6 @@ class AnakYatimController extends Controller
                     $anak_yatim->bidang()->sync($syncData);
                 } else {
                     $anak_yatim->bidang()->sync($bidangIds);
-                }
-            } elseif (! $user->isSuperAdmin()) {
-                // Admin hanya memastikan keterkaitan pada bidangnya sendiri tanpa menghapus bidang lain
-                if ($catatan !== null) {
-                    $anak_yatim->bidang()->syncWithoutDetaching([
-                        (int) $user->bidang_id => ['catatan_program' => $catatan],
-                    ]);
-                } else {
-                    $anak_yatim->bidang()->syncWithoutDetaching([(int) $user->bidang_id]);
                 }
             }
         });

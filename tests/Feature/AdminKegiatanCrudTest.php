@@ -213,7 +213,7 @@ test('admin can crud berita umum and publish automatically to public berita umum
     Storage::disk('public')->assertMissing($oldImg);
 });
 
-test('authorization allows active admin bidang across bidang, blocks admin without bidang, and validates required fields on kegiatan module', function () {
+test('authorization allows active admins across bidang with or without an affiliation, and validates required fields on kegiatan module', function () {
     $kegiatanKemanusiaan = Kegiatan::create([
         'judul' => 'Santunan Yatim Kemanusiaan',
         'bidang_id' => $this->bidangKemanusiaan->id,
@@ -251,7 +251,7 @@ test('authorization allows active admin bidang across bidang, blocks admin witho
 
     expect(Kegiatan::find($kegiatanKemanusiaan->id))->toBeNull();
 
-    // Admin tanpa bidang ditolak total pada index, update, dan delete
+    // Admin tanpa afiliasi memperoleh akses yang sama
     $kegiatanLain = Kegiatan::create([
         'judul' => 'Kegiatan Aktif',
         'bidang_id' => $this->bidangKemanusiaan->id,
@@ -264,22 +264,26 @@ test('authorization allows active admin bidang across bidang, blocks admin witho
 
     $this->actingAs($this->adminTanpaBidang)
         ->get(route('admin.kegiatan'))
-        ->assertForbidden();
+        ->assertOk();
 
     $this->actingAs($this->adminTanpaBidang)
         ->put(route('admin.kegiatan.update', $kegiatanLain->id), [
             'jenis_konten' => 'berita_kegiatan',
-            'judul' => 'Ilegal',
+            'judul' => 'Kegiatan Diperbarui',
             'bidang_id' => $this->bidangKemanusiaan->id,
             'tanggal_kegiatan' => '2026-11-12',
             'lokasi' => 'Bandung',
-            'isi_berita' => 'Ditolak karena tanpa bidang.',
+            'isi_berita' => 'Diperbarui oleh Admin tanpa afiliasi.',
         ])
-        ->assertForbidden();
+        ->assertRedirect(route('admin.kegiatan'));
+
+    expect($kegiatanLain->fresh()->judul)->toBe('Kegiatan Diperbarui');
 
     $this->actingAs($this->adminTanpaBidang)
         ->delete(route('admin.kegiatan.destroy', $kegiatanLain->id))
-        ->assertForbidden();
+        ->assertRedirect(route('admin.kegiatan'));
+
+    $this->assertModelMissing($kegiatanLain);
 
     // Validasi input kosong ditolak
     $this->actingAs($this->superAdmin)
