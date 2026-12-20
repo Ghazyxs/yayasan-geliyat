@@ -927,4 +927,113 @@ test('midtrans webhook rejects mismatched gross_amount and marks refunded donati
     ])->assertOk();
 
     expect($donasi->refresh()->status_verifikasi)->toBe(Donasi::STATUS_DIBATALKAN);
+    expect($donasi->nominal_refund)->toBe(100000)
+        ->and($donasi->nominalBersih())->toBe(0);
 });
+
+test('cumulative partial refunds reduce the verified net donation only once across reports and invoices', function () {
+    Mail::fake();
+    $donasi = pendingDonationPastLocalDeadline();
+    $donasi->update(['nominal' => 100000]);
+    $notice = signedMidtransNotification($donasi);
+    $payment = ['order_id' => $donasi->kode_donasi, 'gross_amount' => '100000.00', 'status_code' => '200'];
+    $paid = $payment + ['transaction_status' => 'settlement'];
+    $partial = $payment + ['transaction_status' => 'partial_refund'];
+    $first = $partial + ['refund_amount' => '25000.00'];
+    $full = $payment + ['transaction_status' => 'refund', 'refund_amount' => '100000.00'];
+
+    Http::fakeSequence('https://api.sandbox.midtrans.com/v2/'.$donasi->kode_donasi.'/status')
+        ->push($paid)
+        ->push($first)
+        ->push($first)
+        ->push($partial + ['refund_amount' => '40000.00'])
+        ->push($first)
+        ->push($paid)
+        ->push($full)
+        ->push($paid);
+
+    $this->postJson(route('midtrans.webhook'), $notice)->assertOk();
+    $paidAt = $donasi->refresh()->paid_at;
+    $notice['transaction_status'] = 'partial_refund';
+    $notice['refund_amount'] = '99000.00';
+    for ($i = 0; $i < 2; $i++) {
+        $this->postJson(route('midtrans.webhook'), $notice)->assertOk();
+        expect($donasi->refresh()->status_verifikasi)->toBe(Donasi::STATUS_TERVERIFIKASI)
+            ->and($donasi->nominal)->toBe(100000)
+            ->and($donasi->nominal_refund)->toBe(25000)
+            ->and($donasi->paid_at)->toEqual($paidAt)
+            ->and(Donasi::totalTerverifikasi())->toBe(75000)
+            ->and(TransaksiKeuangan::totalDonasiMasuk())->toBe(75000)
+            ->and(TransaksiKeuangan::ringkasanKeuangan()['donasi']['masuk'])->toBe(75000);
+    }
+
+    $this->getJson(URL::signedRoute('donasi.status', ['kode' => $donasi->kode_donasi]))
+        ->assertOk()->assertJsonPath('nominal_bersih', 75000);
+    $this->get(URL::signedRoute('donasi.invoice', ['kode' => $donasi->kode_donasi]))
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('donasi.nominal', 100000)
+            ->where('donasi.nominal_refund', 25000)
+            ->where('donasi.nominal_bersih', 75000)
+            ->missing('donasi.midtrans_payload'));
+
+    $this->actingAs(User::where('email', 'admin.midtrans@geliyat.or.id')->firstOrFail());
+    $this->get(route('admin.donasi'))->assertInertia(fn (Assert $page) => $page
+        ->where('stats.total_nominal_terverifikasi', 75000)
+        ->where('donasi.data.0.nominal_bersih', 75000));
+    $this->get(route('dashboard'))->assertInertia(fn (Assert $page) => $page
+        ->where('totalDonasiMasuk', 75000)
+        ->where('trenDonasiMasuk.5.total', 75000));
+
+    foreach ([60000, 60000, 60000, 0, 0] as $expected) {
+        $this->postJson(route('midtrans.webhook'), $notice)->assertOk();
+        expect(Donasi::totalTerverifikasi())->toBe($expected);
+    }
+
+    expect($donasi->refresh()->status_verifikasi)->toBe(Donasi::STATUS_DIBATALKAN)
+        ->and($donasi->nominal_refund)->toBe(100000)
+        ->and($donasi->nominal)->toBe(100000)
+        ->and($donasi->transaksi)->toBeNull();
+    Mail::assertSent(DonasiInvoiceMail::class, 1);
+});
+
+test('when refund details are available only bank-confirmed entries reduce the total', function () {
+    Mail::fake();
+    $donasi = pendingDonationPastLocalDeadline();
+    $notice = signedMidtransNotification($donasi);
+    $payment = ['order_id' => $donasi->kode_donasi, 'gross_amount' => '25000.00', 'status_code' => '200'];
+    $partial = $payment + ['transaction_status' => 'partial_refund', 'refund_amount' => '15000.00'];
+    $confirmed = ['refund_amount' => '10000.00', 'bank_confirmed_at' => '2026-12-01 12:00:00'];
+    $next = ['refund_amount' => '5000.00'];
+
+    Http::fakeSequence('https://api.sandbox.midtrans.com/v2/'.$donasi->kode_donasi.'/status')
+        ->push($payment + ['transaction_status' => 'settlement'])
+        ->push($partial + ['refunds' => [$confirmed, $next]])
+        ->push($partial + ['refunds' => [$confirmed, $next + ['bank_confirmed_at' => '2026-12-02 12:00:00']]])
+        ->push($payment + ['transaction_status' => 'chargeback']);
+
+    foreach ([25000, 15000, 10000, 0] as $expected) {
+        $this->postJson(route('midtrans.webhook'), $notice)->assertOk();
+        expect(Donasi::totalTerverifikasi())->toBe($expected);
+    }
+    Mail::assertSent(DonasiInvoiceMail::class, 1);
+});
+
+test('invalid partial refunds leave the original payment intact', function (array $fields) {
+    Mail::fake();
+    $donasi = pendingDonationPastLocalDeadline();
+    $donasi->update(['status_verifikasi' => Donasi::STATUS_TERVERIFIKASI, 'verified_at' => now()]);
+    fakeMidtransStatus($donasi, 'partial_refund', $fields);
+
+    $this->postJson(route('midtrans.webhook'), signedMidtransNotification($donasi))->assertUnprocessable();
+    expect($donasi->refresh()->nominal_refund)->toBe(0)
+        ->and(Donasi::totalTerverifikasi())->toBe(25000);
+    Mail::assertNothingSent();
+})->with([
+    'missing' => [[]],
+    'negative' => [['refund_amount' => '-1000.00']],
+    'zero' => [['refund_amount' => 0]],
+    'fractional' => [['refund_amount' => '5000.01']],
+    'excessive' => [['refund_amount' => '30000.00']],
+    'full amount with partial status' => [['refund_amount' => '25000.00']],
+    'inconsistent details' => [['refund_amount' => '5000.00', 'refunds' => [['refund_amount' => '9000.00']]]],
+]);

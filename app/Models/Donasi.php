@@ -34,6 +34,7 @@ use Throwable;
  * @property string|null $rekening_atas_nama
  * @property string $rekening_tujuan
  * @property int $nominal
+ * @property int $nominal_refund
  * @property string $status_verifikasi
  * @property Carbon|null $verified_at
  * @property int|null $verified_by
@@ -65,6 +66,7 @@ use Throwable;
     'rekening_atas_nama',
     'rekening_tujuan',
     'nominal',
+    'nominal_refund',
     'pesan_doa',
     'bukti_transfer',
     'status_verifikasi',
@@ -174,6 +176,7 @@ class Donasi extends Model
     {
         return [
             'nominal' => 'integer',
+            'nominal_refund' => 'integer',
             'rekening_id' => 'integer',
             'verified_at' => 'datetime',
             'midtrans_payload' => 'array',
@@ -338,8 +341,13 @@ class Donasi extends Model
         }
     }
 
+    public function nominalBersih(): int
+    {
+        return $this->nominal - $this->nominal_refund;
+    }
+
     /**
-     * Total nominal donasi yang telah terverifikasi.
+     * Total bersih donasi terverifikasi setelah pengembalian dana.
      * Donasi menunggu, ditolak, dan dibatalkan TIDAK dihitung.
      */
     public static function totalTerverifikasi(?User $user = null): int
@@ -350,7 +358,7 @@ class Donasi extends Model
             $query->visibleTo($user);
         }
 
-        return (int) $query->sum('nominal');
+        return (int) $query->sum(DB::raw('nominal - nominal_refund'));
     }
 
     /**
@@ -446,6 +454,62 @@ class Donasi extends Model
         }
     }
 
+    private function parseRefundAmount(mixed $amount): int
+    {
+        if ((! is_string($amount) && ! is_int($amount))
+            || ! preg_match('/\A[1-9][0-9]*(?:\.0{1,2})?\z/', (string) $amount)
+            || (int) $amount > $this->nominal) {
+            throw new DomainException('Nominal pengembalian dana Midtrans tidak valid.');
+        }
+
+        return (int) $amount;
+    }
+
+    /**
+     * GET Status mengirim total kumulatif. Jika tersedia, periksa konfirmasi bank per refund.
+     *
+     * @param  array<string, mixed>  $payload
+     */
+    private function confirmedRefundAmount(array $payload): int
+    {
+        if ($payload['transaction_status'] === 'chargeback') {
+            return $this->nominal;
+        }
+
+        $full = $payload['transaction_status'] === 'refund';
+        $total = $full && ! array_key_exists('refund_amount', $payload)
+            ? $this->nominal
+            : $this->parseRefundAmount($payload['refund_amount'] ?? null);
+
+        if ($full !== ($total === $this->nominal)) {
+            throw new DomainException('Total pengembalian dana tidak sesuai dengan status Midtrans.');
+        }
+
+        if (! array_key_exists('refunds', $payload)) {
+            return $total;
+        }
+
+        if (! is_array($payload['refunds']) || ! array_is_list($payload['refunds'])) {
+            throw new DomainException('Rincian pengembalian dana Midtrans tidak valid.');
+        }
+
+        $confirmed = 0;
+        $sum = 0;
+        foreach ($payload['refunds'] as $refund) {
+            $amount = $this->parseRefundAmount($refund['refund_amount'] ?? null);
+            $sum += $amount;
+            if (is_string($refund['bank_confirmed_at'] ?? null) && filled($refund['bank_confirmed_at'])) {
+                $confirmed += $amount;
+            }
+        }
+
+        if ($sum !== $total) {
+            throw new DomainException('Rincian pengembalian dana tidak sesuai dengan total Midtrans.');
+        }
+
+        return $confirmed;
+    }
+
     /**
      * Proses status transaksi dari GET Status Midtrans.
      * Simpan status pembayaran dan kirim invoice setelah pembayaran lunas.
@@ -491,8 +555,29 @@ class Donasi extends Model
                 'midtrans_notified_at' => now(),
             ];
 
-            if ($donasi->status_verifikasi === self::STATUS_DIBATALKAN && $donasi->verified_at !== null) {
-                // Notifikasi ulang tidak membuka kembali donasi yang dibatalkan pengurus.
+            $isRefund = in_array($transactionStatus, ['refund', 'partial_refund', 'chargeback'], true);
+            if (($donasi->status_verifikasi === self::STATUS_DIBATALKAN && $donasi->verified_at !== null)
+                || ($donasi->nominal_refund > 0 && ! $isRefund)) {
+                // Respons lama tidak boleh menimpa pembatalan atau pengembalian yang sudah tercatat.
+                return $donasi;
+            }
+
+            if ($isRefund) {
+                $refund = $donasi->confirmedRefundAmount($payload);
+                if ($refund <= $donasi->nominal_refund) {
+                    return $donasi;
+                }
+
+                $commonUpdates['nominal_refund'] = $refund;
+                if ($refund === $donasi->nominal) {
+                    $commonUpdates['status_verifikasi'] = self::STATUS_DIBATALKAN;
+                    $commonUpdates['catatan_verifikasi'] = "Pembayaran Midtrans dibatalkan ({$transactionStatus}).";
+                } elseif ($donasi->status_verifikasi === self::STATUS_TERVERIFIKASI) {
+                    $commonUpdates['catatan_verifikasi'] = 'Pengembalian sebagian melalui Midtrans sebesar Rp '.number_format($refund, 0, ',', '.').'.';
+                } else {
+                    throw new DomainException('Pembayaran awal belum terverifikasi. Periksa transaksi Midtrans.');
+                }
+
                 $donasi->update($commonUpdates);
 
                 return $donasi->refresh();
@@ -507,15 +592,6 @@ class Donasi extends Model
                     $commonUpdates['catatan_verifikasi'] = "Pembayaran Midtrans berhasil ({$paymentType})";
                 }
 
-                $donasi->update($commonUpdates);
-
-                return $donasi->refresh();
-            }
-
-            // 1b. Refund / Chargeback: tandai dibatalkan agar tidak lagi dihitung sebagai donasi terverifikasi
-            if (in_array($transactionStatus, ['refund', 'partial_refund', 'chargeback'], true)) {
-                $commonUpdates['status_verifikasi'] = self::STATUS_DIBATALKAN;
-                $commonUpdates['catatan_verifikasi'] = "Pembayaran Midtrans dibatalkan ({$transactionStatus}).";
                 $donasi->update($commonUpdates);
 
                 return $donasi->refresh();
@@ -586,7 +662,7 @@ class Donasi extends Model
             return $donasi;
         }
 
-        if ($donasi->status_verifikasi === self::STATUS_TERVERIFIKASI) {
+        if ($donasi->status_verifikasi === self::STATUS_TERVERIFIKASI && $donasi->nominal_refund === 0) {
             $donasi->kirimEmailInvoiceJikaPerlu();
         }
 

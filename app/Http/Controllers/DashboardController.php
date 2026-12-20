@@ -172,7 +172,7 @@ class DashboardController extends Controller
                             ->where('created_at', '>=', $awal);
                     });
             })
-            ->get(['nominal', 'verified_at', 'created_at']);
+            ->get(['nominal', 'nominal_refund', 'verified_at', 'created_at']);
 
         foreach ($donasiList as $item) {
             $tanggal = $item->verified_at ?? $item->created_at;
@@ -182,7 +182,7 @@ class DashboardController extends Controller
 
             $key = $tanggal->format('Y-m');
             if (array_key_exists($key, $perBulan)) {
-                $perBulan[$key] += (int) $item->nominal;
+                $perBulan[$key] += $item->nominalBersih();
             }
         }
 

@@ -284,7 +284,7 @@ export default function DonasiAdmin({
                             {formatRupiah(stats.total_nominal_terverifikasi)}
                         </p>
                         <p className="mt-1 hidden text-[11px] text-emerald-700 sm:block">
-                            Akumulasi nominal donasi terverifikasi
+                            Donasi terverifikasi setelah pengembalian dana
                         </p>
                     </div>
 
@@ -538,9 +538,18 @@ export default function DonasiAdmin({
                                                 <td className="px-4 py-3.5 align-top">
                                                     <div className="font-bold text-slate-800">
                                                         {formatRupiah(
-                                                            item.nominal,
+                                                            item.nominal_bersih,
                                                         )}
                                                     </div>
+                                                    {item.nominal_refund >
+                                                        0 && (
+                                                        <div className="mt-1 text-xs text-slate-500">
+                                                            Dikembalikan{' '}
+                                                            {formatRupiah(
+                                                                item.nominal_refund,
+                                                            )}
+                                                        </div>
+                                                    )}
                                                     <div className="mt-1">
                                                         {item.metode_pembayaran ===
                                                         'midtrans' ? (

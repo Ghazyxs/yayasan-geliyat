@@ -24,6 +24,8 @@ export interface DonasiInvoiceData {
     email_masked: string | null;
     jenis_donasi: string;
     nominal: number;
+    nominal_refund: number;
+    nominal_bersih: number;
     pesan_doa: string | null;
     status_verifikasi: 'menunggu' | 'terverifikasi' | 'ditolak' | 'dibatalkan';
     metode_pembayaran: string | null;
@@ -617,14 +619,43 @@ export default function DonasiInvoicePage({
                                 <div className="mb-4 flex flex-col justify-between gap-2 border-b border-[#e4eaec] pb-4 sm:flex-row sm:items-end">
                                     <div>
                                         <span className="font-sans text-xs text-slate-500">
-                                            {t(
-                                                'Total Nominal Donasi',
-                                                'Total Donation Amount',
-                                            )}
+                                            {donasi.nominal_refund > 0
+                                                ? t(
+                                                      'Donasi Bersih',
+                                                      'Net Donation',
+                                                  )
+                                                : t(
+                                                      'Total Nominal Donasi',
+                                                      'Total Donation Amount',
+                                                  )}
                                         </span>
                                         <p className="mt-0.5 font-poppins text-2xl font-bold break-words text-[#087f8c] sm:text-3xl">
-                                            {formatRupiah(donasi.nominal)}
+                                            {formatRupiah(
+                                                donasi.nominal_bersih,
+                                            )}
                                         </p>
+                                        {donasi.nominal_refund > 0 && (
+                                            <div className="mt-2 space-y-1 text-xs text-slate-600">
+                                                <p>
+                                                    {t(
+                                                        'Nominal awal',
+                                                        'Original amount',
+                                                    )}{' '}
+                                                    {formatRupiah(
+                                                        donasi.nominal,
+                                                    )}
+                                                </p>
+                                                <p>
+                                                    {t(
+                                                        'Dikembalikan',
+                                                        'Refunded',
+                                                    )}{' '}
+                                                    {formatRupiah(
+                                                        donasi.nominal_refund,
+                                                    )}
+                                                </p>
+                                            </div>
+                                        )}
                                     </div>
                                     <span className="font-sans text-xs text-slate-500">
                                         {donasi.jenis_donasi}
