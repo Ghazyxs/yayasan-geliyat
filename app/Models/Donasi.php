@@ -431,8 +431,23 @@ class Donasi extends Model
         });
     }
 
+    public function validateMidtransPayment(mixed $grossAmount): void
+    {
+        if (! $this->isMidtrans()) {
+            throw new DomainException('Donasi ini tidak menggunakan Midtrans.');
+        }
+
+        // Nominal rupiah harus sama persis, tanpa pembulatan pecahan.
+        $nominal = $this->nominal;
+        if (! in_array($grossAmount, [$nominal, (string) $nominal, $nominal.'.0', $nominal.'.00'], true)) {
+            Log::alert('Nominal Midtrans tidak cocok dengan donasi.', ['kode_donasi' => $this->kode_donasi]);
+
+            throw new DomainException('Nominal pembayaran Midtrans tidak sesuai dengan nominal donasi.');
+        }
+    }
+
     /**
-     * Proses notifikasi status transaksi dari Midtrans (Webhook).
+     * Proses status transaksi dari GET Status Midtrans.
      * Simpan status pembayaran dan kirim invoice setelah pembayaran lunas.
      *
      * @param  array<string, mixed>  $payload
@@ -450,14 +465,24 @@ class Donasi extends Model
         $donasi = DB::transaction(function () use ($orderId, $transactionStatus, $fraudStatus, $paymentType, $transactionId, $payload) {
             /** @var self $donasi */
             $donasi = self::query()->where('kode_donasi', $orderId)->lockForUpdate()->firstOrFail();
+            $donasi->validateMidtransPayment($payload['gross_amount'] ?? null);
+
+            $isPaid = in_array($transactionStatus, ['settlement', 'capture'], true);
+            if ($isPaid) {
+                $successCode = in_array($payload['status_code'] ?? null, ['200', 200], true);
+                $requiresFraudCheck = $transactionStatus === 'capture' || array_key_exists('fraud_status', $payload);
+
+                if (! $successCode || ($requiresFraudCheck && $fraudStatus !== 'accept')) {
+                    throw new DomainException('Status pembayaran Midtrans belum memenuhi syarat verifikasi.');
+                }
+            }
 
             // Notifikasi berikutnya dapat tidak menyertakan batas waktu yang sudah diketahui.
-            if (! filled($payload['expiry_time'] ?? null) && $donasi->effectiveExpiresAt() !== null && $donasi->isMidtrans()) {
+            if (! filled($payload['expiry_time'] ?? null) && $donasi->effectiveExpiresAt() !== null) {
                 $payload['expiry_time'] = $donasi->midtrans_payload['expiry_time'];
             }
 
             $commonUpdates = [
-                'metode_pembayaran' => self::METODE_MIDTRANS,
                 'midtrans_transaction_id' => $transactionId ?: $donasi->midtrans_transaction_id,
                 'midtrans_transaction_status' => $transactionStatus,
                 'midtrans_payment_type' => $paymentType ?: $donasi->midtrans_payment_type,
@@ -473,22 +498,7 @@ class Donasi extends Model
                 return $donasi->refresh();
             }
 
-            // 1. Sukses / Lunas: settlement ATAU (capture dengan fraud_status accept)
-            if ($transactionStatus === 'settlement' || ($transactionStatus === 'capture' && $fraudStatus === 'accept')) {
-                if (isset($payload['gross_amount']) && is_numeric($payload['gross_amount'])) {
-                    $grossAmount = (int) round((float) $payload['gross_amount']);
-
-                    if ($grossAmount !== (int) $donasi->nominal) {
-                        Log::alert('Midtrans Webhook: Nominal gross_amount tidak cocok dengan nominal donasi.', [
-                            'kode_donasi' => $donasi->kode_donasi,
-                            'expected_nominal' => (int) $donasi->nominal,
-                            'received_gross_amount' => $grossAmount,
-                        ]);
-
-                        throw new DomainException('Nominal pembayaran Midtrans tidak sesuai dengan nominal donasi.');
-                    }
-                }
-
+            if ($isPaid) {
                 // Idempoten: Jika sudah terverifikasi, perbarui metadata notifikasi tanpa mengubah tanggal verifikasi
                 if ($donasi->status_verifikasi !== self::STATUS_TERVERIFIKASI) {
                     $commonUpdates['status_verifikasi'] = self::STATUS_TERVERIFIKASI;
