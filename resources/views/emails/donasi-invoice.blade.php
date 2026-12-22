@@ -100,7 +100,7 @@
                             </table>
 
                             <p style="margin:0; font-size:12px; color:#64748b; text-align:center;">
-                                Simpan email ini sebagai bukti donasi sah Anda. Semoga menjadi amal jariyah yang penuh keberkahan.
+                                Tautan invoice berlaku hingga {{ $linkDeadline }}. Simpan email ini sebagai bukti donasi dan jangan bagikan tautannya.
                             </p>
                         </td>
                     </tr>

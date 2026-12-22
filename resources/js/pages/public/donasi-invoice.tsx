@@ -24,6 +24,8 @@ export interface DonasiInvoiceData {
     email_masked: string | null;
     jenis_donasi: string;
     nominal: number;
+    nominal_refund: number;
+    nominal_bersih: number;
     pesan_doa: string | null;
     status_verifikasi: 'menunggu' | 'terverifikasi' | 'ditolak' | 'dibatalkan';
     metode_pembayaran: string | null;
@@ -36,6 +38,7 @@ export interface DonasiInvoiceData {
     snap_token: string | null;
     snap_redirect_url: string | null;
     status_url: string;
+    link_expires_at_iso: string;
     catatan_verifikasi: string | null;
 }
 
@@ -177,7 +180,13 @@ export default function DonasiInvoicePage({
 
         const request = (async (): Promise<PaymentStatus | null> => {
             try {
-                const res = await fetch(donasi.status_url);
+                const res = await fetch(donasi.status_url, {
+                    headers: { Accept: 'application/json' },
+                });
+                if (res.status === 403) {
+                    window.location.reload();
+                    return null;
+                }
                 if (res.status === 404) {
                     return {
                         status: 'dibatalkan',
@@ -617,14 +626,43 @@ export default function DonasiInvoicePage({
                                 <div className="mb-4 flex flex-col justify-between gap-2 border-b border-[#e4eaec] pb-4 sm:flex-row sm:items-end">
                                     <div>
                                         <span className="font-sans text-xs text-slate-500">
-                                            {t(
-                                                'Total Nominal Donasi',
-                                                'Total Donation Amount',
-                                            )}
+                                            {donasi.nominal_refund > 0
+                                                ? t(
+                                                      'Donasi Bersih',
+                                                      'Net Donation',
+                                                  )
+                                                : t(
+                                                      'Total Nominal Donasi',
+                                                      'Total Donation Amount',
+                                                  )}
                                         </span>
                                         <p className="mt-0.5 font-poppins text-2xl font-bold break-words text-[#087f8c] sm:text-3xl">
-                                            {formatRupiah(donasi.nominal)}
+                                            {formatRupiah(
+                                                donasi.nominal_bersih,
+                                            )}
                                         </p>
+                                        {donasi.nominal_refund > 0 && (
+                                            <div className="mt-2 space-y-1 text-xs text-slate-600">
+                                                <p>
+                                                    {t(
+                                                        'Nominal awal',
+                                                        'Original amount',
+                                                    )}{' '}
+                                                    {formatRupiah(
+                                                        donasi.nominal,
+                                                    )}
+                                                </p>
+                                                <p>
+                                                    {t(
+                                                        'Dikembalikan',
+                                                        'Refunded',
+                                                    )}{' '}
+                                                    {formatRupiah(
+                                                        donasi.nominal_refund,
+                                                    )}
+                                                </p>
+                                            </div>
+                                        )}
                                     </div>
                                     <span className="font-sans text-xs text-slate-500">
                                         {donasi.jenis_donasi}
@@ -749,15 +787,33 @@ export default function DonasiInvoicePage({
                                 </div>
                             )}
 
-                            {!donasi.email_masked &&
-                                (isPending || isVerified) && (
-                                    <div className="mt-5 rounded-2xl border border-[#cbebf0] bg-[#f7fcfd] p-4 text-xs leading-relaxed text-slate-600 sm:text-sm print:hidden">
-                                        {t(
-                                            'Anda tidak mencantumkan alamat email, sehingga bukti donasi tidak dikirim melalui email. Silakan salin tautan invoice atau cetak/simpan halaman ini sebagai bukti donasi Anda.',
-                                            'You did not provide an email address, so this receipt was not emailed. Please copy the invoice link or print/save this page for your records.',
-                                        )}
-                                    </div>
-                                )}
+                            <div className="mt-5 rounded-2xl border border-[#cbebf0] bg-[#f7fcfd] p-4 text-xs leading-relaxed text-slate-600 sm:text-sm print:hidden">
+                                {t(
+                                    'Tautan ini berlaku hingga',
+                                    'This link expires on',
+                                )}{' '}
+                                <strong>
+                                    {formatDateTime(
+                                        donasi.link_expires_at_iso,
+                                        lang,
+                                    )}
+                                </strong>
+                                .{' '}
+                                {isPending &&
+                                    t(
+                                        'Batas pembayaran tetap mengikuti Midtrans. ',
+                                        'The payment deadline is set by Midtrans. ',
+                                    )}
+                                {donasi.email_masked
+                                    ? t(
+                                          'Jangan bagikan tautan ini.',
+                                          'Keep this link private.',
+                                      )
+                                    : t(
+                                          'Anda tidak mencantumkan email. Cetak atau simpan invoice sebelum tautan kedaluwarsa.',
+                                          'No email was provided. Print or save the invoice before the link expires.',
+                                      )}
+                            </div>
 
                             {/* Tombol Aksi */}
                             <div className="mt-6 flex flex-col gap-3 md:flex-row md:items-center md:justify-between print:hidden">

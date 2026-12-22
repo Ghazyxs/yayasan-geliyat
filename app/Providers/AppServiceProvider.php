@@ -48,6 +48,11 @@ class AppServiceProvider extends ServiceProvider
      */
     protected function configureRateLimiting(): void
     {
+        RateLimiter::for('donasi-resend', fn (Request $request): array => [
+            Limit::perMinute(5)->by('donasi-resend-ip:'.$request->ip()),
+            Limit::perHour(3)->by('donasi-resend-order:'.$request->route('kode')),
+        ]);
+
         RateLimiter::for('public-donasi', function (Request $request): array {
             $limits = [
                 Limit::perMinute(10)->by('donasi-ip:'.(string) $request->ip()),

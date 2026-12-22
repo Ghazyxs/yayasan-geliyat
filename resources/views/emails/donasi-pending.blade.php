@@ -74,7 +74,7 @@
                             </table>
 
                             <p style="margin:0 0 8px 0; font-size:12px; color:#64748b; text-align:center;">
-                                Atau buka tautan berikut di browser Anda:
+                                Tautan ini berlaku hingga {{ $linkDeadline }}. Batas pembayaran tetap mengikuti Midtrans. Jangan bagikan tautan ini.
                             </p>
                             <p style="margin:0; font-size:12px; color:#087f8c; word-break:break-all; text-align:center;">
                                 <a href="{{ $invoiceUrl }}" style="color:#087f8c;">{{ $invoiceUrl }}</a>

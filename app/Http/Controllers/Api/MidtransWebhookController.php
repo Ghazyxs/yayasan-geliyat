@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Models\Donasi;
+use App\Services\Midtrans\MidtransException;
 use App\Services\Midtrans\MidtransService;
 use DomainException;
 use Exception;
@@ -64,22 +65,25 @@ class MidtransWebhookController extends Controller
         }
 
         try {
-            if (($payload['transaction_status'] ?? null) === 'expire') {
-                // Cek status terbaru sebelum pemrosesan notifikasi boleh menghapus order.
-                if ($this->midtrans->reconcileDonation($donasi) === null) {
-                    return response()->json([
-                        'status' => 'pending',
-                        'message' => 'Transaction status could not be confirmed.',
-                    ], 503);
-                }
-            } else {
-                Donasi::prosesNotifikasiMidtrans($payload);
+            $donasi->validateMidtransPayment($payload['gross_amount']);
+
+            // Signature tidak mencakup transaction_status dan fraud_status.
+            // Hanya hasil GET Status untuk order ini yang boleh mengubah donasi.
+            if ($this->midtrans->reconcileDonation($donasi) === null) {
+                throw new MidtransException('Status order Midtrans belum dapat dikonfirmasi.');
             }
 
             return response()->json([
                 'status' => 'success',
                 'message' => 'Notification processed successfully.',
             ]);
+        } catch (MidtransException $e) {
+            Log::warning('Midtrans Webhook: '.$e->getMessage(), ['order_id' => $orderId]);
+
+            return response()->json([
+                'status' => 'pending',
+                'message' => 'Transaction status could not be confirmed.',
+            ], 503);
         } catch (DomainException $e) {
             Log::warning('Midtrans Webhook Rejected: '.$e->getMessage(), [
                 'order_id' => $orderId,

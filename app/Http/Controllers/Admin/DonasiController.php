@@ -53,7 +53,7 @@ class DonasiController extends Controller
                 SUM(CASE WHEN status_verifikasi = ? THEN 1 ELSE 0 END) as menunggu,
                 SUM(CASE WHEN status_verifikasi = ? THEN 1 ELSE 0 END) as terverifikasi,
                 SUM(CASE WHEN status_verifikasi = ? THEN 1 ELSE 0 END) as dibatalkan,
-                COALESCE(SUM(CASE WHEN status_verifikasi = ? THEN nominal ELSE 0 END), 0) as total_nominal_terverifikasi,
+                COALESCE(SUM(CASE WHEN status_verifikasi = ? THEN nominal - nominal_refund ELSE 0 END), 0) as total_nominal_terverifikasi,
                 COALESCE(SUM(CASE WHEN status_verifikasi = ? THEN nominal ELSE 0 END), 0) as nominal_menunggu',
                 [
                     Donasi::STATUS_MENUNGGU,
@@ -363,6 +363,8 @@ class DonasiController extends Controller
             'anak_yatim_id' => $donasi->anak_yatim_id,
             'rekening_tujuan' => $donasi->rekening_tujuan,
             'nominal' => (int) $donasi->nominal,
+            'nominal_refund' => $donasi->nominal_refund,
+            'nominal_bersih' => $donasi->nominalBersih(),
             'pesan_doa' => $donasi->pesan_doa,
             'metode_pembayaran' => $donasi->metode_pembayaran,
             'metode_label' => $donasi->formatPaymentMethodLabel(),

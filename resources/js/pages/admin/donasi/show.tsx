@@ -107,11 +107,25 @@ export default function DonasiShow({ donasi }: ShowDonasiProps) {
 
                         <div className="mt-3">
                             <span className="block text-xs text-slate-400">
-                                Nominal Donasi
+                                {donasi.nominal_refund > 0
+                                    ? 'Donasi Bersih'
+                                    : 'Nominal Donasi'}
                             </span>
                             <p className="mt-1 text-2xl font-bold text-slate-800">
-                                {formatRupiah(donasi.nominal)}
+                                {formatRupiah(donasi.nominal_bersih)}
                             </p>
+                            {donasi.nominal_refund > 0 && (
+                                <div className="mt-2 space-y-1 text-xs text-slate-600">
+                                    <p>
+                                        Nominal awal{' '}
+                                        {formatRupiah(donasi.nominal)}
+                                    </p>
+                                    <p>
+                                        Dikembalikan{' '}
+                                        {formatRupiah(donasi.nominal_refund)}
+                                    </p>
+                                </div>
+                            )}
                         </div>
 
                         <div className="mt-3">

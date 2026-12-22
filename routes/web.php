@@ -16,6 +16,7 @@ use App\Http\Controllers\PublicHomeController;
 use App\Http\Controllers\PublicKegiatanController;
 use App\Http\Controllers\PublicLaporanTahunanController;
 use App\Http\Controllers\SitemapController;
+use App\Http\Middleware\ValidateDonasiLink;
 use App\Models\User;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Route;
@@ -51,11 +52,14 @@ Route::post('/donasi', [PublicDonasiController::class, 'store'])
     ->middleware('throttle:public-donasi')
     ->name('donasi.store');
 Route::get('/donasi/status/{kode}', [PublicDonasiController::class, 'checkStatus'])
-    ->middleware(['signed', 'throttle:60,1'])
+    ->middleware([ValidateDonasiLink::class, 'throttle:60,1'])
     ->name('donasi.status');
 Route::get('/donasi/invoice/{kode}', [PublicDonasiController::class, 'invoice'])
-    ->middleware(['signed:order_id,status_code,transaction_status,action', 'throttle:60,1'])
+    ->middleware([ValidateDonasiLink::class, 'throttle:60,1'])
     ->name('donasi.invoice');
+Route::post('/donasi/invoice/{kode}/kirim-ulang', [PublicDonasiController::class, 'resend'])
+    ->middleware([ValidateDonasiLink::class, 'throttle:donasi-resend'])
+    ->name('donasi.resend');
 
 // Override POST /login Fortify agar:
 // 1. User yang kembali ke /login via tombol Back browser bisa langsung masuk dengan akun lain.

@@ -37,6 +37,8 @@ export interface DonasiItem {
     anak_yatim_id: number | null;
     rekening_tujuan: string;
     nominal: number;
+    nominal_refund: number;
+    nominal_bersih: number;
     pesan_doa: string | null;
     metode_pembayaran?: string | null;
     metode_label?: string | null;
