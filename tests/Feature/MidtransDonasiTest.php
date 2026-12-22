@@ -1,12 +1,14 @@
 <?php
 
 use App\Mail\DonasiInvoiceMail;
+use App\Mail\DonasiLinkMail;
 use App\Mail\DonasiPendingMail;
 use App\Models\AnakYatim;
 use App\Models\Bidang;
 use App\Models\Donasi;
 use App\Models\TransaksiKeuangan;
 use App\Models\User;
+use App\Support\DonasiLink;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\Http;
@@ -57,6 +59,7 @@ function fakeMidtransStatus(Donasi $donasi, string $status, array $fields = []):
 
 test('public donation submission allows optional email and null whatsapp, rejects invalid email format, requests Snap Token, and sends pending email once', function () {
     Mail::fake();
+    $this->freezeTime();
 
     Http::fake([
         'https://app.sandbox.midtrans.com/snap/v1/transactions' => Http::response([
@@ -104,6 +107,10 @@ test('public donation submission allows optional email and null whatsapp, reject
         ->assertJsonPath('status_url', fn (string $url) => str_contains($url, '/donasi/status/DON-') && str_contains($url, 'signature='));
 
     $donasi = Donasi::where('nama_donatur', 'Ahmad Fauzi')->latest('id')->firstOrFail();
+    $deadline = now()->addHours(24);
+    $response->assertJsonPath('invoice_url', URL::temporarySignedRoute('donasi.invoice', $deadline, ['kode' => $donasi->kode_donasi]))
+        ->assertJsonPath('status_url', URL::temporarySignedRoute('donasi.status', $deadline, ['kode' => $donasi->kode_donasi]))
+        ->assertHeaderContains('Cache-Control', 'no-store');
     expect($donasi->status_verifikasi)->toBe(Donasi::STATUS_MENUNGGU)
         ->and($donasi->nominal)->toBe(50000)
         ->and($donasi->metode_pembayaran)->toBe(Donasi::METODE_MIDTRANS)
@@ -112,14 +119,14 @@ test('public donation submission allows optional email and null whatsapp, reject
         ->and($donasi->no_whatsapp)->toBeNull()
         ->and($donasi->pending_email_sent_at)->not->toBeNull();
 
-    Mail::assertSent(DonasiPendingMail::class, function (DonasiPendingMail $mail) use ($donasi) {
+    Mail::assertSent(DonasiPendingMail::class, function (DonasiPendingMail $mail) use ($donasi, $response) {
         $html = $mail->render();
 
         return $mail->hasTo('ahmad.fauzi@example.com')
             && $mail->donasi->is($donasi)
             && str_contains($html, $donasi->kode_donasi)
             && str_contains($html, 'Lanjutkan Pembayaran')
-            && str_contains($html, 'signature=');
+            && str_contains($html, e($response->json('invoice_url')));
     });
 
     // Pastikan belum masuk ke transaksi buku kas saat berstatus menunggu
@@ -607,7 +614,7 @@ test('public donation invoice page supports resuming pending payment, masks dono
     $this->getJson(route('donasi.status', $pending->kode_donasi))->assertForbidden();
 
     // 1. Transaksi menunggu & belum kedaluwarsa dengan Signed URL -> boleh lanjut bayar, email disamarkan
-    $signedInvoiceUrl = URL::signedRoute('donasi.invoice', ['kode' => $pending->kode_donasi]);
+    $signedInvoiceUrl = DonasiLink::issue($pending)->invoiceUrl();
     $pendingResponse = $this->get($signedInvoiceUrl);
     $pendingResponse->assertOk()
         ->assertInertia(
@@ -648,7 +655,7 @@ test('public donation invoice page supports resuming pending payment, masks dono
         'status_verifikasi' => Donasi::STATUS_TERVERIFIKASI,
     ]);
 
-    $this->get(URL::signedRoute('donasi.invoice', ['kode' => $verified->kode_donasi]))
+    $this->get(DonasiLink::issue($verified)->invoiceUrl())
         ->assertOk()
         ->assertInertia(
             fn (Assert $page) => $page
@@ -673,7 +680,7 @@ test('public donation invoice page supports resuming pending payment, masks dono
         'status_verifikasi' => Donasi::STATUS_MENUNGGU,
     ]);
 
-    $this->get(URL::signedRoute('donasi.invoice', ['kode' => $expired->kode_donasi]))
+    $this->get(DonasiLink::issue($expired)->invoiceUrl())
         ->assertOk()
         ->assertInertia(
             fn (Assert $page) => $page
@@ -685,7 +692,101 @@ test('public donation invoice page supports resuming pending payment, masks dono
     expect(Donasi::find($expired->id))->not->toBeNull();
 
     // 4. Kode donasi tidak dikenal dengan Signed URL -> 404
-    $this->get(URL::signedRoute('donasi.invoice', ['kode' => 'DON-TIDAK-ADA']))->assertNotFound();
+    $this->get(URL::temporarySignedRoute('donasi.invoice', now()->addHour(), ['kode' => 'DON-TIDAK-ADA']))->assertNotFound();
+});
+
+test('switching between invoice and status preserves the original access deadline', function () {
+    $this->freezeTime();
+    $donasi = pendingDonationPastLocalDeadline();
+    fakeMidtransStatus($donasi, 'pending', ['status_code' => '201']);
+    $link = DonasiLink::issue($donasi);
+    $this->travel(23)->hours();
+
+    $invoice = $this->get($link->invoiceUrl().'&order_id='.$donasi->kode_donasi.'&action=check')
+        ->assertOk()->assertHeader('Referrer-Policy', 'no-referrer')
+        ->assertHeaderContains('Cache-Control', 'no-store');
+    $statusUrl = $invoice->inertiaProps('donasi.status_url');
+    expect($statusUrl)->toBe($link->statusUrl());
+
+    $this->getJson($statusUrl)->assertOk()
+        ->assertHeaderContains('Cache-Control', 'no-store')
+        ->assertJsonPath('invoice_url', $link->invoiceUrl());
+
+    $this->travel(61)->minutes();
+    $this->getJson($statusUrl)->assertForbidden()->assertDontSee('pending-snap-token');
+    $this->get($link->invoiceUrl())->assertForbidden()->assertDontSee($donasi->nama_donatur);
+    Http::assertSentCount(2);
+    expect($donasi->refresh()->status_verifikasi)->toBe(Donasi::STATUS_MENUNGGU);
+});
+
+test('tampered donation links cannot disclose data or request a replacement', function (string $route) {
+    $donasi = pendingDonationPastLocalDeadline();
+    $deadline = now()->addHour();
+    $url = URL::temporarySignedRoute($route, $deadline, ['kode' => $donasi->kode_donasi]);
+    $changed = str_replace('expires='.$deadline->timestamp, 'expires='.now()->addDay()->timestamp, $url);
+    foreach ([$changed, str_replace($donasi->kode_donasi, 'DON-OTHER', $url)] as $invalid) {
+        $this->get($invalid)->assertForbidden()
+            ->assertDontSee('pending-snap-token')->assertDontSee('Kirim tautan baru');
+    }
+    Http::assertNothingSent();
+})->with(['donasi.invoice', 'donasi.status']);
+
+test('old and expired invoice links can only request a fresh link by registered email', function (bool $legacy) {
+    $this->freezeTime();
+    Mail::fake();
+    $donasi = pendingDonationPastLocalDeadline();
+    $params = ['kode' => $donasi->kode_donasi];
+    $old = $legacy ? URL::signedRoute('donasi.invoice', $params)
+        : URL::temporarySignedRoute('donasi.invoice', now()->subMinute(), $params);
+    $this->getJson(URL::signedRoute('donasi.status', $params))->assertForbidden();
+    $expired = $this->get($old.'&transaction_status=settlement')->assertForbidden()
+        ->assertSee('Kirim tautan baru')->assertDontSee('pending-snap-token')
+        ->assertDontSee($donasi->nama_donatur)->assertDontSee($donasi->email_donatur);
+    Mail::assertNothingSent();
+
+    $resend = $expired->viewData('resendUrl');
+    $this->post(route('donasi.resend', $params))->assertForbidden();
+    $this->post($resend, ['email' => 'other@example.com'])->assertOk()
+        ->assertDontSee($donasi->email_donatur)->assertDontSee('signature=');
+    Mail::assertSent(DonasiLinkMail::class, 1);
+    Mail::assertSent(DonasiLinkMail::class, function (DonasiLinkMail $mail) use ($donasi) {
+        return $mail->hasTo($donasi->email_donatur) && ! $mail->hasTo('other@example.com')
+            && str_contains($mail->render(), e(DonasiLink::issue($donasi)->invoiceUrl()));
+    });
+    expect($donasi->refresh()->invoice_sent_at)->toBeNull()
+        ->and($donasi->pending_email_sent_at)->toBeNull();
+    $this->travel(11)->minutes();
+    $this->post($resend)->assertForbidden();
+    Mail::assertSent(DonasiLinkMail::class, 1);
+    Http::assertNothingSent();
+})->with([true, false]);
+
+test('resend never accepts a new recipient for donations without an email and limits requests per order', function () {
+    Mail::fake();
+    $donasi = pendingDonationPastLocalDeadline();
+    $donasi->update(['email_donatur' => null]);
+    $expired = URL::temporarySignedRoute('donasi.invoice', now()->subMinute(), ['kode' => $donasi->kode_donasi]);
+    $url = $this->get($expired)->assertForbidden()->viewData('resendUrl');
+    for ($i = 0; $i < 3; $i++) {
+        $this->post($url, ['email' => 'other@example.com'])->assertOk()->assertSee('Permintaan diterima');
+    }
+    $this->post($url)->assertTooManyRequests();
+    Mail::assertNothingSent();
+});
+
+test('a paid invoice email grants seven days of access without extending the original link', function () {
+    $this->freezeTime();
+    $donasi = pendingDonationPastLocalDeadline();
+    $initial = DonasiLink::issue($donasi);
+    $donasi->update(['status_verifikasi' => Donasi::STATUS_TERVERIFIKASI, 'paid_at' => now()]);
+    $receipt = URL::temporarySignedRoute('donasi.invoice', now()->addDays(7), ['kode' => $donasi->kode_donasi]);
+    expect((new DonasiInvoiceMail($donasi))->render())->toContain(e($receipt));
+    $this->travel(2)->days();
+    $this->get($initial->invoiceUrl())->assertForbidden();
+    $this->get($receipt)->assertOk();
+    $this->travel(6)->days();
+    $this->get($receipt)->assertForbidden();
+    Http::assertNothingSent();
 });
 
 test('public midtrans donation uses 15-minute payment expiry by default', function () {
@@ -712,7 +813,8 @@ test('public midtrans donation uses 15-minute payment expiry by default', functi
             && data_get($request->data(), 'expiry.unit') === 'minute'
             && data_get($request->data(), 'expiry.duration') === 15
             && str_contains($finishUrl, '/donasi/invoice/DON-')
-            && str_contains($finishUrl, 'signature=');
+            && str_contains($finishUrl, 'signature=')
+            && str_contains($finishUrl, 'expires=');
     });
 
     $donasi = Donasi::where('nama_donatur', 'Donatur Lima Belas Menit')->latest('id')->firstOrFail();
@@ -793,7 +895,7 @@ test('invoice uses the Midtrans expiry and keeps it if the next status omits it'
             ->push($pending),
     ]);
 
-    $url = URL::signedRoute('donasi.status', ['kode' => $donasi->kode_donasi]);
+    $url = DonasiLink::issue($donasi)->statusUrl();
     $iso = $expiry->copy()->timezone(config('app.timezone'))->toIso8601String();
 
     for ($i = 0; $i < 2; $i++) {
@@ -1128,9 +1230,9 @@ test('cumulative partial refunds reduce the verified net donation only once acro
             ->and(TransaksiKeuangan::ringkasanKeuangan()['donasi']['masuk'])->toBe(75000);
     }
 
-    $this->getJson(URL::signedRoute('donasi.status', ['kode' => $donasi->kode_donasi]))
+    $this->getJson(DonasiLink::issue($donasi)->statusUrl())
         ->assertOk()->assertJsonPath('nominal_bersih', 75000);
-    $this->get(URL::signedRoute('donasi.invoice', ['kode' => $donasi->kode_donasi]))
+    $this->get(DonasiLink::issue($donasi)->invoiceUrl())
         ->assertInertia(fn (Assert $page) => $page
             ->where('donasi.nominal', 100000)
             ->where('donasi.nominal_refund', 25000)

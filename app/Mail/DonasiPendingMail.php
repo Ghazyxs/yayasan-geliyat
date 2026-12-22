@@ -3,12 +3,12 @@
 namespace App\Mail;
 
 use App\Models\Donasi;
+use App\Support\DonasiLink;
 use Illuminate\Bus\Queueable;
 use Illuminate\Mail\Mailable;
 use Illuminate\Mail\Mailables\Content;
 use Illuminate\Mail\Mailables\Envelope;
 use Illuminate\Queue\SerializesModels;
-use Illuminate\Support\Facades\URL;
 
 class DonasiPendingMail extends Mailable
 {
@@ -25,6 +25,7 @@ class DonasiPendingMail extends Mailable
 
     public function content(): Content
     {
+        $link = DonasiLink::issue($this->donasi);
         $expiresAt = $this->donasi->effectiveExpiresAt();
         $batasWaktu = $expiresAt
             ? $expiresAt->timezone('Asia/Jakarta')->translatedFormat('d M Y, H:i').' WIB'
@@ -34,7 +35,8 @@ class DonasiPendingMail extends Mailable
             view: 'emails.donasi-pending',
             with: [
                 'donasi' => $this->donasi,
-                'invoiceUrl' => URL::signedRoute('donasi.invoice', ['kode' => $this->donasi->kode_donasi]),
+                'invoiceUrl' => $link->invoiceUrl(),
+                'linkDeadline' => $link->deadlineLabel(),
                 'nominalFormatted' => 'Rp '.number_format((int) $this->donasi->nominal, 0, ',', '.'),
                 'batasWaktu' => $batasWaktu,
             ],

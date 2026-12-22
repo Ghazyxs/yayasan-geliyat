@@ -3,17 +3,19 @@
 namespace App\Http\Controllers;
 
 use App\Http\Requests\Donasi\StorePublicDonasiRequest;
+use App\Mail\DonasiLinkMail;
 use App\Models\Donasi;
 use App\Models\RekeningYayasan;
 use App\Services\Midtrans\MidtransException;
 use App\Services\Midtrans\MidtransService;
+use App\Support\DonasiLink;
 use Exception;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Storage;
-use Illuminate\Support\Facades\URL;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -129,8 +131,9 @@ class PublicDonasiController extends Controller
         // Kirim email pengingat pending + link lanjutan pembayaran ke email donatur
         $donasi->kirimEmailPendingJikaPerlu();
 
-        $invoiceUrl = URL::signedRoute('donasi.invoice', ['kode' => $donasi->kode_donasi]);
-        $statusUrl = URL::signedRoute('donasi.status', ['kode' => $donasi->kode_donasi]);
+        $link = DonasiLink::issue($donasi);
+        $invoiceUrl = $link->invoiceUrl();
+        $statusUrl = $link->statusUrl();
         $expiresAtIso = $donasi->effectiveExpiresAt()?->toIso8601String();
 
         if ($request->expectsJson() || $request->wantsJson()) {
@@ -180,7 +183,7 @@ class PublicDonasiController extends Controller
     /**
      * Periksa status donasi terkini (digunakan oleh polling frontend / halaman invoice).
      */
-    public function checkStatus(string $kode, MidtransService $midtrans): JsonResponse
+    public function checkStatus(string $kode, MidtransService $midtrans, Request $request): JsonResponse
     {
         $donasi = Donasi::where('kode_donasi', $kode)->first();
 
@@ -211,7 +214,7 @@ class PublicDonasiController extends Controller
             'payment_expires_at' => $donasi->effectiveExpiresAt()?->toIso8601String(),
             'is_expired' => $isExpired,
             'deleted' => ! $donasi->exists,
-            'invoice_url' => URL::signedRoute('donasi.invoice', ['kode' => $donasi->kode_donasi]),
+            'invoice_url' => DonasiLink::fromRequest($request)->invoiceUrl(),
             'snap_token' => $canResume ? $donasi->snap_token : null,
         ]);
     }
@@ -219,8 +222,9 @@ class PublicDonasiController extends Controller
     /**
      * Tampilkan halaman status pembayaran, lanjut bayar, dan bukti invoice donasi.
      */
-    public function invoice(string $kode, MidtransService $midtrans): Response
+    public function invoice(string $kode, MidtransService $midtrans, Request $request): Response
     {
+        $link = DonasiLink::fromRequest($request);
         $donasi = Donasi::where('kode_donasi', $kode)->firstOrFail();
         $donasi = $this->syncPendingDonationStatus($donasi, $midtrans);
 
@@ -250,12 +254,30 @@ class PublicDonasiController extends Controller
                 'can_resume' => $canResume,
                 'snap_token' => $canResume ? $donasi->snap_token : null,
                 'snap_redirect_url' => $canResume ? $donasi->snap_redirect_url : null,
-                'status_url' => URL::signedRoute('donasi.status', ['kode' => $donasi->kode_donasi]),
+                'status_url' => $link->statusUrl(),
+                'link_expires_at_iso' => $link->expiresAt->toIso8601String(),
                 'catatan_verifikasi' => $donasi->catatan_verifikasi,
             ],
             'midtransClientKey' => $midtrans->clientKey(),
             'midtransSnapJsUrl' => $midtrans->snapJsUrl(),
         ]);
+    }
+
+    public function resend(string $kode): \Illuminate\Http\Response
+    {
+        $donasi = Donasi::where('kode_donasi', $kode)->first();
+        if ($donasi && filled($donasi->email_donatur)) {
+            try {
+                Mail::to($donasi->email_donatur)->send(new DonasiLinkMail(DonasiLink::issue($donasi)));
+            } catch (Exception $e) {
+                Log::warning('Gagal mengirim ulang tautan donasi.', [
+                    'kode_donasi' => $kode,
+                    'exception' => $e::class,
+                ]);
+            }
+        }
+
+        return response()->view('donasi-link', ['resendUrl' => null]);
     }
 
     /**

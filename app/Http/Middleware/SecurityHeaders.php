@@ -23,6 +23,11 @@ class SecurityHeaders
         $response->headers->set('Referrer-Policy', 'strict-origin-when-cross-origin', false);
         $response->headers->set('Permissions-Policy', 'camera=(), microphone=(), geolocation=()', false);
 
+        if ($request->routeIs('donasi.store', 'donasi.invoice', 'donasi.status', 'donasi.resend')) {
+            $response->headers->set('Cache-Control', 'private, no-store');
+            $response->headers->set('Referrer-Policy', 'no-referrer');
+        }
+
         if (app()->isProduction() && $request->isSecure()) {
             $response->headers->set(
                 'Strict-Transport-Security',

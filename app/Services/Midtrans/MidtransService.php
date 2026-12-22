@@ -3,12 +3,12 @@
 namespace App\Services\Midtrans;
 
 use App\Models\Donasi;
+use App\Support\DonasiLink;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Storage;
-use Illuminate\Support\Facades\URL;
 use Illuminate\Support\Str;
 
 /**
@@ -93,7 +93,7 @@ class MidtransService
                 'duration' => $this->expiryMinutes(),
             ],
             'callbacks' => [
-                'finish' => URL::signedRoute('donasi.invoice', ['kode' => $donasi->kode_donasi]),
+                'finish' => DonasiLink::issue($donasi)->invoiceUrl(),
             ],
         ];
 
