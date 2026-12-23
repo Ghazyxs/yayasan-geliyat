@@ -7,6 +7,7 @@ use Illuminate\Database\Eloquent\Attributes\Table;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
 
 /**
@@ -76,16 +77,18 @@ class LaporanTahunan extends Model
 
     /**
      * Hapus berkas PDF laporan dari disk penyimpanan tempat file berada.
+     *
+     * @param  list<string>  $disks
      */
-    public static function deleteStoredFile(?string $path): void
+    public static function deleteStoredFile(?string $path, array $disks = ['local', 'public']): void
     {
         if (! is_string($path) || $path === '') {
             return;
         }
 
-        foreach (['local', 'public'] as $disk) {
-            if (Storage::disk($disk)->exists($path)) {
-                Storage::disk($disk)->delete($path);
+        foreach ($disks as $disk) {
+            if (! Storage::disk($disk)->delete($path)) {
+                Log::warning('Gagal menghapus PDF laporan tahunan.', ['disk' => $disk, 'path' => $path]);
             }
         }
     }

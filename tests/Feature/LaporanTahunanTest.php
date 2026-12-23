@@ -4,6 +4,7 @@ use App\Models\Bidang;
 use App\Models\LaporanTahunan;
 use App\Models\User;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
 use Inertia\Testing\AssertableInertia as Assert;
 
@@ -91,15 +92,28 @@ test('super admin can upload, update, preview, download, and delete annual repor
         ->assertOk()
         ->assertHeader('X-Content-Type-Options', 'nosniff');
 
-    // Update to draft -> public gets 404, super admin can still preview
+    // File lama masih tersedia hingga transaksi penggantian selesai.
+    $oldPath = $laporan->file_path;
+    LaporanTahunan::updated(function () use ($oldPath) {
+        Storage::disk('local')->assertExists($oldPath);
+    });
+
     $this->actingAs($superAdmin)
         ->post("/admin/laporan/{$laporan->id}", [
             '_method' => 'put',
             'tahun' => 2026,
             'judul' => 'Laporan Tahunan 2026 (Revisi)',
             'is_published' => false,
+            'file_pdf' => UploadedFile::fake()->create('revisi.pdf', 256, 'application/pdf'),
         ])
         ->assertRedirect('/admin/laporan');
+
+    $laporan->refresh();
+    expect($laporan->file_name)->toBe('revisi.pdf');
+    expect($laporan->file_path)->not->toBe($oldPath);
+    Storage::disk('local')->assertMissing($oldPath);
+    Storage::disk('local')->assertExists($laporan->file_path);
+    Storage::disk('public')->assertMissing($laporan->file_path);
 
     $this->get("/laporan-tahunan/{$laporan->id}/preview")->assertNotFound();
     $this->actingAs($superAdmin)
@@ -115,6 +129,83 @@ test('super admin can upload, update, preview, download, and delete annual repor
 
     expect(LaporanTahunan::find($laporan->id))->toBeNull();
     Storage::disk('local')->assertMissing($storedPath);
+});
+
+test('a failed PDF replacement keeps the previous report and removes the new file', function (string $failure) {
+    $disk = Storage::fake('local');
+    Storage::fake('public');
+    $oldPath = 'laporan-tahunan/lama.pdf';
+    $disk->put($oldPath, '%PDF-1.4 lama');
+    $laporan = LaporanTahunan::create([
+        'tahun' => 2026,
+        'judul' => 'Laporan lama',
+        'file_path' => $oldPath,
+        'file_name' => 'lama.pdf',
+    ]);
+
+    if ($failure === 'storage') {
+        $storage = Mockery::mock($disk);
+        $storage->shouldReceive('putFileAs')->once()->andReturnUsing(
+            function ($directory, $file, $name) use ($disk) {
+                $disk->put(trim($directory.'/'.$name, '/'), 'PDF belum lengkap');
+
+                return false;
+            }
+        );
+        Storage::set('local', $storage);
+    } else {
+        LaporanTahunan::updated(function () {
+            throw new RuntimeException('Simulasi kegagalan sebelum commit');
+        });
+    }
+
+    $response = $this->actingAs(User::factory()->superAdmin()->create())
+        ->put(route('admin.laporan.update', $laporan), [
+            'tahun' => 2026,
+            'judul' => 'Laporan baru',
+            'file_pdf' => UploadedFile::fake()->create('baru.pdf', 128, 'application/pdf'),
+        ]);
+
+    if ($failure === 'storage') {
+        $response->assertSessionHasErrors('file_pdf');
+    } else {
+        $response->assertStatus(500);
+    }
+
+    expect($laporan->refresh()->judul)->toBe('Laporan lama');
+    expect($laporan->file_path)->toBe($oldPath);
+    expect($disk->allFiles())->toBe([$oldPath]);
+    expect($disk->get($oldPath))->toBe('%PDF-1.4 lama');
+    $this->get(route('admin.laporan.preview', $laporan))->assertOk();
+})->with(['storage', 'database']);
+
+test('a failed PDF cleanup logs the disk and path for follow-up', function () {
+    $path = 'laporan-tahunan/lama.pdf';
+    $storage = Mockery::mock(Storage::fake('local'));
+    $storage->shouldReceive('delete')->once()->with($path)->andReturnFalse();
+    Storage::set('local', $storage);
+    Log::spy();
+
+    LaporanTahunan::deleteStoredFile($path, ['local']);
+
+    Log::shouldHaveReceived('warning')->once()->with(
+        'Gagal menghapus PDF laporan tahunan.', ['disk' => 'local', 'path' => $path]
+    );
+});
+
+test('cancelled report creation leaves no orphaned PDF', function () {
+    $disk = Storage::fake('local');
+    LaporanTahunan::creating(fn () => false);
+
+    $this->actingAs(User::factory()->superAdmin()->create())
+        ->post(route('admin.laporan.store'), [
+            'tahun' => 2026,
+            'judul' => 'Laporan baru',
+            'file_pdf' => UploadedFile::fake()->create('baru.pdf', 128, 'application/pdf'),
+        ])->assertStatus(500);
+
+    expect($disk->allFiles())->toBeEmpty();
+    $this->assertDatabaseMissing('laporan_tahunan', ['tahun' => 2026]);
 });
 
 test('regular admin bidang is strictly forbidden from accessing annual report management routes', function () {

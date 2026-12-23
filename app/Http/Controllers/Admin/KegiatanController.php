@@ -20,6 +20,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -208,6 +209,7 @@ class KegiatanController extends Controller
             ->get(['id', 'kode', 'nama']);
 
         return Inertia::render('admin/kegiatan/create', [
+            'maxImageDimension' => ImageWatermarkService::MAX_INPUT_DIMENSION,
             'bidangList' => $bidangList,
             'defaultBidangId' => (string) $bidangList->first()?->id,
         ]);
@@ -220,29 +222,26 @@ class KegiatanController extends Controller
     {
         $user = $request->user();
         $validated = $request->validated();
+        $this->preparePublicImages($validated);
         $jenisKonten = $validated['jenis_konten'];
 
         if ($jenisKonten === 'berita_umum') {
-            $gambarPath = null;
-            if ($request->hasFile('gambar')) {
-                $gambarPath = $this->storePublicImage($request->file('gambar'), 'berita-umum');
-            }
-
             $isi = trim((string) $validated['isi']);
             $judul = trim((string) $validated['judul']);
 
-            DB::transaction(function () use ($judul, $isi, $gambarPath, $validated, $user) {
-                BeritaUmum::create([
+            DB::transaction(function () use ($judul, $isi, $validated, $user) {
+                $berita = BeritaUmum::create([
                     'judul' => $judul,
                     'slug' => $this->generateUniqueSlug($judul),
                     'kategori' => 'Informasi',
                     'ringkasan' => Str::limit(strip_tags($isi), 160),
                     'isi' => $isi,
-                    'gambar' => $gambarPath,
+                    'gambar' => isset($validated['gambar']) ? $this->storePublicImage($validated['gambar'], 'berita-umum') : null,
                     'tanggal_publikasi' => $validated['tanggal_publikasi'] ?? now()->toDateString(),
                     'is_published' => true,
                     'created_by' => $user->id,
                 ]);
+                abort_unless($berita->exists, 500, 'Gagal menyimpan berita.');
             });
 
             return redirect()
@@ -254,24 +253,13 @@ class KegiatanController extends Controller
         $bidang = $this->resolveBidang(isset($validated['bidang_id']) ? (int) $validated['bidang_id'] : null);
         $kategori = self::BIDANG_KATEGORI_MAP[$bidang->kode] ?? 'Kemanusiaan';
 
-        $gambarUtamaUrl = null;
-        if ($request->hasFile('gambar')) {
-            $gambarUtamaUrl = '/storage/'.$this->storePublicImage($request->file('gambar'), 'kegiatan/utama');
-        }
-
-        $dokumentasi = $this->storeUploadedDokumentasi(
-            $request->file('dokumentasi_files', []),
-            $request->input('dokumentasi_captions', []),
-            trim((string) $validated['judul'])
-        );
-
         $isiBerita = trim((string) $validated['isi_berita']);
         $ringkasan = ! empty($validated['ringkasan'])
             ? trim((string) $validated['ringkasan'])
             : Str::limit(strip_tags($isiBerita), 220);
 
-        DB::transaction(function () use ($validated, $bidang, $kategori, $gambarUtamaUrl, $dokumentasi, $isiBerita, $ringkasan, $user) {
-            Kegiatan::create([
+        DB::transaction(function () use ($validated, $bidang, $kategori, $isiBerita, $ringkasan, $user) {
+            $kegiatan = Kegiatan::create([
                 'judul' => trim((string) $validated['judul']),
                 'bidang_id' => $bidang->id,
                 'kategori' => $kategori,
@@ -280,10 +268,11 @@ class KegiatanController extends Controller
                 'isi_berita' => $isiBerita,
                 'lokasi' => trim((string) $validated['lokasi']),
                 'tanggal_kegiatan' => $validated['tanggal_kegiatan'],
-                'gambar' => $gambarUtamaUrl,
-                'dokumentasi' => $dokumentasi,
+                'gambar' => isset($validated['gambar']) ? '/storage/'.$this->storePublicImage($validated['gambar'], 'kegiatan/utama') : null,
+                'dokumentasi' => $this->storeUploadedDokumentasi($validated),
                 'created_by' => $user->id,
             ]);
+            abort_unless($kegiatan->exists, 500, 'Gagal menyimpan kegiatan.');
         });
 
         return redirect()
@@ -323,6 +312,7 @@ class KegiatanController extends Controller
         $bidangList = Bidang::query()->orderBy('id')->get(['id', 'kode', 'nama']);
 
         return Inertia::render('admin/kegiatan/edit', [
+            'maxImageDimension' => ImageWatermarkService::MAX_INPUT_DIMENSION,
             'item' => $this->formatKegiatanItem($kegiatan, $request->user()),
             'bidangList' => $bidangList,
         ]);
@@ -336,6 +326,7 @@ class KegiatanController extends Controller
         Gate::authorize('update', $kegiatan);
 
         $validated = $request->validated();
+        $this->preparePublicImages($validated);
 
         $bidang = $this->resolveBidang(isset($validated['bidang_id']) ? (int) $validated['bidang_id'] : $kegiatan->bidang_id);
         $kategori = self::BIDANG_KATEGORI_MAP[$bidang->kode] ?? $kegiatan->kategori;
@@ -343,10 +334,7 @@ class KegiatanController extends Controller
         $filesToDeleteAfterCommit = [];
         $gambarUtamaUrl = $kegiatan->gambar;
 
-        if ($request->hasFile('gambar')) {
-            $this->collectPublicStoragePath($kegiatan->gambar, 'kegiatan/', $filesToDeleteAfterCommit);
-            $gambarUtamaUrl = '/storage/'.$this->storePublicImage($request->file('gambar'), 'kegiatan/utama');
-        } elseif ($request->boolean('hapus_gambar')) {
+        if (isset($validated['gambar']) || $request->boolean('hapus_gambar')) {
             $this->collectPublicStoragePath($kegiatan->gambar, 'kegiatan/', $filesToDeleteAfterCommit);
             $gambarUtamaUrl = null;
         }
@@ -403,20 +391,13 @@ class KegiatanController extends Controller
             $retainedDocs = $existingDocs;
         }
 
-        $newDocs = $this->storeUploadedDokumentasi(
-            $request->file('dokumentasi_files', []),
-            $request->input('dokumentasi_captions', []),
-            trim((string) $validated['judul'])
-        );
-        $finalDokumentasi = array_merge($retainedDocs, $newDocs);
-
         $isiBerita = trim((string) $validated['isi_berita']);
         $ringkasan = ! empty($validated['ringkasan'])
             ? trim((string) $validated['ringkasan'])
             : Str::limit(strip_tags($isiBerita), 220);
 
-        DB::transaction(function () use ($kegiatan, $validated, $bidang, $kategori, $gambarUtamaUrl, $finalDokumentasi, $isiBerita, $ringkasan) {
-            $kegiatan->update([
+        DB::transaction(function () use ($kegiatan, $validated, $bidang, $kategori, $gambarUtamaUrl, $retainedDocs, $isiBerita, $ringkasan) {
+            $saved = $kegiatan->update([
                 'judul' => trim((string) $validated['judul']),
                 'bidang_id' => $bidang->id,
                 'kategori' => $kategori,
@@ -425,9 +406,10 @@ class KegiatanController extends Controller
                 'isi_berita' => $isiBerita,
                 'lokasi' => trim((string) $validated['lokasi']),
                 'tanggal_kegiatan' => $validated['tanggal_kegiatan'],
-                'gambar' => $gambarUtamaUrl,
-                'dokumentasi' => $finalDokumentasi,
+                'gambar' => isset($validated['gambar']) ? '/storage/'.$this->storePublicImage($validated['gambar'], 'kegiatan/utama') : $gambarUtamaUrl,
+                'dokumentasi' => array_merge($retainedDocs, $this->storeUploadedDokumentasi($validated)),
             ]);
+            abort_unless($saved, 500, 'Gagal menyimpan kegiatan.');
         });
 
         foreach ($filesToDeleteAfterCommit as $path) {
@@ -493,6 +475,7 @@ class KegiatanController extends Controller
         $bidangList = Bidang::query()->orderBy('id')->get(['id', 'kode', 'nama']);
 
         return Inertia::render('admin/kegiatan/edit', [
+            'maxImageDimension' => ImageWatermarkService::MAX_INPUT_DIMENSION,
             'item' => $this->formatBeritaUmumItem($berita_umum, $request->user()),
             'bidangList' => $bidangList,
         ]);
@@ -506,13 +489,11 @@ class KegiatanController extends Controller
         Gate::authorize('create', Kegiatan::class);
 
         $validated = $request->validated();
+        $this->preparePublicImages($validated);
         $filesToDeleteAfterCommit = [];
         $gambarPath = $berita_umum->gambar;
 
-        if ($request->hasFile('gambar')) {
-            $this->collectPublicStoragePath($berita_umum->gambar, 'berita-umum/', $filesToDeleteAfterCommit);
-            $gambarPath = $this->storePublicImage($request->file('gambar'), 'berita-umum');
-        } elseif ($request->boolean('hapus_gambar')) {
+        if (isset($validated['gambar']) || $request->boolean('hapus_gambar')) {
             $this->collectPublicStoragePath($berita_umum->gambar, 'berita-umum/', $filesToDeleteAfterCommit);
             $gambarPath = null;
         }
@@ -521,13 +502,14 @@ class KegiatanController extends Controller
         $judul = trim((string) $validated['judul']);
 
         DB::transaction(function () use ($berita_umum, $judul, $isi, $gambarPath, $validated) {
-            $berita_umum->update([
+            $saved = $berita_umum->update([
                 'judul' => $judul,
                 'ringkasan' => Str::limit(strip_tags($isi), 160),
                 'isi' => $isi,
-                'gambar' => $gambarPath,
+                'gambar' => isset($validated['gambar']) ? $this->storePublicImage($validated['gambar'], 'berita-umum') : $gambarPath,
                 'tanggal_publikasi' => $validated['tanggal_publikasi'] ?? $berita_umum->tanggal_publikasi,
             ]);
+            abort_unless($saved, 500, 'Gagal menyimpan berita.');
         });
 
         foreach ($filesToDeleteAfterCommit as $path) {
@@ -575,9 +557,30 @@ class KegiatanController extends Controller
     }
 
     /**
-     * Simpan file gambar ke disk public dengan nama acak aman,
-     * lalu terapkan watermark permanen Yayasan Geliyat + hapus EXIF.
+     * Proses semua file sementara PHP sebelum satu pun disimpan ke disk publik.
+     *
+     * @param  array{gambar?: UploadedFile|null, dokumentasi_files?: array<int, UploadedFile>|null}  $validated
      */
+    private function preparePublicImages(array $validated): void
+    {
+        $images = [];
+        if (isset($validated['gambar'])) {
+            $images['gambar'] = $validated['gambar'];
+        }
+        foreach ($validated['dokumentasi_files'] ?? [] as $index => $file) {
+            $images["dokumentasi_files.{$index}"] = $file;
+        }
+
+        $watermark = app(ImageWatermarkService::class);
+        foreach ($images as $field => $image) {
+            if (! $watermark->applyToFile($image->getPathname())) {
+                throw ValidationException::withMessages([
+                    $field => 'Foto gagal diproses. Gunakan JPG, PNG, atau WebP dengan lebar dan tinggi maksimal '.ImageWatermarkService::MAX_INPUT_DIMENSION.' piksel.',
+                ]);
+            }
+        }
+    }
+
     private function storePublicImage(UploadedFile $file, string $directory): string
     {
         $ext = strtolower((string) ($file->guessExtension() ?: $file->getClientOriginalExtension()));
@@ -586,13 +589,19 @@ class KegiatanController extends Controller
         }
 
         $filename = Str::uuid()->toString().'.'.$ext;
-        $storedPath = (string) $file->storeAs($directory, $filename, 'public');
-
-        $absolutePath = Storage::disk('public')->path($storedPath);
-        $watermarkService = app(ImageWatermarkService::class);
-        if ($watermarkService->applyToFile($absolutePath)) {
-            $watermarkService->markAsWatermarked($storedPath);
+        DB::afterRollBack(fn () => Storage::disk('public')->delete($directory.'/'.$filename));
+        $storedPath = $file->storeAs($directory, $filename, 'public');
+        if ($storedPath === false) {
+            abort(500, 'Gagal menyimpan foto.');
         }
+
+        DB::afterCommit(static function () use ($storedPath): void {
+            try {
+                app(ImageWatermarkService::class)->markAsWatermarked($storedPath);
+            } catch (\Throwable $e) {
+                report($e);
+            }
+        });
 
         return $storedPath;
     }
@@ -600,21 +609,21 @@ class KegiatanController extends Controller
     /**
      * Simpan beberapa foto dokumentasi kegiatan dan kembalikan array struktur JSON.
      *
-     * @param  array<int, UploadedFile|mixed>  $files
-     * @param  array<int, string|null>  $captions
+     * @param  array<string, mixed>  $validated
      * @return array<int, array{url: string, caption: string}>
      */
-    private function storeUploadedDokumentasi(array $files, array $captions, string $judul): array
+    private function storeUploadedDokumentasi(array $validated): array
     {
         $result = [];
+        $judul = trim((string) $validated['judul']);
 
-        foreach ($files as $idx => $file) {
+        foreach ($validated['dokumentasi_files'] ?? [] as $idx => $file) {
             if (! $file instanceof UploadedFile) {
                 continue;
             }
 
             $storedPath = $this->storePublicImage($file, 'kegiatan/dokumentasi');
-            $caption = trim((string) ($captions[$idx] ?? ''));
+            $caption = trim((string) ($validated['dokumentasi_captions'][$idx] ?? ''));
 
             $result[] = [
                 'url' => '/storage/'.$storedPath,

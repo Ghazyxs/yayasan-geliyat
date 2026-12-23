@@ -4,6 +4,8 @@ use App\Models\AnakYatim;
 use App\Models\Bidang;
 use App\Models\Donasi;
 use App\Models\User;
+use Illuminate\Contracts\Encryption\DecryptException;
+use Illuminate\Encryption\Encrypter;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
@@ -308,7 +310,7 @@ test('active admins can manage child records across bidang and preserve program 
         ->assertOk();
 });
 
-test('nik and no_kk are encrypted in database and validation rejects invalid input', function () {
+test('nik, no_kk and alamat_detail are encrypted in database and validation rejects invalid input', function () {
     $this->actingAs($this->superAdmin)
         ->post(route('admin.anak-yatim.store'), [
             'nik' => '12345',
@@ -356,8 +358,47 @@ test('nik and no_kk are encrypted in database and validation rejects invalid inp
     expect($rawRow->no_kk)->not->toBe($plainKk);
     expect(Crypt::decryptString($rawRow->nik))->toBe($plainNik);
     expect(Crypt::decryptString($rawRow->no_kk))->toBe($plainKk);
+    expect(Crypt::decryptString($rawRow->alamat_detail))->toBe(payloadAnakValid()['alamat_detail']);
     expect($anak->nik)->toBe($plainNik);
     expect($anak->no_kk)->toBe($plainKk);
+});
+
+test('address migration encrypts legacy values once, preserves nulls and supports rollback', function () {
+    $migration = require database_path('migrations/2026_12_23_064433_encrypt_alamat_detail_on_anak_yatim.php');
+    $data = payloadAnakValid(['created_by' => $this->superAdmin->id, 'alamat_detail' => null]);
+    $legacy = AnakYatim::create($data);
+    $empty = AnakYatim::create($data);
+    $address = 'Jl. Melati No. 7';
+    $row = DB::table('anak_yatim')->where('id', $legacy->id);
+    $row->update(['alamat_detail' => $address]);
+
+    $migration->up();
+    $encrypted = $row->value('alamat_detail');
+    expect(Crypt::decryptString($encrypted))->toBe($address);
+    expect($legacy->fresh()->alamat_detail)->toBe($address);
+    expect($empty->fresh()->alamat_detail)->toBeNull();
+
+    $migration->up();
+    expect($row->value('alamat_detail'))->toBe($encrypted);
+
+    $migration->down();
+    expect($row->value('alamat_detail'))->toBe($address);
+    expect($empty->fresh()->alamat_detail)->toBeNull();
+});
+
+test('address migration rolls back all changes when an encrypted address cannot be read', function () {
+    $migration = require database_path('migrations/2026_12_23_064433_encrypt_alamat_detail_on_anak_yatim.php');
+    $data = payloadAnakValid(['created_by' => $this->superAdmin->id]);
+    $first = AnakYatim::create($data);
+    $second = AnakYatim::create($data);
+    $otherKey = new Encrypter(Encrypter::generateKey('AES-256-CBC'), 'AES-256-CBC');
+    DB::table('anak_yatim')->where('id', $first->id)->update(['alamat_detail' => 'Jl. Melati']);
+    DB::table('anak_yatim')->where('id', $second->id)->update([
+        'alamat_detail' => $otherKey->encryptString('Jl. Mawar'),
+    ]);
+
+    expect(fn () => $migration->up())->toThrow(DecryptException::class);
+    expect(DB::table('anak_yatim')->where('id', $first->id)->value('alamat_detail'))->toBe('Jl. Melati');
 });
 
 test('stats count by jenjang and jenis_kelamin filter works accurately', function () {

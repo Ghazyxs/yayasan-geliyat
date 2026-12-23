@@ -16,7 +16,7 @@ use Illuminate\Support\Facades\Gate;
 
 /**
  * Data anak binaan (bersifat privasi / UU PDP, tidak ditampilkan ke halaman publik).
- * - `nik`, `no_kk` dienkripsi di database (cast `encrypted`).
+ * - `nik`, `no_kk`, dan `alamat_detail` dienkripsi di database (cast `encrypted`).
  * - `nik`, `no_kk`, `alamat_detail`, serta path file dokumen disembunyikan dari serialisasi JSON/Inertia.
  *   Tampilkan hanya lewat endpoint terotorisasi.
  *
@@ -96,6 +96,7 @@ class AnakYatim extends Model
         return [
             'nik' => 'encrypted',
             'no_kk' => 'encrypted',
+            'alamat_detail' => 'encrypted',
             'tanggal_lahir' => 'date',
             'anak_ke' => 'integer',
         ];

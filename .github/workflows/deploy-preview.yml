@@ -120,12 +120,24 @@ jobs:
           deploy_sha="$1"
           cd ~/domains/geliyat.or.id/laravel-dev
           git fetch --no-tags origin "$deploy_sha"
+          maintenance=storage/framework/deploy-maintenance
+          if ! git diff --quiet HEAD "$deploy_sha" -- database/migrations/; then
+            if [ ! -f storage/framework/maintenance.php ]; then
+              /opt/alt/php84/usr/bin/php artisan down --retry=60
+              touch "$maintenance"
+            fi
+          fi
           git reset --hard "$deploy_sha"
           test "$(git rev-parse HEAD)" = "$deploy_sha"
           /opt/alt/php84/usr/bin/php /usr/local/bin/composer install --no-dev --optimize-autoloader --no-scripts --no-interaction
           /opt/alt/php84/usr/bin/php artisan package:discover --ansi
           /opt/alt/php84/usr/bin/php artisan migrate --force
           /opt/alt/php84/usr/bin/php artisan optimize
+          # Only reopen maintenance started by this workflow, including a successful retry.
+          if [ -f "$maintenance" ]; then
+            /opt/alt/php84/usr/bin/php artisan up
+            rm -f "$maintenance"
+          fi
           REMOTE
 
       - name: Sync built frontend assets to Hostinger

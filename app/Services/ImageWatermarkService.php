@@ -3,10 +3,13 @@
 namespace App\Services;
 
 use GdImage;
+use Illuminate\Filesystem\LockableFile;
 use Illuminate\Support\Facades\File;
 
 class ImageWatermarkService
 {
+    public const MAX_INPUT_DIMENSION = 4096;
+
     private const MAX_WIDTH = 1400;
 
     private const JPEG_QUALITY = 86;
@@ -29,6 +32,11 @@ class ImageWatermarkService
 
         $imageInfo = @getimagesize($absolutePath);
         if (! is_array($imageInfo) || empty($imageInfo[0]) || empty($imageInfo[1])) {
+            return false;
+        }
+
+        // Batasi alokasi memori sebelum GD mendekode seluruh gambar.
+        if (max($imageInfo[0], $imageInfo[1]) > self::MAX_INPUT_DIMENSION) {
             return false;
         }
 
@@ -77,7 +85,8 @@ class ImageWatermarkService
     public function isWatermarked(string $relativePath): bool
     {
         $normalized = $this->normalizeRelativePath($relativePath);
-        $manifest = $this->readManifest();
+        $path = storage_path(self::MANIFEST_PATH);
+        $manifest = is_file($path) ? json_decode(File::get($path, true), true) : [];
 
         return isset($manifest[$normalized]);
     }
@@ -87,10 +96,16 @@ class ImageWatermarkService
      */
     public function markAsWatermarked(string $relativePath): void
     {
-        $normalized = $this->normalizeRelativePath($relativePath);
-        $manifest = $this->readManifest();
-        $manifest[$normalized] = now()->toIso8601String();
-        $this->writeManifest($manifest);
+        $file = new LockableFile(storage_path(self::MANIFEST_PATH), 'c+b');
+        try {
+            $file->getExclusiveLock(true);
+            $manifest = json_decode($file->read() ?: '{}', true, flags: JSON_THROW_ON_ERROR);
+            $manifest[$this->normalizeRelativePath($relativePath)] = now()->toIso8601String();
+            $json = json_encode($manifest, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR);
+            $file->truncate()->write($json);
+        } finally {
+            $file->close();
+        }
     }
 
     private function createImageFromPath(string $path, string $mime): ?GdImage
@@ -301,14 +316,27 @@ class ImageWatermarkService
 
     private function saveImageToPath(GdImage $canvas, string $path, string $mime): bool
     {
-        return match ($mime) {
-            'image/jpeg', 'image/jpg' => imagejpeg($canvas, $path, self::JPEG_QUALITY),
-            'image/png' => imagepng($canvas, $path, 6),
-            'image/webp' => function_exists('imagewebp')
-                ? imagewebp($canvas, $path, self::WEBP_QUALITY)
-                : imagejpeg($canvas, $path, self::JPEG_QUALITY),
+        // GD bisa mengembalikan true tanpa menghasilkan file. Periksa hasil terpisah dari foto asli.
+        $temp = tmpfile();
+        if ($temp === false) {
+            return false;
+        }
+
+        $output = stream_get_meta_data($temp)['uri'] ?? null;
+        if ($output === null) {
+            return false;
+        }
+
+        $saved = match ($mime) {
+            'image/jpeg' => imagejpeg($canvas, $output, self::JPEG_QUALITY),
+            'image/png' => imagepng($canvas, $output, 6),
+            'image/webp' => function_exists('imagewebp') && imagewebp($canvas, $output, self::WEBP_QUALITY),
             default => false,
         };
+
+        $result = $saved ? @getimagesize($output) : false;
+
+        return $result !== false && $result['mime'] === $mime && copy($output, $path);
     }
 
     private function resolveFontPath(): ?string
@@ -332,30 +360,5 @@ class ImageWatermarkService
     private function normalizeRelativePath(string $relativePath): string
     {
         return ltrim(str_replace('\\', '/', $relativePath), '/');
-    }
-
-    /**
-     * @return array<string, string>
-     */
-    private function readManifest(): array
-    {
-        $path = storage_path(self::MANIFEST_PATH);
-        if (! is_file($path)) {
-            return [];
-        }
-
-        $decoded = json_decode((string) File::get($path), true);
-
-        return is_array($decoded) ? $decoded : [];
-    }
-
-    /**
-     * @param  array<string, string>  $manifest
-     */
-    private function writeManifest(array $manifest): void
-    {
-        $path = storage_path(self::MANIFEST_PATH);
-        File::ensureDirectoryExists(dirname($path));
-        File::put($path, json_encode($manifest, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR));
     }
 }

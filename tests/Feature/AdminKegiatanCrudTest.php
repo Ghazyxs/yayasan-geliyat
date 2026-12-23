@@ -4,6 +4,7 @@ use App\Models\BeritaUmum;
 use App\Models\Bidang;
 use App\Models\Kegiatan;
 use App\Models\User;
+use App\Services\ImageWatermarkService;
 use Database\Seeders\DatabaseSeeder;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
@@ -11,11 +12,7 @@ use Inertia\Testing\AssertableInertia as Assert;
 
 function buatGambarKegiatanTest(string $filename = 'kegiatan.jpg'): UploadedFile
 {
-    $jpegBytes = "\xFF\xD8\xFF\xE0\x00\x10JFIF\x00\x01\x01\x01\x00\x60\x00\x60\x00\x00\xFF\xDB\x00\x43\x00"
-        .str_repeat("\x08", 64)
-        ."\xFF\xC0\x00\x0B\x08\x00\x01\x00\x01\x01\x01\x11\x00\xFF\xDA\x00\x08\x01\x01\x00\x00\x3F\x00\xD2\xCF\x20\xFF\xD9";
-
-    return UploadedFile::fake()->createWithContent($filename, $jpegBytes);
+    return UploadedFile::fake()->image($filename, 640, 360);
 }
 
 beforeEach(function () {
@@ -53,6 +50,86 @@ beforeEach(function () {
     ]);
 });
 
+test('failed activity publication leaves no new photos or partial files', function (string $failure) {
+    $disk = Storage::disk('public');
+    if ($failure === 'processing') {
+        $this->mock(ImageWatermarkService::class)
+            ->shouldReceive('applyToFile')->andReturn(true, true, false);
+    } elseif ($failure === 'storage') {
+        $storage = Mockery::mock($disk);
+        $storage->shouldReceive('putFileAs')->twice()->andReturnUsing(
+            function ($directory, $file, $name) use ($disk) {
+                $path = $directory.'/'.$name;
+                $disk->put($path, 'partial');
+
+                return $directory === 'kegiatan/utama' ? $path : false;
+            }
+        );
+        Storage::set('public', $storage);
+    } else {
+        Kegiatan::created(function () {
+            throw new RuntimeException('Simulasi gagal menyimpan kegiatan');
+        });
+    }
+
+    $response = $this->actingAs($this->superAdmin)->post(route('admin.kegiatan.store'), [
+        'jenis_konten' => 'berita_kegiatan',
+        'judul' => 'Uji galeri',
+        'bidang_id' => $this->bidangPendidikan->id,
+        'tanggal_kegiatan' => '2026-11-20',
+        'lokasi' => 'Bandung',
+        'isi_berita' => 'Berita kegiatan',
+        'gambar' => buatGambarKegiatanTest(),
+        'dokumentasi_files' => [buatGambarKegiatanTest('a.png'), buatGambarKegiatanTest('b.jpg')],
+    ]);
+
+    if ($failure === 'processing') {
+        $response->assertSessionHasErrors('dokumentasi_files.1');
+    } else {
+        $response->assertStatus(500);
+    }
+    expect($disk->allFiles())->toBeEmpty();
+    $this->assertDatabaseMissing('kegiatan', ['judul' => 'Uji galeri']);
+})->with(['processing', 'storage', 'database']);
+
+test('a watermark log failure does not report a saved news item as failed', function () {
+    $watermark = $this->mock(ImageWatermarkService::class);
+    $watermark->shouldReceive('applyToFile')->once()->andReturnTrue();
+    $watermark->shouldReceive('markAsWatermarked')->once()->andThrow(new RuntimeException('Gagal mencatat watermark'));
+
+    $this->actingAs($this->superAdmin)->post(route('admin.kegiatan.store'), [
+        'jenis_konten' => 'berita_umum',
+        'judul' => 'Uji catatan watermark',
+        'isi' => 'Isi berita',
+        'gambar' => buatGambarKegiatanTest(),
+    ])->assertRedirect(route('admin.kegiatan'));
+
+    $berita = BeritaUmum::where('judul', 'Uji catatan watermark')->firstOrFail();
+    Storage::disk('public')->assertExists($berita->gambar);
+});
+
+test('oversized images are rejected before replacing a news cover', function (int $width, int $height) {
+    $news = BeritaUmum::create([
+        'judul' => 'Poster lama',
+        'slug' => 'poster-lama',
+        'kategori' => 'Informasi',
+        'isi' => 'Isi berita',
+        'gambar' => 'berita-umum/lama.jpg',
+        'tanggal_publikasi' => '2026-11-20',
+        'created_by' => $this->superAdmin->id,
+    ]);
+    Storage::disk('public')->put($news->gambar, 'lama');
+
+    $this->actingAs($this->superAdmin)->put(route('admin.berita-umum.update', $news), [
+        'judul' => 'Poster baru',
+        'isi' => 'Isi berita',
+        'gambar' => UploadedFile::fake()->image('baru.png', $width, $height),
+    ])->assertSessionHasErrors('gambar');
+
+    expect($news->fresh()->gambar)->toBe($news->gambar);
+    expect(Storage::disk('public')->allFiles())->toBe([$news->gambar]);
+})->with([[4097, 10], [10, 4097]]);
+
 test('super admin can crud berita kegiatan with main image and gallery and auto sync to homepage and annual report', function () {
     // 1. CREATE Berita Kegiatan lengkap dengan gambar utama + 2 foto dokumentasi
     $this->actingAs($this->superAdmin)
@@ -65,8 +142,8 @@ test('super admin can crud berita kegiatan with main image and gallery and auto 
             'isi_berita' => "Paragraf pertama pelaksanaan wisuda tahfidz.\n\nParagraf kedua penyerahan santunan kepada anak binaan.",
             'gambar' => buatGambarKegiatanTest('utama.jpg'),
             'dokumentasi_files' => [
-                buatGambarKegiatanTest('dok1.jpg'),
-                buatGambarKegiatanTest('dok2.jpg'),
+                buatGambarKegiatanTest('dok1.png'),
+                buatGambarKegiatanTest('dok2.webp'),
             ],
             'dokumentasi_captions' => [
                 'Pembukaan acara bersama tokoh masyarakat',
@@ -82,8 +159,14 @@ test('super admin can crud berita kegiatan with main image and gallery and auto 
     expect($kegiatan->dokumentasi)->toHaveCount(2);
 
     Storage::disk('public')->assertExists(str_replace('/storage/', '', $kegiatan->gambar));
-    Storage::disk('public')->assertExists(str_replace('/storage/', '', $kegiatan->dokumentasi[0]['url']));
-    Storage::disk('public')->assertExists(str_replace('/storage/', '', $kegiatan->dokumentasi[1]['url']));
+    $watermark = app(ImageWatermarkService::class);
+    expect($watermark->isWatermarked(str_replace('/storage/', '', $kegiatan->gambar)))->toBeTrue();
+    foreach (['image/png', 'image/webp'] as $index => $mime) {
+        $path = str_replace('/storage/', '', $kegiatan->dokumentasi[$index]['url']);
+        expect($watermark->isWatermarked($path))->toBeTrue();
+        Storage::disk('public')->assertExists($path);
+        expect(getimagesizefromstring(Storage::disk('public')->get($path))['mime'])->toBe($mime);
+    }
 
     // 2. INDEX & STATS + SEARCH
     $this->actingAs($this->superAdmin)
@@ -150,13 +233,22 @@ test('super admin can crud berita kegiatan with main image and gallery and auto 
 });
 
 test('admin can crud berita umum and publish automatically to public berita umum pages', function () {
+    // JPEG dengan tag EXIF GPSLatitudeRef dan GPSLatitude sintetis.
+    $jpeg = buatGambarKegiatanTest()->get();
+    $exif = "Exif\0\0II".pack('vVv', 42, 8, 1)
+        .pack('vvVVV', 0x8825, 4, 1, 26, 0)
+        .pack('vvvVV', 2, 1, 2, 2, ord('S'))
+        .pack('vvVVV', 2, 5, 3, 56, 0)
+        .pack('V6', 6, 1, 55, 1, 0, 1);
+    $photo = substr_replace($jpeg, "\xFF\xE1".pack('n', strlen($exif) + 2).$exif, 2, 0);
+
     // 1. CREATE Berita Umum
     $this->actingAs($this->adminPendidikan)
         ->post(route('admin.kegiatan.store'), [
             'jenis_konten' => 'berita_umum',
             'judul' => 'Pembukaan Pendaftaran Relawan Mengajar Geliyat',
             'isi' => 'Yayasan Geliyat membuka kesempatan bagi mahasiswa dan relawan untuk mendampingi belajar adik binaan.',
-            'gambar' => buatGambarKegiatanTest('poster-relawan.jpg'),
+            'gambar' => UploadedFile::fake()->createWithContent('poster-relawan.jpg', $photo),
         ])
         ->assertRedirect(route('admin.kegiatan'))
         ->assertSessionHas('success');
@@ -165,6 +257,9 @@ test('admin can crud berita umum and publish automatically to public berita umum
     expect($berita->slug)->toBe('pembukaan-pendaftaran-relawan-mengajar-geliyat');
     expect($berita->is_published)->toBeTrue();
     Storage::disk('public')->assertExists($berita->gambar);
+    $published = Storage::disk('public')->get($berita->gambar);
+    expect($published)->not->toContain("Exif\0\0");
+    expect(getimagesizefromstring($published)['mime'])->toBe('image/jpeg');
 
     // Otomatis tampil di /berita-umum dan /berita-umum/{slug}
     $this->get(route('berita-umum'))
@@ -330,6 +425,7 @@ test('super admin can view dedicated create, show, and edit pages for kegiatan a
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
             ->component('admin/kegiatan/create')
+            ->where('maxImageDimension', ImageWatermarkService::MAX_INPUT_DIMENSION)
             ->has('bidangList')
         );
 
@@ -346,6 +442,7 @@ test('super admin can view dedicated create, show, and edit pages for kegiatan a
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
             ->component('admin/kegiatan/edit')
+            ->where('maxImageDimension', ImageWatermarkService::MAX_INPUT_DIMENSION)
             ->where('item.judul', 'Santunan Pendidikan Anak Binaan')
             ->has('bidangList')
         );
@@ -364,6 +461,7 @@ test('super admin can view dedicated create, show, and edit pages for kegiatan a
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
             ->component('admin/kegiatan/edit')
+            ->where('maxImageDimension', ImageWatermarkService::MAX_INPUT_DIMENSION)
             ->where('item.judul', 'Informasi Jadwal Santunan')
             ->where('item.jenis_konten', 'berita_umum')
         );
