@@ -13,9 +13,12 @@ use Illuminate\Support\ServiceProvider;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rules\Password;
 use Inertia\Inertia;
+use Laravel\Fortify\Contracts\FailedPasswordResetLinkRequestResponse;
 use Laravel\Fortify\Contracts\LogoutResponse;
+use Laravel\Fortify\Contracts\SuccessfulPasswordResetLinkRequestResponse;
 use Laravel\Fortify\Features;
 use Laravel\Fortify\Fortify;
+use Laravel\Fortify\Http\Responses\SuccessfulPasswordResetLinkRequestResponse as ResetLinkResponse;
 
 class FortifyServiceProvider extends ServiceProvider
 {
@@ -24,6 +27,15 @@ class FortifyServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
+        foreach ([
+            SuccessfulPasswordResetLinkRequestResponse::class,
+            FailedPasswordResetLinkRequestResponse::class,
+        ] as $contract) {
+            $this->app->bind($contract, fn () => new ResetLinkResponse(
+                'Jika email terdaftar, silakan cek kotak masuk untuk tautan reset password.'
+            ));
+        }
+
         $this->app->instance(LogoutResponse::class, new class implements LogoutResponse
         {
             public function toResponse($request)
@@ -70,8 +82,6 @@ class FortifyServiceProvider extends ServiceProvider
     private function configureViews(): void
     {
         Fortify::loginView(function (Request $request) {
-            $oldEmail = $request->old('email');
-
             return Inertia::render('auth/login', [
                 'canResetPassword' => Features::enabled(Features::resetPasswords()),
                 'status' => $request->session()->get('status'),
@@ -79,7 +89,7 @@ class FortifyServiceProvider extends ServiceProvider
                     (string) config('seed.super_admin.email', 'ketua@geliyat.or.id') => (string) (config('seed.super_admin.password') ?: 'password'),
                     (string) config('seed.admin.email', 'admin@geliyat.or.id') => (string) (config('seed.admin.password') ?: 'password'),
                 ] : null,
-                ...LoginController::lockoutState($request, is_string($oldEmail) ? $oldEmail : ''),
+                ...LoginController::lockoutState($request),
             ]);
         });
 
@@ -111,11 +121,7 @@ class FortifyServiceProvider extends ServiceProvider
             return Limit::perMinute(5)->by($request->session()->get('login.id'));
         });
 
-        RateLimiter::for('login', function (Request $request) {
-            $throttleKey = Str::transliterate(Str::lower($request->input(Fortify::username())).'|'.$request->ip());
-
-            return Limit::perMinute(5)->by($throttleKey);
-        });
-
+        // Batasi lonjakan lintas akun tanpa memblokir satu jaringan setelah lima kegagalan.
+        RateLimiter::for('login', fn (Request $request) => Limit::perMinute(30)->by($request->ip()));
     }
 }

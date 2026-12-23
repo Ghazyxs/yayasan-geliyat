@@ -21,6 +21,7 @@ test('profile information can be updated', function () {
         ->patch(route('profile.update'), [
             'name' => 'Test User',
             'email' => 'test@example.com',
+            'current_password' => 'password',
         ]);
 
     $response
@@ -33,6 +34,18 @@ test('profile information can be updated', function () {
     expect($user->email)->toBe('test@example.com');
     expect($user->email_verified_at)->toBeNull();
 });
+
+test('changing email requires the correct current password', function (?string $password) {
+    $user = User::factory()->create();
+
+    $this->actingAs($user)->patch(route('profile.update'), [
+        'name' => 'Test User',
+        'email' => 'new@example.com',
+        'current_password' => $password,
+    ])->assertSessionHasErrors('current_password');
+
+    expect($user->fresh()->email)->toBe($user->email);
+})->with([null, 'wrong-password']);
 
 test('email verification status is unchanged when the email address is unchanged', function () {
     $user = User::factory()->create();
@@ -87,6 +100,7 @@ test('correct password must be provided to delete account', function () {
 
 test('sole active super admin cannot delete their own account', function () {
     $superAdmin = User::factory()->superAdmin()->create();
+    User::factory()->superAdmin()->create(['is_active' => false]);
 
     $response = $this
         ->actingAs($superAdmin)
@@ -101,6 +115,18 @@ test('sole active super admin cannot delete their own account', function () {
 
     $this->assertAuthenticatedAs($superAdmin);
     expect($superAdmin->fresh())->not->toBeNull();
+});
+
+test('only the first of two active super admins can delete their account', function () {
+    [$first, $last] = User::factory()->superAdmin()->count(2)->create();
+
+    $this->actingAs($first)->delete(route('profile.destroy'), ['password' => 'password'])
+        ->assertSessionHasNoErrors();
+    expect($first->fresh())->toBeNull();
+
+    $this->actingAs($last)->delete(route('profile.destroy'), ['password' => 'password'])
+        ->assertSessionHasErrors('password');
+    expect($last->fresh())->not->toBeNull();
 });
 
 test('user referenced by audit records cannot delete account or lose session with 500 error', function () {

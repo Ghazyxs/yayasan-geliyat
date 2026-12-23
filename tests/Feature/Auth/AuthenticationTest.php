@@ -43,6 +43,10 @@ test('users with two factor enabled are redirected to two factor challenge', fun
     $response->assertRedirect(route('two-factor.login'));
     $response->assertSessionHas('login.id', $user->id);
     $this->assertGuest();
+
+    $this->post(route('login.store'), ['email' => $user->email, 'password' => 'wrong-password'])
+        ->assertSessionMissing('login.id')->assertSessionHasErrors('email');
+    $this->get(route('login'))->assertInertia(fn ($page) => $page->where('remainingAttempts', 4));
 });
 
 test('users can not authenticate with invalid password', function () {
@@ -69,7 +73,7 @@ test('users can logout', function () {
     $this->assertGuest();
 });
 
-test('users are locked out for 5 minutes after 5 failed attempts and cannot bypass via refresh or another account', function () {
+test('five failures lock only the same email and IP for five minutes', function () {
     $user = User::factory()->create();
     $otherUser = User::factory()->create();
 
@@ -91,6 +95,8 @@ test('users are locked out for 5 minutes after 5 failed attempts and cannot bypa
             ->where('remainingAttempts', 1)
         );
 
+    $this->travel(1)->minute();
+
     // Kegagalan ke-5 langsung memicu blokir 5 menit dengan redirect rapi (bukan 429 HTML)
     $this->post(route('login.store'), [
         'email' => $user->email,
@@ -108,20 +114,31 @@ test('users are locked out for 5 minutes after 5 failed attempts and cannot bypa
             ->where('lockoutSeconds', fn (int $seconds) => $seconds > 290 && $seconds <= 300)
         );
 
-    // Meski memasukkan password yang benar atau akun lain saat masih diblokir, tetap ditolak
+    $this->get(route('login'))->assertInertia(fn ($page) => $page
+        ->where('loginEmail', $user->email)
+        ->where('remainingAttempts', 0)
+    );
+
+    // Akun lain tetap dapat masuk dari jaringan yang sama.
     $this->post(route('login.store'), [
         'email' => $otherUser->email,
         'password' => 'password',
-    ])
-        ->assertRedirect(route('login'))
-        ->assertSessionHasErrors('email');
-    $this->assertGuest();
+    ])->assertRedirect(route('dashboard', absolute: false));
+    $this->assertAuthenticatedAs($otherUser);
+    $this->post(route('logout'));
 
-    // Request API/JSON tetap menerima HTTP 429 Too Many Requests
+    // Login akun lain dan variasi huruf besar tidak menghapus blokir.
     $this->postJson(route('login.store'), [
-        'email' => $user->email,
+        'email' => strtoupper($user->email),
         'password' => 'password',
     ])->assertTooManyRequests();
+    $this->assertGuest();
+
+    $this->withServerVariables(['REMOTE_ADDR' => '192.0.2.2'])
+        ->post(route('login.store'), ['email' => $user->email, 'password' => 'password'])
+        ->assertRedirect(route('dashboard', absolute: false));
+    $this->post(route('logout'));
+    $this->withServerVariables(['REMOTE_ADDR' => '127.0.0.1']);
 
     // Setelah 5 menit berlalu, login kembali bisa dilakukan
     $this->travel(5)->minutes();
@@ -133,6 +150,20 @@ test('users are locked out for 5 minutes after 5 failed attempts and cannot bypa
     ])->assertRedirect(route('dashboard', absolute: false));
 
     $this->assertAuthenticatedAs($user);
+});
+
+test('the shared IP login limit still caps bursts across different emails', function () {
+    for ($i = 1; $i <= 30; $i++) {
+        $this->postJson(route('login.store'), [
+            'email' => "missing{$i}@example.com",
+            'password' => 'wrong-password',
+        ])->assertUnprocessable();
+    }
+
+    $this->postJson(route('login.store'), [
+        'email' => 'another@example.com',
+        'password' => 'wrong-password',
+    ])->assertTooManyRequests();
 });
 
 test('seeded super admin and admin can login, access role-restricted routes, use remember me, and logout', function () {

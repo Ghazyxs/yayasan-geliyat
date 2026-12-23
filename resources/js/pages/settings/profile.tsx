@@ -1,9 +1,10 @@
-import { Form, Head, usePage } from '@inertiajs/react';
-import { Link } from '@inertiajs/react';
+import { useState } from 'react';
+import { Form, Head, Link, usePage } from '@inertiajs/react';
 import ProfileController from '@/actions/App/Http/Controllers/Settings/ProfileController';
 import DeleteUser from '@/components/delete-user';
 import Heading from '@/components/heading';
 import InputError from '@/components/input-error';
+import PasswordInput from '@/components/password-input';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -23,6 +24,7 @@ export default function Profile({
     status?: string;
 }) {
     const { auth } = usePage<PageProps>().props;
+    const [email, setEmail] = useState(auth.user.email);
 
     return (
         <>
@@ -39,6 +41,7 @@ export default function Profile({
 
                 <Form
                     {...ProfileController.update.form()}
+                    resetOnError={['current_password']}
                     options={{
                         preserveScroll: true,
                     }}
@@ -72,7 +75,10 @@ export default function Profile({
                                     id="email"
                                     type="email"
                                     className="mt-1 block w-full"
-                                    defaultValue={auth.user.email}
+                                    value={email}
+                                    onChange={(event) =>
+                                        setEmail(event.target.value)
+                                    }
                                     name="email"
                                     required
                                     autoComplete="username"
@@ -84,6 +90,23 @@ export default function Profile({
                                     message={errors.email}
                                 />
                             </div>
+
+                            {email.trim() !== auth.user.email && (
+                                <div className="grid gap-2">
+                                    <Label htmlFor="current_password">
+                                        Current password to change email
+                                    </Label>
+                                    <PasswordInput
+                                        id="current_password"
+                                        name="current_password"
+                                        autoComplete="current-password"
+                                        required
+                                    />
+                                    <InputError
+                                        message={errors.current_password}
+                                    />
+                                </div>
+                            )}
 
                             {mustVerifyEmail &&
                                 auth.user.email_verified_at === null && (

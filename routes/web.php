@@ -65,6 +65,7 @@ Route::post('/donasi/invoice/{kode}/kirim-ulang', [PublicDonasiController::class
 // 1. User yang kembali ke /login via tombol Back browser bisa langsung masuk dengan akun lain.
 // 2. Pembatasan 5x gagal login / blokir 5 menit ditangani rapi via Inertia (bukan popup 429 mentah).
 Route::post('/login', [LoginController::class, 'store'])
+    ->middleware('throttle:login')
     ->name('login.store');
 
 // Midtrans Webhook (CSRF-exempt)
