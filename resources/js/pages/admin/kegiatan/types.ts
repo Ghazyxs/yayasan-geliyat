@@ -63,6 +63,8 @@ export interface KegiatanFormState {
     isi_berita: string;
     isi: string;
     gambar: File | null;
+    dokumentasi_files?: File[];
+    [field: `dokumentasi_files.${number}`]: File;
     hapus_gambar: boolean;
 }
 

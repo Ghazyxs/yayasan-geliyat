@@ -1,4 +1,4 @@
-import { Link, useForm } from '@inertiajs/react';
+import { Link, useForm, usePage } from '@inertiajs/react';
 import { ChangeEvent, FormEvent, useEffect, useRef, useState } from 'react';
 import { DateInput } from '@/components/admin/date-input';
 import { BrandSelect } from '@/components/admin/brand-select';
@@ -36,6 +36,9 @@ export function KegiatanFormEditor({
     cancelHref,
 }: KegiatanFormEditorProps) {
     const isEdit = mode === 'edit' && Boolean(item);
+    const { maxImageDimension } = usePage<{ maxImageDimension: number }>()
+        .props;
+    const maxSide = maxImageDimension.toLocaleString('id-ID');
     const resolvedDefaultBidangId =
         item?.bidang_id !== null && item?.bidang_id !== undefined
             ? String(item.bidang_id)
@@ -92,7 +95,14 @@ export function KegiatanFormEditor({
         ? (item?.jenis_konten ?? 'berita_kegiatan')
         : form.data.jenis_konten;
 
-    const formErrors = form.errors as Record<string, string | undefined>;
+    const clearGalleryErrors = () => {
+        form.clearErrors(
+            'dokumentasi_files',
+            ...newGalleryEntries.map(
+                (_, i) => `dokumentasi_files.${i}` as const,
+            ),
+        );
+    };
 
     const handleMainImageChange = (e: ChangeEvent<HTMLInputElement>) => {
         const file = e.target.files?.[0] ?? null;
@@ -128,6 +138,7 @@ export function KegiatanFormEditor({
         const files = Array.from(e.target.files ?? []);
         if (files.length === 0) return;
 
+        clearGalleryErrors();
         setNewGalleryEntries((prev) => {
             const remainingSlots = Math.max(0, 10 - prev.length);
             if (remainingSlots === 0) {
@@ -156,6 +167,7 @@ export function KegiatanFormEditor({
     };
 
     const handleRemoveNewGalleryEntry = (index: number) => {
+        clearGalleryErrors();
         setNewGalleryEntries((prev) => {
             const target = prev[index];
             if (target) URL.revokeObjectURL(target.previewUrl);
@@ -456,8 +468,9 @@ export function KegiatanFormEditor({
                                 : 'Foto Berita (Opsional)'}
                         </Label>
                         <p className="mt-0.5 text-[11px] text-slate-500">
-                            Ditampilkan di beranda dan daftar publikasi (JPG,
-                            PNG, WEBP).
+                            Ditampilkan di beranda dan daftar publikasi. JPG,
+                            PNG, atau WebP, maksimal 5 MB dan {maxSide} piksel
+                            per sisi.
                         </p>
                     </div>
 
@@ -502,8 +515,8 @@ export function KegiatanFormEditor({
                                 Galeri Dokumentasi Dalam Berita
                             </Label>
                             <p className="mt-0.5 text-[11px] text-slate-500">
-                                Beberapa foto pelaksanaan (JPG, PNG, WEBP maks 5
-                                MB/foto).
+                                Maksimal 10 foto JPG, PNG, atau WebP. Tiap foto
+                                maksimal 5 MB dan {maxSide} piksel per sisi.
                             </p>
                         </div>
 
@@ -584,6 +597,13 @@ export function KegiatanFormEditor({
                                                     Batal
                                                 </button>
                                             </div>
+                                            <InputError
+                                                message={
+                                                    form.errors[
+                                                        `dokumentasi_files.${idx}`
+                                                    ]
+                                                }
+                                            />
                                             <input
                                                 type="text"
                                                 value={entry.caption}
@@ -602,12 +622,7 @@ export function KegiatanFormEditor({
                             </div>
                         )}
 
-                        <InputError
-                            message={
-                                formErrors.dokumentasi_files ||
-                                formErrors['dokumentasi_files.0']
-                            }
-                        />
+                        <InputError message={form.errors.dokumentasi_files} />
                     </section>
                 )}
 

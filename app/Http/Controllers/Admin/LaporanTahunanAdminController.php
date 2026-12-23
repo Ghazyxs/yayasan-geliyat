@@ -7,10 +7,13 @@ use App\Http\Requests\Concerns\HasSafeFileValidation;
 use App\Models\LaporanTahunan;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
@@ -91,28 +94,15 @@ class LaporanTahunanAdminController extends Controller
             'file_pdf.max' => 'Ukuran maksimal file PDF adalah 20 MB.',
         ]);
 
-        $file = $request->file('file_pdf');
-        $storedPath = $file->storeAs(
-            'laporan-tahunan',
-            Str::uuid()->toString().'.pdf',
-            'local'
-        );
-
-        if ($storedPath === false) {
-            abort(500, 'Gagal menyimpan file PDF.');
-        }
-
-        LaporanTahunan::create([
+        $laporan = new LaporanTahunan([
             'tahun' => (int) $validated['tahun'],
             'judul' => trim($validated['judul']),
             'ringkasan' => isset($validated['ringkasan']) ? trim((string) $validated['ringkasan']) ?: null : null,
             'tanggal_penerbitan' => $validated['tanggal_penerbitan'] ?? now()->toDateString(),
-            'file_path' => $storedPath,
-            'file_name' => $file->getClientOriginalName(),
-            'file_size' => $file->getSize() ?: null,
             'is_published' => $request->boolean('is_published', true),
             'created_by' => $request->user()?->id,
         ]);
+        $this->saveReport($laporan, $validated['file_pdf']);
 
         return redirect()
             ->route('admin.laporan')
@@ -169,31 +159,41 @@ class LaporanTahunanAdminController extends Controller
         $laporan->tanggal_penerbitan = $validated['tanggal_penerbitan'] ?? $laporan->tanggal_penerbitan;
         $laporan->is_published = $request->boolean('is_published', $laporan->is_published);
 
-        if ($request->hasFile('file_pdf')) {
-            $oldPath = $laporan->file_path;
-            $file = $request->file('file_pdf');
-            $storedPath = $file->storeAs(
-                'laporan-tahunan',
-                Str::uuid()->toString().'.pdf',
-                'local'
-            );
-
-            if ($storedPath === false) {
-                abort(500, 'Gagal menyimpan file PDF.');
-            }
-
-            $laporan->file_path = $storedPath;
-            $laporan->file_name = $file->getClientOriginalName();
-            $laporan->file_size = $file->getSize() ?: null;
-
-            LaporanTahunan::deleteStoredFile($oldPath);
-        }
-
-        $laporan->save();
+        $this->saveReport($laporan, $validated['file_pdf'] ?? null);
 
         return redirect()
             ->route('admin.laporan')
             ->with('success', "Dokumen Laporan Tahunan {$laporan->tahun} berhasil diperbarui.");
+    }
+
+    private function saveReport(LaporanTahunan $laporan, ?UploadedFile $file): void
+    {
+        DB::transaction(function () use ($laporan, $file): void {
+            if ($file !== null) {
+                $path = 'laporan-tahunan/'.Str::uuid().'.pdf';
+                DB::afterRollBack(static function () use ($path): void {
+                    LaporanTahunan::deleteStoredFile($path, ['local']);
+                });
+
+                if ($file->storeAs($path, ['disk' => 'local']) === false) {
+                    throw ValidationException::withMessages(['file_pdf' => 'Gagal menyimpan PDF. Silakan coba lagi.']);
+                }
+
+                if ($laporan->exists) {
+                    // Ambil file terkini jika dua pengurus mengganti laporan yang sama.
+                    $oldPath = LaporanTahunan::query()->lockForUpdate()->findOrFail($laporan->id)->file_path;
+                    DB::afterCommit(static function () use ($oldPath): void {
+                        LaporanTahunan::deleteStoredFile($oldPath);
+                    });
+                }
+
+                $laporan->file_path = $path;
+                $laporan->file_name = $file->getClientOriginalName();
+                $laporan->file_size = $file->getSize() ?: null;
+            }
+
+            abort_unless($laporan->save(), 500, 'Gagal menyimpan laporan tahunan.');
+        });
     }
 
     /**
