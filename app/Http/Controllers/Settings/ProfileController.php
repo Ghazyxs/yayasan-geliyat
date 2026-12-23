@@ -12,6 +12,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -33,7 +34,7 @@ class ProfileController extends Controller
      */
     public function update(ProfileUpdateRequest $request): RedirectResponse
     {
-        $request->user()->fill($request->validated());
+        $request->user()->fill($request->safe()->only(['name', 'email']));
 
         if ($request->user()->isDirty('email')) {
             $request->user()->email_verified_at = null;
@@ -54,21 +55,23 @@ class ProfileController extends Controller
     {
         $user = $request->user();
 
-        if (
-            $user->isSuperAdmin()
-            && User::query()
-                ->where('role', 'super_admin')
-                ->where('is_active', true)
-                ->whereKeyNot($user->id)
-                ->doesntExist()
-        ) {
-            return back()->withErrors([
-                'password' => 'Akun Super Admin terakhir tidak dapat dihapus untuk menjaga akses administrasi yayasan.',
-            ]);
-        }
-
         try {
             DB::transaction(function () use ($user): void {
+                if ($user->isSuperAdmin()) {
+                    $activeSuperAdmins = User::query()
+                        ->where('role', 'super_admin')
+                        ->where('is_active', true)
+                        ->orderBy('id')
+                        ->lockForUpdate()
+                        ->pluck('id');
+
+                    if ($activeSuperAdmins->count() < 2) {
+                        throw ValidationException::withMessages([
+                            'password' => 'Akun Super Admin terakhir tidak dapat dihapus untuk menjaga akses administrasi yayasan.',
+                        ]);
+                    }
+                }
+
                 $user->delete();
             });
         } catch (QueryException) {

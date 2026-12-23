@@ -60,11 +60,13 @@ test('security page renders without two factor when feature is disabled', functi
         );
 });
 
-test('password can be updated', function () {
+test('password update preserves the current session and rejects the old session', function () {
     $user = User::factory()->create();
+    $this->post(route('login.store'), ['email' => $user->email, 'password' => 'password'])
+        ->assertSessionHas('password_hash_web');
+    $oldHash = session('password_hash_web');
 
     $response = $this
-        ->actingAs($user)
         ->from(route('security.edit'))
         ->put(route('user-password.update'), [
             'current_password' => 'password',
@@ -77,6 +79,12 @@ test('password can be updated', function () {
         ->assertRedirect(route('security.edit'));
 
     expect(Hash::check('new-password', $user->refresh()->password))->toBeTrue();
+    $this->get(route('profile.edit'))->assertOk();
+    $this->assertAuthenticatedAs($user);
+
+    $this->withSession(['password_hash_web' => $oldHash])
+        ->get(route('profile.edit'))->assertRedirect(route('login'));
+    $this->assertGuest();
 });
 
 test('correct password must be provided to update password', function () {

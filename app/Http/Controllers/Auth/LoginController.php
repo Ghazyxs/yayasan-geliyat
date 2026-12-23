@@ -22,30 +22,25 @@ class LoginController extends AuthenticatedSessionController
     /**
      * Ambil status blokir dan sisa percobaan login untuk request saat ini.
      *
-     * @return array{lockoutSeconds: int, remainingAttempts: int, maxAttempts: int}
+     * @return array{loginEmail: string, lockoutSeconds: int, remainingAttempts: int, maxAttempts: int}
      */
-    public static function lockoutState(Request $request, ?string $email = null): array
+    public static function lockoutState(Request $request): array
     {
-        $lockoutSeconds = self::remainingLockoutSeconds($request, $email);
+        $email = $request->old('email', $request->session()->get('login_email', ''));
+        $email = is_string($email) ? $email : '';
+        $seconds = self::remainingLockoutSeconds($request, $email);
+        $attempts = (int) RateLimiter::attempts(self::accountAttemptKey($request, $email));
 
-        if ($lockoutSeconds > 0) {
-            return [
-                'lockoutSeconds' => $lockoutSeconds,
-                'remainingAttempts' => 0,
-                'maxAttempts' => self::MAX_ATTEMPTS,
-            ];
+        if ($seconds > 0 || $attempts > 0) {
+            $request->session()->flash('login_email', $email);
+        } else {
+            $email = '';
         }
 
-        $ipAttempts = (int) RateLimiter::attempts(self::ipAttemptKey($request));
-        $accountAttempts = $email !== null && $email !== ''
-            ? (int) RateLimiter::attempts(self::accountAttemptKey($request, $email))
-            : 0;
-
-        $usedAttempts = max($ipAttempts, $accountAttempts);
-
         return [
-            'lockoutSeconds' => 0,
-            'remainingAttempts' => max(0, self::MAX_ATTEMPTS - $usedAttempts),
+            'loginEmail' => $email,
+            'lockoutSeconds' => $seconds,
+            'remainingAttempts' => $seconds > 0 ? 0 : max(0, self::MAX_ATTEMPTS - $attempts),
             'maxAttempts' => self::MAX_ATTEMPTS,
         ];
     }
@@ -74,6 +69,8 @@ class LoginController extends AuthenticatedSessionController
             }
         }
 
+        // Hanya tantangan 2FA dari percobaan ini yang menandakan password benar.
+        $request->session()->forget(['login.id', 'login.remember']);
         $response = parent::store($request);
 
         $authenticated = Auth::guard($guard)->check()
@@ -98,7 +95,7 @@ class LoginController extends AuthenticatedSessionController
                 ->withInput($request->only(Fortify::username(), 'remember'));
         }
 
-        self::clearAttempts($request, $email);
+        RateLimiter::clear(self::accountAttemptKey($request, $email));
 
         return $response;
     }
@@ -109,59 +106,24 @@ class LoginController extends AuthenticatedSessionController
      */
     private static function recordFailedAttempt(Request $request, string $email): int
     {
-        $ipAttemptKey = self::ipAttemptKey($request);
-        $ipAttempts = RateLimiter::hit($ipAttemptKey, self::LOCKOUT_SECONDS);
+        $key = self::accountAttemptKey($request, $email);
 
-        $accountAttempts = 0;
-
-        if ($email !== '') {
-            $accountAttemptKey = self::accountAttemptKey($request, $email);
-            $accountAttempts = RateLimiter::hit($accountAttemptKey, self::LOCKOUT_SECONDS);
+        if (RateLimiter::hit($key, self::LOCKOUT_SECONDS) < self::MAX_ATTEMPTS) {
+            return 0;
         }
 
-        if ($ipAttempts >= self::MAX_ATTEMPTS || $accountAttempts >= self::MAX_ATTEMPTS) {
-            $expiresAt = now()->addSeconds(self::LOCKOUT_SECONDS)->timestamp;
+        $expiresAt = now()->addSeconds(self::LOCKOUT_SECONDS)->timestamp;
+        Cache::put(self::accountLockKey($request, $email), $expiresAt, self::LOCKOUT_SECONDS);
+        RateLimiter::clear($key);
 
-            Cache::put(self::ipLockKey($request), $expiresAt, self::LOCKOUT_SECONDS);
-            RateLimiter::clear($ipAttemptKey);
-
-            if ($email !== '') {
-                Cache::put(self::accountLockKey($request, $email), $expiresAt, self::LOCKOUT_SECONDS);
-                RateLimiter::clear(self::accountAttemptKey($request, $email));
-            }
-
-            return self::LOCKOUT_SECONDS;
-        }
-
-        return 0;
+        return self::LOCKOUT_SECONDS;
     }
 
-    /**
-     * Bersihkan hitungan percobaan gagal ketika login berhasil.
-     */
-    private static function clearAttempts(Request $request, string $email): void
+    private static function remainingLockoutSeconds(Request $request, string $email): int
     {
-        RateLimiter::clear(self::ipAttemptKey($request));
+        $until = (int) Cache::get(self::accountLockKey($request, $email), 0);
 
-        if ($email !== '') {
-            RateLimiter::clear(self::accountAttemptKey($request, $email));
-        }
-    }
-
-    /**
-     * Hitung sisa detik blokir aktif (0 jika tidak sedang diblokir).
-     */
-    private static function remainingLockoutSeconds(Request $request, ?string $email = null): int
-    {
-        $now = (int) now()->timestamp;
-        $ipUntil = (int) Cache::get(self::ipLockKey($request), 0);
-        $accountUntil = ($email !== null && $email !== '')
-            ? (int) Cache::get(self::accountLockKey($request, $email), 0)
-            : 0;
-
-        $until = max($ipUntil, $accountUntil);
-
-        return max(0, $until - $now);
+        return max(0, $until - now()->getTimestamp());
     }
 
     /**
@@ -187,19 +149,9 @@ class LoginController extends AuthenticatedSessionController
             ->withInput($request->only(Fortify::username(), 'remember'));
     }
 
-    private static function ipAttemptKey(Request $request): string
-    {
-        return 'login-attempts:ip:'.(string) $request->ip();
-    }
-
     private static function accountAttemptKey(Request $request, string $email): string
     {
         return 'login-attempts:account:'.Str::transliterate(Str::lower(trim($email))).'|'.(string) $request->ip();
-    }
-
-    private static function ipLockKey(Request $request): string
-    {
-        return 'login-lockout:ip:'.(string) $request->ip();
     }
 
     private static function accountLockKey(Request $request, string $email): string

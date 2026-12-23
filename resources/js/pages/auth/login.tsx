@@ -23,6 +23,7 @@ type Props = {
     status?: string;
     canResetPassword: boolean;
     demoPasswords?: Record<string, string> | null;
+    loginEmail: string;
     lockoutSeconds?: number;
     maxAttempts?: number;
 };
@@ -40,20 +41,21 @@ export default function Login({
     status,
     canResetPassword,
     demoPasswords,
+    loginEmail,
     lockoutSeconds = 0,
     maxAttempts = 5,
 }: Props) {
     const { appEnv } = usePage().props as unknown as { appEnv: string };
     const isLocalEnv = appEnv === 'local';
 
-    const [email, setEmail] = useState('');
+    const [email, setEmail] = useState(loginEmail);
     const [password, setPassword] = useState('');
     const [remember, setRemember] = useState(true);
     const [secondsLeft, setSecondsLeft] = useState(lockoutSeconds);
 
     useEffect(() => {
         setSecondsLeft(lockoutSeconds);
-    }, [lockoutSeconds]);
+    }, [lockoutSeconds, loginEmail]);
 
     useEffect(() => {
         if (secondsLeft <= 0) {
@@ -67,7 +69,8 @@ export default function Login({
         return () => window.clearInterval(timer);
     }, [secondsLeft > 0]);
 
-    const isLockedOut = secondsLeft > 0;
+    const sameEmail = email.trim().toLowerCase() === loginEmail.toLowerCase();
+    const isLockedOut = secondsLeft > 0 && sameEmail;
     const lockoutProgress = Math.min(
         100,
         Math.max(0, (secondsLeft / TOTAL_LOCKOUT_SECONDS) * 100),
@@ -75,10 +78,6 @@ export default function Login({
 
     // Fungsi ini hanya dipakai pada lingkungan development lokal
     const fillTestAccount = (userEmail: string) => {
-        if (isLockedOut) {
-            return;
-        }
-
         setEmail(userEmail);
         setPassword(demoPasswords?.[userEmail] || 'password');
     };
@@ -155,9 +154,8 @@ export default function Login({
                                     </div>
                                     <p className="mt-1 text-xs leading-relaxed text-red-700/90">
                                         Anda telah mencapai batas {maxAttempts}x
-                                        percobaan login gagal. Demi keamanan
-                                        akun, tunggu hingga hitung mundur
-                                        selesai sebelum mencoba lagi.
+                                        percobaan login gagal. Tunggu hingga
+                                        waktu habis atau gunakan email lain.
                                     </p>
                                     <div className="mt-3 h-1.5 w-full overflow-hidden rounded-full bg-red-200/80">
                                         <div
@@ -193,15 +191,18 @@ export default function Login({
                                         }
                                         required
                                         autoFocus
-                                        disabled={processing || isLockedOut}
+                                        disabled={processing}
                                         tabIndex={1}
                                         autoComplete="email"
                                         placeholder="Email"
                                         className="h-11 rounded-none border-0 border-b border-gray-200 bg-transparent px-0 text-base text-[#1b2929] shadow-none placeholder:text-gray-400 focus-visible:border-[#14bace] focus-visible:ring-0 disabled:cursor-not-allowed disabled:opacity-50 sm:text-sm"
                                     />
-                                    {!isLockedOut && (
-                                        <InputError message={errors.email} />
-                                    )}
+                                    {lockoutSeconds === 0 &&
+                                        (sameEmail || !loginEmail) && (
+                                            <InputError
+                                                message={errors.email}
+                                            />
+                                        )}
                                 </div>
 
                                 <div className="space-y-1">
@@ -297,7 +298,6 @@ export default function Login({
                             <div className="flex flex-wrap gap-2">
                                 <button
                                     type="button"
-                                    disabled={isLockedOut}
                                     onClick={() =>
                                         fillTestAccount('ketua@geliyat.or.id')
                                     }
@@ -308,7 +308,6 @@ export default function Login({
                                 </button>
                                 <button
                                     type="button"
-                                    disabled={isLockedOut}
                                     onClick={() =>
                                         fillTestAccount('admin@geliyat.or.id')
                                     }
