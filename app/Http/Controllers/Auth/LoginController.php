@@ -7,10 +7,10 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\RateLimiter;
-use Illuminate\Support\Str;
 use Laravel\Fortify\Fortify;
 use Laravel\Fortify\Http\Controllers\AuthenticatedSessionController;
 use Laravel\Fortify\Http\Requests\LoginRequest;
+use Laravel\Fortify\LoginRateLimiter;
 use Symfony\Component\HttpFoundation\Response;
 
 class LoginController extends AuthenticatedSessionController
@@ -18,6 +18,10 @@ class LoginController extends AuthenticatedSessionController
     public const int MAX_ATTEMPTS = 5;
 
     public const int LOCKOUT_SECONDS = 300;
+
+    private const string ATTEMPTS = 'login-attempts:account:';
+
+    private const string LOCKOUT = 'login-lockout:account:';
 
     /**
      * Ambil status blokir dan sisa percobaan login untuk request saat ini.
@@ -28,8 +32,10 @@ class LoginController extends AuthenticatedSessionController
     {
         $email = $request->old('email', $request->session()->get('login_email', ''));
         $email = is_string($email) ? $email : '';
-        $seconds = self::remainingLockoutSeconds($request, $email);
-        $attempts = (int) RateLimiter::attempts(self::accountAttemptKey($request, $email));
+        // Saat halaman dibuka ulang, email berasal dari sesi, bukan query string.
+        $key = app(LoginRateLimiter::class)->throttleKeyFor($request->duplicate([Fortify::username() => $email]));
+        $seconds = self::remainingLockoutSeconds($key);
+        $attempts = (int) RateLimiter::attempts(self::ATTEMPTS.$key);
 
         if ($seconds > 0 || $attempts > 0) {
             $request->session()->flash('login_email', $email);
@@ -51,8 +57,8 @@ class LoginController extends AuthenticatedSessionController
      */
     public function store(LoginRequest $request): mixed
     {
-        $email = (string) $request->input(Fortify::username(), '');
-        $lockoutSeconds = self::remainingLockoutSeconds($request, $email);
+        $key = app(LoginRateLimiter::class)->throttleKeyFor($request);
+        $lockoutSeconds = self::remainingLockoutSeconds($key);
 
         if ($lockoutSeconds > 0) {
             return $this->lockedOutResponse($request, $lockoutSeconds);
@@ -77,7 +83,7 @@ class LoginController extends AuthenticatedSessionController
             || ($request->hasSession() && $request->session()->has('login.id'));
 
         if (! $authenticated) {
-            $lockedSeconds = self::recordFailedAttempt($request, $email);
+            $lockedSeconds = self::recordFailedAttempt($key);
 
             if ($lockedSeconds > 0) {
                 return $this->lockedOutResponse($request, $lockedSeconds);
@@ -95,7 +101,7 @@ class LoginController extends AuthenticatedSessionController
                 ->withInput($request->only(Fortify::username(), 'remember'));
         }
 
-        RateLimiter::clear(self::accountAttemptKey($request, $email));
+        RateLimiter::clear(self::ATTEMPTS.$key);
 
         return $response;
     }
@@ -104,24 +110,22 @@ class LoginController extends AuthenticatedSessionController
      * Catat percobaan login gagal. Jika sudah mencapai batas maksimal,
      * langsung aktifkan blokir penuh selama 5 menit.
      */
-    private static function recordFailedAttempt(Request $request, string $email): int
+    private static function recordFailedAttempt(string $key): int
     {
-        $key = self::accountAttemptKey($request, $email);
-
-        if (RateLimiter::hit($key, self::LOCKOUT_SECONDS) < self::MAX_ATTEMPTS) {
+        if (RateLimiter::hit(self::ATTEMPTS.$key, self::LOCKOUT_SECONDS) < self::MAX_ATTEMPTS) {
             return 0;
         }
 
         $expiresAt = now()->addSeconds(self::LOCKOUT_SECONDS)->timestamp;
-        Cache::put(self::accountLockKey($request, $email), $expiresAt, self::LOCKOUT_SECONDS);
-        RateLimiter::clear($key);
+        Cache::put(self::LOCKOUT.$key, $expiresAt, self::LOCKOUT_SECONDS);
+        RateLimiter::clear(self::ATTEMPTS.$key);
 
         return self::LOCKOUT_SECONDS;
     }
 
-    private static function remainingLockoutSeconds(Request $request, string $email): int
+    private static function remainingLockoutSeconds(string $key): int
     {
-        $until = (int) Cache::get(self::accountLockKey($request, $email), 0);
+        $until = (int) Cache::get(self::LOCKOUT.$key, 0);
 
         return max(0, $until - now()->getTimestamp());
     }
@@ -147,15 +151,5 @@ class LoginController extends AuthenticatedSessionController
                 Fortify::username() => $message,
             ])
             ->withInput($request->only(Fortify::username(), 'remember'));
-    }
-
-    private static function accountAttemptKey(Request $request, string $email): string
-    {
-        return 'login-attempts:account:'.Str::transliterate(Str::lower(trim($email))).'|'.(string) $request->ip();
-    }
-
-    private static function accountLockKey(Request $request, string $email): string
-    {
-        return 'login-lockout:account:'.Str::transliterate(Str::lower(trim($email))).'|'.(string) $request->ip();
     }
 }

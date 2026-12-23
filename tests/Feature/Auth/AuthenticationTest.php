@@ -152,6 +152,24 @@ test('five failures lock only the same email and IP for five minutes', function 
     $this->assertAuthenticatedAs($user);
 });
 
+test('a login lock follows the same account after its email changes', function () {
+    $user = User::factory()->create();
+
+    for ($i = 0; $i < 5; $i++) {
+        $this->post(route('login.store'), [
+            'email' => $user->email,
+            'password' => 'wrong-password',
+        ])->assertSessionHasErrors('email');
+    }
+
+    $user->update(['email' => 'updated@example.test']);
+    $this->postJson(route('login.store'), [
+        'email' => $user->email,
+        'password' => 'password',
+    ])->assertTooManyRequests();
+    $this->assertGuest();
+});
+
 test('the shared IP login limit still caps bursts across different emails', function () {
     for ($i = 1; $i <= 30; $i++) {
         $this->postJson(route('login.store'), [
