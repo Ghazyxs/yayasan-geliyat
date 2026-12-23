@@ -152,6 +152,47 @@ test('five failures lock only the same email and IP for five minutes', function 
     $this->assertAuthenticatedAs($user);
 });
 
+test('reopening login after another page or network restores the original deadline', function () {
+    $this->freezeTime();
+    $user = User::factory()->create();
+
+    for ($i = 0; $i < 5; $i++) {
+        $this->post(route('login.store'), [
+            'email' => $user->email,
+            'password' => 'wrong-password',
+        ])->assertSessionHasErrors('email');
+    }
+
+    $this->get(route('login'))->assertInertia(fn ($page) => $page->where('lockoutSeconds', 300));
+    $this->get(route('home'))->assertOk();
+    $this->travel(60)->seconds();
+    $this->get(route('login'))->assertInertia(fn ($page) => $page->where('lockoutSeconds', 240));
+
+    $this->withServerVariables(['REMOTE_ADDR' => '192.0.2.2']);
+    $this->get(route('login'))->assertInertia(fn ($page) => $page
+        ->where('loginEmail', '')
+        ->where('lockoutSeconds', 0)
+    );
+
+    $this->travel(30)->seconds();
+    $this->withServerVariables(['REMOTE_ADDR' => '127.0.0.1']);
+    $this->get(route('login'))->assertInertia(fn ($page) => $page
+        ->where('loginEmail', $user->email)
+        ->where('lockoutSeconds', 210)
+    );
+
+    $this->postJson(route('login.store'), ['email' => $user->email, 'password' => 'password'])
+        ->assertTooManyRequests()
+        ->assertJsonPath('retry_after', 210);
+    $this->assertGuest();
+
+    $this->travel(211)->seconds();
+    $this->get(route('login'))->assertInertia(fn ($page) => $page
+        ->where('loginEmail', '')
+        ->where('lockoutSeconds', 0)
+    );
+});
+
 test('a login lock follows the same account after its email changes', function () {
     $user = User::factory()->create();
 

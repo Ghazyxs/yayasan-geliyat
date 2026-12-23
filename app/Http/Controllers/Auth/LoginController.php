@@ -30,16 +30,14 @@ class LoginController extends AuthenticatedSessionController
      */
     public static function lockoutState(Request $request): array
     {
-        $email = $request->old('email', $request->session()->get('login_email', ''));
+        $email = Cache::store('session')->get('login_email', '');
         $email = is_string($email) ? $email : '';
         // Saat halaman dibuka ulang, email berasal dari sesi, bukan query string.
         $key = app(LoginRateLimiter::class)->throttleKeyFor($request->duplicate([Fortify::username() => $email]));
         $seconds = self::remainingLockoutSeconds($key);
         $attempts = (int) RateLimiter::attempts(self::ATTEMPTS.$key);
 
-        if ($seconds > 0 || $attempts > 0) {
-            $request->session()->flash('login_email', $email);
-        } else {
+        if ($seconds === 0 && $attempts === 0) {
             $email = '';
         }
 
@@ -89,6 +87,8 @@ class LoginController extends AuthenticatedSessionController
                 return $this->lockedOutResponse($request, $lockedSeconds);
             }
 
+            Cache::store('session')->put('login_email', $request->input(Fortify::username()), self::LOCKOUT_SECONDS);
+
             if ($request->expectsJson() && ! $request->header('X-Inertia')) {
                 return $response;
             }
@@ -102,6 +102,7 @@ class LoginController extends AuthenticatedSessionController
         }
 
         RateLimiter::clear(self::ATTEMPTS.$key);
+        Cache::store('session')->forget('login_email');
 
         return $response;
     }
@@ -135,6 +136,7 @@ class LoginController extends AuthenticatedSessionController
      */
     private function lockedOutResponse(Request $request, int $seconds): RedirectResponse|Response
     {
+        Cache::store('session')->put('login_email', $request->input(Fortify::username()), $seconds);
         $minutes = (int) ceil($seconds / 60);
         $message = "Terlalu banyak percobaan login gagal. Silakan coba lagi dalam {$minutes} menit.";
 
