@@ -28,6 +28,7 @@ beforeEach(function () {
     Mail::fake();
     config([
         'services.midtrans.server_key' => 'test-server-key',
+        'services.midtrans.signature_secret_key' => 'test-signature-secret-key',
         'services.midtrans.client_key' => 'test-client-key',
         'services.midtrans.is_production' => false,
     ]);

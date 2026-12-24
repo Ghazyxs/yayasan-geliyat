@@ -32,7 +32,9 @@ class MidtransService
 
     public function isConfigured(): bool
     {
-        return filled($this->serverKey()) && filled($this->clientKey());
+        return filled($this->serverKey())
+            && filled($this->clientKey())
+            && filled($this->signatureSecretKey());
     }
 
     public function isProduction(): bool
@@ -69,7 +71,7 @@ class MidtransService
     public function createSnapTransaction(Donasi $donasi): array
     {
         if (! $this->isConfigured()) {
-            throw new MidtransException('Midtrans credentials (Server Key / Client Key) belum dikonfigurasi.');
+            throw new MidtransException('Midtrans credentials (Server Key / Client Key / Signature Secret Key) belum dikonfigurasi.');
         }
 
         $payload = [
@@ -223,13 +225,13 @@ class MidtransService
 
     /**
      * Verifikasi signature_key HTTP Notification:
-     * SHA512(order_id + status_code + gross_amount + ServerKey).
+     * SHA512(order_id + status_code + gross_amount + SignatureSecretKey).
      *
      * @param  array<string, mixed>  $payload
      */
     public function verifySignature(array $payload): bool
     {
-        $serverKey = $this->serverKey();
+        $signatureSecretKey = $this->signatureSecretKey();
 
         foreach (['order_id', 'status_code', 'gross_amount', 'signature_key'] as $field) {
             if (! isset($payload[$field]) || ! is_scalar($payload[$field])) {
@@ -237,13 +239,13 @@ class MidtransService
             }
         }
 
-        if ($serverKey === null) {
+        if ($signatureSecretKey === null) {
             return false;
         }
 
         $expected = hash(
             'sha512',
-            $payload['order_id'].$payload['status_code'].$payload['gross_amount'].$serverKey
+            $payload['order_id'].$payload['status_code'].$payload['gross_amount'].$signatureSecretKey
         );
 
         return hash_equals($expected, (string) $payload['signature_key']);
@@ -262,6 +264,13 @@ class MidtransService
         $key = config('services.midtrans.server_key');
 
         return is_string($key) && $key !== '' ? $key : null;
+    }
+
+    private function signatureSecretKey(): ?string
+    {
+        $key = config('services.midtrans.signature_secret_key');
+
+        return is_string($key) && trim($key) !== '' ? $key : null;
     }
 
     private function snapBaseUrl(): string
