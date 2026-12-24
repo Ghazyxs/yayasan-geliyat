@@ -96,16 +96,23 @@ jobs:
           TEST_EMAIL: ${{ inputs.test_email }}
         run: python3 .github/scripts/monitor_email.py decide
       - name: Kirim email melalui SMTP Hostinger
+        id: smtp
         if: steps.decision.outputs.event != ''
         env:
           SMTP_PASSWORD: ${{ secrets.SMTP_PASSWORD }}
           FAILED_PATHS: ${{ needs.confirm.outputs.failed }}
           EVENT: ${{ steps.decision.outputs.event }}
-        run: python3 .github/scripts/monitor_email.py send
-      - name: Catat status setelah SMTP menerima email
-        if: steps.decision.outputs.event == 'down' || steps.decision.outputs.event == 'up'
+        run: |
+          if ! python3 .github/scripts/monitor_email.py send; then
+            echo error > receipt.txt
+            exit 1
+          fi
+      - name: Catat status atau jeda saat SMTP gagal
+        if: >-
+          !cancelled() && (steps.smtp.outcome == 'failure' ||
+          (steps.smtp.outcome == 'success' && steps.decision.outputs.event != 'test'))
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: geliyat-notified-${{ steps.decision.outputs.event }}
+          name: geliyat-notified-${{ steps.smtp.outcome == 'failure' && 'error' || steps.decision.outputs.event }}
           path: receipt.txt
           if-no-files-found: error

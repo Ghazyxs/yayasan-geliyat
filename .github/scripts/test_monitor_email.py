@@ -1,9 +1,10 @@
 import json
 import smtplib
 import unittest
+from datetime import datetime, timezone
 from unittest.mock import patch
 
-from monitor_email import decide, send
+from monitor_email import decide, last_status, send
 
 
 def receipt(status, number, branch="main"):
@@ -13,6 +14,15 @@ def receipt(status, number, branch="main"):
 
 
 class EmailTest(unittest.TestCase):
+    def test_backoff_does_not_replace_delivery_receipt(self):
+        failure = receipt("error", 2)
+        events = [failure, receipt("down", 1)]
+        failure["created_at"] = "2020-01-01T00:00:00Z"
+        self.assertEqual(last_status(events, "1"), "down")
+        failure["created_at"] = datetime.now(timezone.utc).isoformat()
+        with self.assertRaises(SystemExit):
+            last_status(events, "1")
+
     @patch.dict("os.environ", GITHUB_REPOSITORY="org/repo", GITHUB_REPOSITORY_ID="1")
     @patch("monitor_email.subprocess.check_output")
     def test_incident_and_recovery(self, api):

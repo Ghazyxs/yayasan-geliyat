@@ -16,13 +16,19 @@ PAGES = {"/": "Beranda", "/donasi": "Donasi", "/up": "Kesehatan aplikasi"}
 
 
 def last_status(artifacts, repo_id):
-    receipts = [
-        item for item in artifacts
-        if item["name"] in ("geliyat-notified-up", "geliyat-notified-down")
-        and not item["expired"]
-        and item["workflow_run"]["head_branch"] == "main"
-        and str(item["workflow_run"]["head_repository_id"]) == repo_id
-    ]
+    receipts = []
+    for item in artifacts:
+        if not item["name"].startswith("geliyat-notified-") or item["expired"]:
+            continue
+        run = item["workflow_run"]
+        if run["head_branch"] != "main" or str(run["head_repository_id"]) != repo_id:
+            continue
+        if item["name"] == "geliyat-notified-error":
+            when = datetime.fromisoformat(item["created_at"].replace("Z", "+00:00"))
+            if datetime.now(timezone.utc) - when < timedelta(hours=1):
+                raise SystemExit("SMTP gagal sebelumnya. Tunda pengiriman otomatis selama satu jam.")
+        elif item["name"] in ("geliyat-notified-up", "geliyat-notified-down"):
+            receipts.append(item)
     if not receipts:
         return "up"
     latest = max(receipts, key=lambda item: (item["created_at"], item["id"]))
