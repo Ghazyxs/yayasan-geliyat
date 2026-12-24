@@ -1,0 +1,38 @@
+name: Simulasi kebijakan Dependabot
+
+on:
+  workflow_run:
+    workflows: [tests]
+    types: [completed]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+  pull-requests: read
+  vulnerability-alerts: read
+
+jobs:
+  evaluate:
+    if: >-
+      github.ref == 'refs/heads/main' &&
+      vars.DEPENDABOT_MODE == 'dry-run' &&
+      (github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.event == 'pull_request' &&
+      startsWith(github.event.workflow_run.head_branch, 'dependabot/')))
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      # Only trusted policy code from main. Never run PR code or download CI artifacts.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          sparse-checkout: .github/scripts
+          persist-credentials: false
+      - name: Uji kebijakan
+        run: python3 -m unittest discover -s .github/scripts -p 'test_dependabot*.py'
+      - name: Laporkan keputusan tanpa mengubah PR
+        env:
+          GH_TOKEN: ${{ github.token }}
+          HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
+        run: python3 .github/scripts/dependabot_dry_run.py
