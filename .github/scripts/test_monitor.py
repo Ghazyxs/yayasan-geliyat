@@ -20,7 +20,7 @@ class MonitorTest(unittest.TestCase):
         run.return_value.returncode = 28
         self.assertTrue(check("/up"))
 
-    @patch.dict("os.environ", {"GITHUB_STEP_SUMMARY": ""})
+    @patch.dict("os.environ", {"GITHUB_STEP_SUMMARY": "", "GITHUB_OUTPUT": ""})
     @patch("monitor.time.sleep")
     @patch("monitor.check")
     def test_retry_and_report_failure(self, probe, sleep):

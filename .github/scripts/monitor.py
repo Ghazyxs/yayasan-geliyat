@@ -40,7 +40,7 @@ def check(path):
 
 def main():
     lines = ["## Status website Geliyat", ""]
-    failed = False
+    failed = []
     for path in PAGES:
         for attempt in range(1, 4):
             error = check(path)
@@ -48,12 +48,16 @@ def main():
                 break
             if attempt < 3:
                 time.sleep(10)
-        failed |= bool(error)
+        if error:
+            failed.append(path)
         lines.append(f"- `{path}`: {error or 'OK'} (percobaan {attempt})")
     report = "\n".join(lines)
     print(report)
     if os.getenv("GITHUB_STEP_SUMMARY"):
         Path(os.environ["GITHUB_STEP_SUMMARY"]).write_text(report, encoding="utf-8")
+    if os.getenv("GITHUB_OUTPUT"):
+        with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:
+            print("failed=" + ",".join(failed), file=output)
     # Exit 2 requests a second probe. A script error (exit 1) must fail immediately.
     return 2 if failed else 0
 

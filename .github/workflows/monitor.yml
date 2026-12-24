@@ -4,11 +4,22 @@ on:
   schedule:
     - cron: '7,22,37,52 * * * *'
   workflow_dispatch:
+    inputs:
+      test_email:
+        description: Kirim satu email uji ke admin tanpa mengubah status gangguan
+        type: boolean
+        default: false
   pull_request:
     paths:
       - .github/workflows/monitor.yml
       - .github/scripts/monitor.py
       - .github/scripts/test_monitor.py
+      - .github/scripts/monitor_email.py
+      - .github/scripts/test_monitor_email.py
+
+concurrency:
+  group: monitor-${{ github.ref }}
+  cancel-in-progress: false
 
 permissions:
   contents: read
@@ -27,7 +38,7 @@ jobs:
           persist-credentials: false
           sparse-checkout: .github/scripts
       - name: Uji deteksi gangguan
-        run: python3 -m unittest discover -s .github/scripts -p test_monitor.py
+        run: python3 -m unittest discover -s .github/scripts -p 'test_monitor*.py'
       - name: Periksa website publik
         id: probe
         run: |
@@ -45,10 +56,56 @@ jobs:
     if: needs.check.outputs.retry == 'true' || github.event_name == 'pull_request'
     runs-on: ubuntu-latest
     timeout-minutes: 5
+    outputs:
+      failed: ${{ steps.probe.outputs.failed }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
           sparse-checkout: .github/scripts
       - name: Konfirmasi gangguan dari runner baru
+        id: probe
         run: python3 .github/scripts/monitor.py
+
+  notify:
+    needs: [check, confirm]
+    if: >-
+      !cancelled() && github.ref == 'refs/heads/main' &&
+      (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') &&
+      needs.check.result == 'success' &&
+      (needs.check.outputs.retry != 'true' || needs.confirm.result == 'success' ||
+      (needs.confirm.result == 'failure' && needs.confirm.outputs.failed != ''))
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    permissions:
+      contents: read
+      actions: read
+    environment:
+      name: monitoring-email
+      deployment: false
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: .github/scripts
+      - name: Tentukan perubahan status
+        id: decision
+        env:
+          GH_TOKEN: ${{ github.token }}
+          FAILED_PATHS: ${{ needs.confirm.outputs.failed }}
+          TEST_EMAIL: ${{ inputs.test_email }}
+        run: python3 .github/scripts/monitor_email.py decide
+      - name: Kirim email melalui SMTP Hostinger
+        if: steps.decision.outputs.event != ''
+        env:
+          SMTP_PASSWORD: ${{ secrets.SMTP_PASSWORD }}
+          FAILED_PATHS: ${{ needs.confirm.outputs.failed }}
+          EVENT: ${{ steps.decision.outputs.event }}
+        run: python3 .github/scripts/monitor_email.py send
+      - name: Catat status setelah SMTP menerima email
+        if: steps.decision.outputs.event == 'down' || steps.decision.outputs.event == 'up'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: geliyat-notified-${{ steps.decision.outputs.event }}
+          path: receipt.txt
+          if-no-files-found: error
