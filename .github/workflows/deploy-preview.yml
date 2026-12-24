@@ -37,7 +37,7 @@ jobs:
       - name: Install sshpass
         run: sudo apt-get update && sudo apt-get install -y sshpass
 
-      - name: Configure trusted Hostinger SSH host key
+      - name: Configure Hostinger SSH connection
         env:
           SSH_KNOWN_HOSTS: ${{ secrets.SSH_KNOWN_HOSTS }}
         run: |
@@ -48,6 +48,14 @@ jobs:
           umask 077
           mkdir -p "$HOME/.ssh"
           printf '%s\n' "$SSH_KNOWN_HOSTS" > "$HOME/.ssh/geliyat_known_hosts"
+          # Retry only TCP connection setup. Never replay the remote deployment script.
+          cat > "$HOME/.ssh/geliyat_config" <<'CONFIG'
+          ConnectTimeout 10
+          ConnectionAttempts 3
+          StrictHostKeyChecking yes
+          UserKnownHostsFile ~/.ssh/geliyat_known_hosts
+          GlobalKnownHostsFile /dev/null
+          CONFIG
 
       - name: Verify Hostinger SSH connection
         if: github.event_name == 'workflow_dispatch' && inputs.mode != 'deploy'
@@ -57,11 +65,7 @@ jobs:
           SSH_PORT: ${{ secrets.SSH_PORT }}
           SSH_USER: ${{ secrets.SSH_USER }}
         run: |
-          sshpass -e ssh -T -p "$SSH_PORT" \
-            -o ConnectTimeout=10 \
-            -o StrictHostKeyChecking=yes \
-            -o "UserKnownHostsFile=$HOME/.ssh/geliyat_known_hosts" \
-            -o GlobalKnownHostsFile=/dev/null \
+          sshpass -e ssh -F "$HOME/.ssh/geliyat_config" -T -p "$SSH_PORT" \
             "$SSH_USER@$SSH_HOST" 'test -d "$HOME/domains/geliyat.or.id/laravel-dev"'
 
       - name: Checkout code
@@ -111,10 +115,7 @@ jobs:
           SSH_PORT: ${{ secrets.SSH_PORT }}
           SSH_USER: ${{ secrets.SSH_USER }}
         run: |
-          sshpass -e ssh -p "$SSH_PORT" \
-            -o StrictHostKeyChecking=yes \
-            -o "UserKnownHostsFile=$HOME/.ssh/geliyat_known_hosts" \
-            -o GlobalKnownHostsFile=/dev/null \
+          sshpass -e ssh -F "$HOME/.ssh/geliyat_config" -p "$SSH_PORT" \
             "$SSH_USER@$SSH_HOST" "bash -s -- '$DEPLOY_SHA'" <<'REMOTE'
           set -e
           deploy_sha="$1"
@@ -151,6 +152,6 @@ jobs:
           SSH_USER: ${{ secrets.SSH_USER }}
         run: |
           sshpass -e rsync -avz --delete \
-            -e "ssh -p $SSH_PORT -o StrictHostKeyChecking=yes -o UserKnownHostsFile='$HOME/.ssh/geliyat_known_hosts' -o GlobalKnownHostsFile=/dev/null" \
+            -e "ssh -F '$HOME/.ssh/geliyat_config' -p $SSH_PORT" \
             public/build/ \
             "$SSH_USER@$SSH_HOST:~/domains/geliyat.or.id/laravel-dev/public/build/"
