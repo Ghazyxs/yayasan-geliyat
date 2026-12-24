@@ -4,10 +4,30 @@ updates:
     directory: "/"
     schedule:
       interval: "weekly"
+    groups:
+      composer-rutin:
+        patterns: ["*"]
+        update-types: ["minor", "patch"]
+      composer-keamanan:
+        applies-to: security-updates
+        patterns: ["*"]
   - package-ecosystem: "npm"
     directory: "/"
     schedule:
       interval: "weekly"
+    # Sesuaikan tipe Node dengan versi yang dipakai CI.
+    ignore:
+      - dependency-name: "@types/node"
+        update-types: ["version-update:semver-major"]
+    groups:
+      vite-plus:
+        patterns: ["vite-plus", "vite", "@voidzero-dev/vite-plus-core"]
+      npm-rutin:
+        patterns: ["*"]
+        update-types: ["minor", "patch"]
+      npm-keamanan:
+        applies-to: security-updates
+        patterns: ["*"]
   - package-ecosystem: "github-actions"
     directory: "/"
     schedule:
