@@ -118,6 +118,8 @@ jobs:
             "$SSH_USER@$SSH_HOST" "bash -s -- '$DEPLOY_SHA'" <<'REMOTE'
           set -e
           deploy_sha="$1"
+          composer="$HOME/.local/bin/composer-2.11.4.phar"
+          printf '%s  %s\n' '564e8ef1c09f08d3e3244b652e61379ee5153a8ea014debce0490ac9f81ec8de' "$composer" | sha256sum -c -
           cd ~/domains/geliyat.or.id/laravel-dev
           git fetch --no-tags origin "$deploy_sha"
           maintenance=storage/framework/deploy-maintenance
@@ -129,7 +131,7 @@ jobs:
           fi
           git reset --hard "$deploy_sha"
           test "$(git rev-parse HEAD)" = "$deploy_sha"
-          /opt/alt/php84/usr/bin/php /usr/local/bin/composer install --no-dev --optimize-autoloader --no-scripts --no-interaction
+          /opt/alt/php84/usr/bin/php "$composer" install --no-dev --optimize-autoloader --no-scripts --no-interaction
           /opt/alt/php84/usr/bin/php artisan package:discover --ansi
           /opt/alt/php84/usr/bin/php artisan migrate --force
           /opt/alt/php84/usr/bin/php artisan optimize
