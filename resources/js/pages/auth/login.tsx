@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Form, Head, Link, usePage } from '@inertiajs/react';
+import { Form, Head, Link, router, usePage } from '@inertiajs/react';
 import {
     ArrowLeft,
     CheckCircle2,
@@ -54,20 +54,37 @@ export default function Login({
     const [secondsLeft, setSecondsLeft] = useState(lockoutSeconds);
 
     useEffect(() => {
-        setSecondsLeft(lockoutSeconds);
-    }, [lockoutSeconds, loginEmail]);
+        const refreshLock = () => {
+            router.reload({ only: ['loginEmail', 'lockoutSeconds'] });
+        };
+        window.addEventListener('online', refreshLock);
+
+        return () => window.removeEventListener('online', refreshLock);
+    }, []);
 
     useEffect(() => {
-        if (secondsLeft <= 0) {
+        setSecondsLeft(lockoutSeconds);
+        if (lockoutSeconds <= 0) {
             return;
         }
 
-        const timer = window.setInterval(() => {
-            setSecondsLeft((prev) => (prev > 1 ? prev - 1 : 0));
-        }, 1000);
+        // Browser bisa menunda interval saat tab berada di latar belakang.
+        const deadline = Date.now() + lockoutSeconds * 1000;
+        const update = () => {
+            const remaining = Math.ceil((deadline - Date.now()) / 1000);
+            setSecondsLeft(Math.max(0, remaining));
+            if (remaining <= 0) {
+                window.clearInterval(timer);
+            }
+        };
+        const timer = window.setInterval(update, 1000);
+        document.addEventListener('visibilitychange', update);
 
-        return () => window.clearInterval(timer);
-    }, [secondsLeft > 0]);
+        return () => {
+            window.clearInterval(timer);
+            document.removeEventListener('visibilitychange', update);
+        };
+    }, [lockoutSeconds, loginEmail]);
 
     const sameEmail = email.trim().toLowerCase() === loginEmail.toLowerCase();
     const isLockedOut = secondsLeft > 0 && sameEmail;

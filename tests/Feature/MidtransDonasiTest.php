@@ -20,6 +20,7 @@ use Inertia\Testing\AssertableInertia as Assert;
 beforeEach(function () {
     Http::preventStrayRequests();
     Config::set('services.midtrans.server_key', 'SB-Mid-server-TESTKEY123456');
+    Config::set('services.midtrans.signature_secret_key', 'SB-Mid-signature-TESTKEY789012');
     Config::set('services.midtrans.client_key', 'SB-Mid-client-TESTKEY123456');
     Config::set('services.midtrans.is_production', false);
 
@@ -40,9 +41,9 @@ beforeEach(function () {
     );
 });
 
-function generateMidtransSignature(string $orderId, string $statusCode, string $grossAmount, string $serverKey): string
+function generateMidtransSignature(string $orderId, string $statusCode, string $grossAmount, string $signatureSecretKey): string
 {
-    return hash('sha512', $orderId.$statusCode.$grossAmount.$serverKey);
+    return hash('sha512', $orderId.$statusCode.$grossAmount.$signatureSecretKey);
 }
 
 function fakeMidtransStatus(Donasi $donasi, string $status, array $fields = []): void
@@ -145,10 +146,10 @@ function snapSubmissionWithProof(): array
     ];
 }
 
-test('missing Snap credentials fail before saving any donor data', function () {
+test('missing Snap credentials fail before saving any donor data', function (string $credential) {
     Storage::fake('local');
     Mail::fake();
-    Config::set('services.midtrans.server_key', null);
+    Config::set('services.midtrans.'.$credential, null);
 
     $this->postJson(route('donasi.store'), snapSubmissionWithProof())->assertStatus(503)
         ->assertJsonMissingPath('invoice_url');
@@ -157,7 +158,7 @@ test('missing Snap credentials fail before saving any donor data', function () {
     Mail::assertNothingSent();
     expect(Donasi::count())->toBe(0)
         ->and(Storage::disk('local')->allFiles())->toBeEmpty();
-});
+})->with(['server_key', 'signature_secret_key']);
 
 test('a definite Snap rejection leaves no donation, upload, payment link or success message', function (int $code, string $error) {
     Storage::fake('local');
@@ -304,10 +305,10 @@ test('midtrans webhook settlement updates donation to verified without posting t
         'status_verifikasi' => Donasi::STATUS_MENUNGGU,
     ]);
 
-    $serverKey = config('services.midtrans.server_key');
+    $signatureSecretKey = config('services.midtrans.signature_secret_key');
     $statusCode = '200';
     $grossAmount = '100000.00';
-    $signatureKey = generateMidtransSignature($donasi->kode_donasi, $statusCode, $grossAmount, $serverKey);
+    $signatureKey = generateMidtransSignature($donasi->kode_donasi, $statusCode, $grossAmount, $signatureSecretKey);
 
     $webhookPayload = [
         'order_id' => $donasi->kode_donasi,
@@ -355,10 +356,10 @@ test('midtrans webhook is idempotent against repeated notifications and prevents
         'status_verifikasi' => Donasi::STATUS_MENUNGGU,
     ]);
 
-    $serverKey = config('services.midtrans.server_key');
+    $signatureSecretKey = config('services.midtrans.signature_secret_key');
     $statusCode = '200';
     $grossAmount = '25000.00';
-    $signatureKey = generateMidtransSignature($donasi->kode_donasi, $statusCode, $grossAmount, $serverKey);
+    $signatureKey = generateMidtransSignature($donasi->kode_donasi, $statusCode, $grossAmount, $signatureSecretKey);
 
     $webhookPayload = [
         'order_id' => $donasi->kode_donasi,
@@ -400,7 +401,7 @@ test('midtrans webhook is idempotent against repeated notifications and prevents
 });
 
 test('midtrans webhook handles pending, expire, cancel, and deny correctly', function () {
-    $serverKey = config('services.midtrans.server_key');
+    $signatureSecretKey = config('services.midtrans.signature_secret_key');
 
     // 1. Pending
     $donasiPending = Donasi::create([
@@ -415,7 +416,7 @@ test('midtrans webhook handles pending, expire, cancel, and deny correctly', fun
     ]);
 
     fakeMidtransStatus($donasiPending, 'pending', ['status_code' => '201']);
-    $sigPending = generateMidtransSignature($donasiPending->kode_donasi, '201', '15000.00', $serverKey);
+    $sigPending = generateMidtransSignature($donasiPending->kode_donasi, '201', '15000.00', $signatureSecretKey);
     $this->postJson(route('midtrans.webhook'), [
         'order_id' => $donasiPending->kode_donasi,
         'status_code' => '201',
@@ -439,7 +440,7 @@ test('midtrans webhook handles pending, expire, cancel, and deny correctly', fun
         'status_verifikasi' => Donasi::STATUS_MENUNGGU,
     ]);
 
-    $sigExpire = generateMidtransSignature($donasiExpire->kode_donasi, '200', '20000.00', $serverKey);
+    $sigExpire = generateMidtransSignature($donasiExpire->kode_donasi, '200', '20000.00', $signatureSecretKey);
     $expirePayload = [
         'order_id' => $donasiExpire->kode_donasi,
         'status_code' => '200',
@@ -471,7 +472,7 @@ test('midtrans webhook handles pending, expire, cancel, and deny correctly', fun
     ]);
 
     fakeMidtransStatus($donasiCancel, 'cancel');
-    $sigCancel = generateMidtransSignature($donasiCancel->kode_donasi, '200', '10000.00', $serverKey);
+    $sigCancel = generateMidtransSignature($donasiCancel->kode_donasi, '200', '10000.00', $signatureSecretKey);
     $this->postJson(route('midtrans.webhook'), [
         'order_id' => $donasiCancel->kode_donasi,
         'status_code' => '200',
@@ -496,7 +497,7 @@ test('midtrans webhook handles pending, expire, cancel, and deny correctly', fun
     ]);
 
     fakeMidtransStatus($donasiDeny, 'deny', ['status_code' => '202']);
-    $sigDeny = generateMidtransSignature($donasiDeny->kode_donasi, '202', '5000.00', $serverKey);
+    $sigDeny = generateMidtransSignature($donasiDeny->kode_donasi, '202', '5000.00', $signatureSecretKey);
     $this->postJson(route('midtrans.webhook'), [
         'order_id' => $donasiDeny->kode_donasi,
         'status_code' => '202',
@@ -564,10 +565,10 @@ test('midtrans settlement for orang tua asuh verifies donation without posting t
         'status_verifikasi' => Donasi::STATUS_MENUNGGU,
     ]);
 
-    $serverKey = config('services.midtrans.server_key');
+    $signatureSecretKey = config('services.midtrans.signature_secret_key');
     $statusCode = '200';
     $grossAmount = '100000.00';
-    $signatureKey = generateMidtransSignature($donasi->kode_donasi, $statusCode, $grossAmount, $serverKey);
+    $signatureKey = generateMidtransSignature($donasi->kode_donasi, $statusCode, $grossAmount, $signatureSecretKey);
 
     fakeMidtransStatus($donasi, 'settlement', ['payment_type' => 'bca_va']);
     $this->postJson(route('midtrans.webhook'), [
@@ -925,7 +926,7 @@ test('cleanup records a settled payment even if Laravel still showed pending at 
         'payment_type' => 'qris',
         'status_code' => '200',
         'gross_amount' => '25000.00',
-        'signature_key' => generateMidtransSignature($donasi->kode_donasi, '200', '25000.00', config('services.midtrans.server_key')),
+        'signature_key' => generateMidtransSignature($donasi->kode_donasi, '200', '25000.00', config('services.midtrans.signature_secret_key')),
     ])->assertOk();
 
     expect($donasi->refresh()->status_verifikasi)->toBe(Donasi::STATUS_TERVERIFIKASI)
@@ -1039,11 +1040,25 @@ function signedMidtransNotification(Donasi $donasi): array
         'order_id' => $donasi->kode_donasi,
         'status_code' => '200',
         'gross_amount' => $amount,
-        'signature_key' => generateMidtransSignature($donasi->kode_donasi, '200', $amount, config('services.midtrans.server_key')),
+        'signature_key' => generateMidtransSignature($donasi->kode_donasi, '200', $amount, config('services.midtrans.signature_secret_key')),
         'transaction_status' => 'settlement',
         'fraud_status' => 'accept',
     ];
 }
+
+test('midtrans webhook rejects a server key signature even if the signature secret is missing', function (?string $secret) {
+    $donasi = pendingDonationPastLocalDeadline();
+    $notice = signedMidtransNotification($donasi);
+    $notice['signature_key'] = generateMidtransSignature(
+        $notice['order_id'], $notice['status_code'], $notice['gross_amount'], config('services.midtrans.server_key')
+    );
+    Config::set('services.midtrans.signature_secret_key', $secret);
+
+    $this->postJson(route('midtrans.webhook'), $notice)->assertUnauthorized();
+
+    Http::assertNothingSent();
+    expect($donasi->refresh()->status_verifikasi)->toBe(Donasi::STATUS_MENUNGGU);
+})->with(['different secret', null, '']);
 
 test('both webhook routes use the current provider status even when a signed notification says paid', function (string $path) {
     Mail::fake();
@@ -1054,6 +1069,7 @@ test('both webhook routes use the current provider status even when a signed not
 
     Http::assertSentCount(1);
     Http::assertSent(fn ($request) => $request->method() === 'GET'
+        && $request->hasHeader('Authorization', 'Basic '.base64_encode(config('services.midtrans.server_key').':'))
         && $request->url() === 'https://api.sandbox.midtrans.com/v2/'.$donasi->kode_donasi.'/status');
     expect($donasi->refresh()->status_verifikasi)->toBe(Donasi::STATUS_MENUNGGU)
         ->and($donasi->midtrans_transaction_status)->toBe('pending')
@@ -1135,7 +1151,7 @@ test('expire webhook reconciles with Midtrans instead of deleting an already set
 
 test('midtrans webhook rejects mismatched gross_amount and marks refunded donations as dibatalkan', function () {
     Mail::fake();
-    $serverKey = (string) config('services.midtrans.server_key');
+    $signatureSecretKey = (string) config('services.midtrans.signature_secret_key');
 
     $donasi = Donasi::create([
         'kode_donasi' => 'DON-20261207-AMT001',
@@ -1153,7 +1169,7 @@ test('midtrans webhook rejects mismatched gross_amount and marks refunded donati
         'order_id' => $donasi->kode_donasi,
         'status_code' => '200',
         'gross_amount' => '1000.00',
-        'signature_key' => generateMidtransSignature($donasi->kode_donasi, '200', '1000.00', $serverKey),
+        'signature_key' => generateMidtransSignature($donasi->kode_donasi, '200', '1000.00', $signatureSecretKey),
         'transaction_status' => 'settlement',
         'payment_type' => 'qris',
     ])->assertUnprocessable();
@@ -1172,7 +1188,7 @@ test('midtrans webhook rejects mismatched gross_amount and marks refunded donati
         'order_id' => $donasi->kode_donasi,
         'status_code' => '200',
         'gross_amount' => '100000.00',
-        'signature_key' => generateMidtransSignature($donasi->kode_donasi, '200', '100000.00', $serverKey),
+        'signature_key' => generateMidtransSignature($donasi->kode_donasi, '200', '100000.00', $signatureSecretKey),
         'transaction_status' => 'settlement',
         'payment_type' => 'qris',
     ])->assertOk();
@@ -1184,7 +1200,7 @@ test('midtrans webhook rejects mismatched gross_amount and marks refunded donati
         'order_id' => $donasi->kode_donasi,
         'status_code' => '200',
         'gross_amount' => '100000.00',
-        'signature_key' => generateMidtransSignature($donasi->kode_donasi, '200', '100000.00', $serverKey),
+        'signature_key' => generateMidtransSignature($donasi->kode_donasi, '200', '100000.00', $signatureSecretKey),
         'transaction_status' => 'refund',
         'payment_type' => 'qris',
     ])->assertOk();
