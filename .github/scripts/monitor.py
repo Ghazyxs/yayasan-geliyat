@@ -54,7 +54,8 @@ def main():
     print(report)
     if os.getenv("GITHUB_STEP_SUMMARY"):
         Path(os.environ["GITHUB_STEP_SUMMARY"]).write_text(report, encoding="utf-8")
-    return int(failed)
+    # Exit 2 requests a second probe. A script error (exit 1) must fail immediately.
+    return 2 if failed else 0
 
 
 if __name__ == "__main__":

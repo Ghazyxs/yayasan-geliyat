@@ -30,4 +30,4 @@ class MonitorTest(unittest.TestCase):
         sleep.assert_called_once_with(10)
         probe.side_effect = ["HTTP 503"] * 3 + [None, None]
         with patch("builtins.print"):
-            self.assertEqual(main(), 1)
+            self.assertEqual(main(), 2)

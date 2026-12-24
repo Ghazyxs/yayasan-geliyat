@@ -19,6 +19,8 @@ jobs:
     if: github.repository_id == '1439528467' && github.event.repository.visibility == 'public'
     runs-on: ubuntu-latest
     timeout-minutes: 5
+    outputs:
+      retry: ${{ steps.probe.outputs.retry }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -27,4 +29,26 @@ jobs:
       - name: Uji deteksi gangguan
         run: python3 -m unittest discover -s .github/scripts -p test_monitor.py
       - name: Periksa website publik
+        id: probe
+        run: |
+          if python3 .github/scripts/monitor.py; then
+            exit 0
+          else
+            status=$?
+            if [ "$status" -ne 2 ]; then exit "$status"; fi
+            echo "retry=true" >> "$GITHUB_OUTPUT"
+            echo "::warning::Pemeriksaan pertama gagal. Menunggu konfirmasi dari runner lain."
+          fi
+
+  confirm:
+    needs: check
+    if: needs.check.outputs.retry == 'true' || github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: .github/scripts
+      - name: Konfirmasi gangguan dari runner baru
         run: python3 .github/scripts/monitor.py
