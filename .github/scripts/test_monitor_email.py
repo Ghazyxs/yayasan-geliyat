@@ -4,7 +4,7 @@ import unittest
 from datetime import datetime, timezone
 from unittest.mock import patch
 
-from monitor_email import decide, last_status, send
+from monitor_email import decide, last_status, message, send
 
 
 def receipt(status, number, branch="main"):
@@ -14,6 +14,15 @@ def receipt(status, number, branch="main"):
 
 
 class EmailTest(unittest.TestCase):
+    def test_timeout_is_not_reported_as_confirmed_outage(self):
+        mail = message("down", "/up", {"/up": "Timeout (TCP)"})
+        self.assertIn("Timeout", mail["Subject"])
+        self.assertIn("TCP", mail.get_content())
+        self.assertIn("GitHub", mail.get_content())
+        mail = message("down", "/", {"/": "HTTP 503"}, "Hostinger")
+        self.assertIn("HTTP 503", mail.get_content())
+        self.assertIn("Hostinger", mail.get_content())
+
     def test_backoff_does_not_replace_delivery_receipt(self):
         failure = receipt("error", 2)
         events = [failure, receipt("down", 1)]
