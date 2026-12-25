@@ -16,6 +16,8 @@ on:
       - .github/scripts/test_monitor.py
       - .github/scripts/monitor_email.py
       - .github/scripts/test_monitor_email.py
+      - .github/scripts/monitor_hostinger.py
+      - .github/scripts/test_monitor_hostinger.py
 
 concurrency:
   group: monitor-${{ github.ref }}
@@ -32,6 +34,7 @@ jobs:
     timeout-minutes: 5
     outputs:
       retry: ${{ steps.probe.outputs.retry }}
+      details: ${{ steps.probe.outputs.details }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -58,6 +61,7 @@ jobs:
     timeout-minutes: 5
     outputs:
       failed: ${{ steps.probe.outputs.failed }}
+      details: ${{ steps.probe.outputs.details }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -65,6 +69,8 @@ jobs:
           sparse-checkout: .github/scripts
       - name: Konfirmasi gangguan dari runner baru
         id: probe
+        env:
+          FIRST_FAILURES: ${{ needs.check.outputs.retry == 'true' && needs.check.outputs.details || '' }}
         run: python3 .github/scripts/monitor.py
 
   notify:
@@ -100,6 +106,7 @@ jobs:
         if: steps.decision.outputs.event != ''
         env:
           SMTP_PASSWORD: ${{ secrets.SMTP_PASSWORD }}
+          FAILURE_DETAILS: ${{ needs.confirm.outputs.details }}
           FAILED_PATHS: ${{ needs.confirm.outputs.failed }}
           EVENT: ${{ steps.decision.outputs.event }}
         run: |

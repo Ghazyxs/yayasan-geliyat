@@ -48,7 +48,7 @@ def decide(failed, test):
     return current if previous != current else ""
 
 
-def message(event, failed):
+def message(event, failed, details=None, source="GitHub Actions"):
     mail = EmailMessage()
     mail["From"] = SENDER
     mail["To"] = RECIPIENT
@@ -56,24 +56,27 @@ def message(event, failed):
         subject = "UJI — Notifikasi pemantauan website"
         body = "Ini email uji dari pemantauan Geliyat. Tidak ada tindakan yang diperlukan."
     elif event == "down" and failed:
-        subject = "Gangguan akses website terdeteksi"
-        pages = ", ".join(PAGES[path] for path in failed.split(","))
-        body = (f"Pemeriksaan ulang geliyat.or.id gagal untuk: {pages}.\n"
-                "Mohon cek akses website dan hubungi penanggung jawab teknis jika masih bermasalah.")
+        details = details or {}
+        paths = failed.split(",")
+        subject = "Pemeriksaan website gagal"
+        if all(details.get(path, "").startswith("Timeout") for path in paths):
+            subject = "Timeout saat mengakses website"
+        pages = "\n".join(f"- {PAGES[path]}: {details.get(path, 'gagal')}" for path in paths)
+        body = (f"Dua pemeriksaan geliyat.or.id gagal. Hasil terakhir:\n{pages}\n\n"
+                "Gangguan bisa terbatas pada jaringan pemantau. Coba buka halaman tersebut "
+                "dari jaringan lain. Jika tetap gagal, hubungi penanggung jawab teknis.")
     elif event == "up" and not failed:
-        subject = "Website kembali dapat diakses"
-        body = "Beranda, halaman donasi, dan pemeriksaan kesehatan geliyat.or.id kembali normal."
+        subject = "Pemeriksaan website kembali normal"
+        body = "Pemantau berhasil mengakses beranda, halaman donasi, dan pemeriksaan kesehatan geliyat.or.id."
     else:
         raise ValueError("Status tidak sesuai")
     now = datetime.now(timezone(timedelta(hours=7)))
-    mail["Subject"] = "[Geliyat] " + subject
-    mail.set_content(f"{body}\n\nWaktu pemeriksaan: {now:%d-%m-%Y %H:%M} WIB\n")
+    mail["Subject"] = f"[Geliyat] [{source}] {subject}"
+    mail.set_content(f"{body}\n\nPemantau: {source}\nWaktu laporan: {now:%d-%m-%Y %H:%M} WIB\n")
     return mail
 
 
-def send(event, failed):
-    mail = message(event, failed)
-    password = os.environ.pop("SMTP_PASSWORD")
+def deliver(mail, password):
     if not password:
         raise SystemExit("SMTP_PASSWORD belum tersedia.")
     try:
@@ -83,6 +86,11 @@ def send(event, failed):
             smtp.send_message(mail)
     except OSError as error:
         raise SystemExit(f"Pengiriman SMTP gagal: {type(error).__name__}") from None
+
+
+def send(event, failed):
+    details = json.loads(os.getenv("FAILURE_DETAILS") or "{}")
+    deliver(message(event, failed, details), os.environ.pop("SMTP_PASSWORD"))
     if event != "test":
         Path("receipt.txt").write_text(event, encoding="utf-8")
 
