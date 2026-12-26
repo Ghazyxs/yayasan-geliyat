@@ -1,6 +1,7 @@
 """Notify only on confirmed changes. Never log SMTP replies or credentials."""
 import json
 import os
+import re
 import smtplib
 import ssl
 import subprocess
@@ -15,27 +16,27 @@ RECIPIENT = "admin@geliyat.or.id"
 PAGES = {"/": "Beranda", "/donasi": "Donasi", "/up": "Kesehatan aplikasi"}
 
 
-def last_status(artifacts, repo_id):
+def last_status(artifacts, repo_id, prefix="geliyat-notified-"):
     receipts = []
     for item in artifacts:
-        if not item["name"].startswith("geliyat-notified-") or item["expired"]:
+        if not item["name"].startswith(prefix) or item["expired"]:
             continue
+        status = re.sub(r"-[0-9]+$", "", item["name"].removeprefix(prefix))
         run = item["workflow_run"]
         if run["head_branch"] != "main" or str(run["head_repository_id"]) != repo_id:
             continue
-        if item["name"] == "geliyat-notified-error":
+        if status == "error":
             when = datetime.fromisoformat(item["created_at"].replace("Z", "+00:00"))
             if datetime.now(timezone.utc) - when < timedelta(hours=1):
                 raise SystemExit("SMTP gagal sebelumnya. Tunda pengiriman otomatis selama satu jam.")
-        elif item["name"] in ("geliyat-notified-up", "geliyat-notified-down"):
-            receipts.append(item)
+        elif status in ("up", "down"):
+            receipts.append((item["created_at"], item["id"], status))
     if not receipts:
         return "up"
-    latest = max(receipts, key=lambda item: (item["created_at"], item["id"]))
-    return latest["name"].removeprefix("geliyat-notified-")
+    return max(receipts)[2]
 
 
-def decide(failed, test):
+def decide(failed, test, prefix="geliyat-notified-"):
     if test:
         return "test"
     repo = os.environ["GITHUB_REPOSITORY"]
@@ -43,7 +44,7 @@ def decide(failed, test):
         "gh", "api", "--paginate", "--slurp", f"repos/{repo}/actions/artifacts?per_page=100",
     ], timeout=45))
     previous = last_status([a for page in pages for a in page["artifacts"]],
-                           os.environ["GITHUB_REPOSITORY_ID"])
+                           os.environ["GITHUB_REPOSITORY_ID"], prefix)
     current = "down" if failed else "up"
     return current if previous != current else ""
 

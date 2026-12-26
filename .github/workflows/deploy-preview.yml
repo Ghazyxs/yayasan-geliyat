@@ -28,6 +28,12 @@ jobs:
 
   deploy:
     needs: ci
+    outputs:
+      failed_stage: >-
+        ${{ steps.dependencies.outcome == 'failure' && 'composer' ||
+            steps.build.outcome == 'failure' && 'build' ||
+            steps.remote.outputs.failed_stage ||
+            steps.sync.outcome == 'failure' && 'sync' || 'setup' }}
     if: >-
       ${{ !cancelled() && (needs.ci.result == 'success' ||
         (needs.ci.result == 'skipped' && github.event_name == 'workflow_dispatch' && inputs.mode != 'deploy')) }}
@@ -91,6 +97,7 @@ jobs:
           cache: 'npm'
 
       - name: Install PHP dependencies for Vite/Wayfinder build
+        id: dependencies
         if: github.event_name == 'push' || inputs.mode == 'deploy'
         run: |
           composer install --no-interaction --prefer-dist --no-progress
@@ -98,6 +105,7 @@ jobs:
           php artisan key:generate
 
       - name: Build frontend assets
+        id: build
         if: github.event_name == 'push' || inputs.mode == 'deploy'
         env:
           APP_ENV: production
@@ -107,6 +115,7 @@ jobs:
           npm run build
 
       - name: Deploy code & database on Hostinger
+        id: remote
         if: github.event_name == 'push' || inputs.mode == 'deploy'
         env:
           DEPLOY_SHA: ${{ github.sha }}
@@ -116,7 +125,7 @@ jobs:
           SSH_USER: ${{ secrets.SSH_USER }}
         run: |
           sshpass -e ssh -F "$HOME/.ssh/geliyat_config" -p "$SSH_PORT" \
-            "$SSH_USER@$SSH_HOST" "bash -s -- '$DEPLOY_SHA'" <<'REMOTE'
+            "$SSH_USER@$SSH_HOST" "bash -s -- '$DEPLOY_SHA'" <<'REMOTE' || status=$?
           set -e
           deploy_sha="$1"
           composer="$HOME/.local/bin/composer-2.11.4.phar"
@@ -132,9 +141,9 @@ jobs:
           fi
           git reset --hard "$deploy_sha"
           test "$(git rev-parse HEAD)" = "$deploy_sha"
-          /opt/alt/php84/usr/bin/php "$composer" install --no-dev --optimize-autoloader --no-scripts --no-interaction
+          /opt/alt/php84/usr/bin/php "$composer" install --no-dev --optimize-autoloader --no-scripts --no-interaction || exit 91
           /opt/alt/php84/usr/bin/php artisan package:discover --ansi
-          /opt/alt/php84/usr/bin/php artisan migrate --force
+          /opt/alt/php84/usr/bin/php artisan migrate --force || exit 92
           /opt/alt/php84/usr/bin/php artisan optimize
           # Only reopen maintenance started by this workflow, including a successful retry.
           if [ -f "$maintenance" ]; then
@@ -142,8 +151,19 @@ jobs:
             rm -f "$maintenance"
           fi
           REMOTE
+          # Classify the single SSH attempt without replaying remote commands.
+          case "${status:-0}" in
+            0) exit 0 ;;
+            91) stage=composer ;;
+            92) stage=migration ;;
+            5|6|7|255) stage=ssh ;;
+            *) stage=remote ;;
+          esac
+          echo "failed_stage=$stage" >> "$GITHUB_OUTPUT"
+          exit "$status"
 
       - name: Sync built frontend assets to Hostinger
+        id: sync
         if: github.event_name == 'push' || inputs.mode == 'deploy'
         env:
           SSHPASS: ${{ secrets.SSH_PASSWORD }}
@@ -155,3 +175,53 @@ jobs:
             -e "ssh -F '$HOME/.ssh/geliyat_config' -p $SSH_PORT" \
             public/build/ \
             "$SSH_USER@$SSH_HOST:~/domains/geliyat.or.id/laravel-dev/public/build/"
+
+  notify-deployment:
+    needs: [ci, deploy]
+    if: >-
+      !cancelled() && github.ref == 'refs/heads/main' &&
+      (github.event_name == 'push' || inputs.mode == 'deploy') &&
+      (needs.ci.result == 'failure' || needs.deploy.result == 'failure' ||
+       (needs.ci.result == 'success' && needs.deploy.result == 'success'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    continue-on-error: true
+    permissions:
+      contents: read
+      actions: read
+    environment:
+      name: monitoring-email
+      deployment: false
+    env:
+      FAILED_STAGE: >-
+        ${{ needs.ci.result == 'failure' && 'ci' ||
+            needs.deploy.result == 'failure' && (needs.deploy.outputs.failed_stage || 'setup') || '' }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: .github/scripts
+      - name: Periksa perubahan status deployment
+        id: decision
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 .github/scripts/deploy_email.py decide
+      - name: Kirim peringatan atau pemulihan melalui SMTP Hostinger
+        id: smtp
+        if: steps.decision.outputs.event != ''
+        env:
+          SMTP_PASSWORD: ${{ secrets.SMTP_PASSWORD }}
+          EVENT: ${{ steps.decision.outputs.event }}
+        run: |
+          if ! python3 .github/scripts/deploy_email.py send; then
+            echo error > deploy-receipt.txt
+            exit 1
+          fi
+      - name: Catat hasil pengiriman deployment
+        if: >-
+          !cancelled() && (steps.smtp.outcome == 'success' || steps.smtp.outcome == 'failure')
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: geliyat-deploy-${{ steps.smtp.outcome == 'failure' && 'error' || steps.decision.outputs.event }}-${{ github.run_attempt }}
+          path: deploy-receipt.txt
+          if-no-files-found: error
