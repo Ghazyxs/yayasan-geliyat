@@ -12,7 +12,17 @@ class Seo
 {
     public const SITE_NAME = 'Yayasan Geliyat Mahdiesa Nahate';
 
-    public const DEFAULT_DESCRIPTION = 'Yayasan Geliyat Mahdiesa Nahate adalah lembaga sosial dan kemanusiaan yang mendampingi anak yatim melalui program pendidikan, keagamaan, kemanusiaan, pemberdayaan ekonomi, dan pengelolaan donasi transparan.';
+    private const SHORT_NAME = 'Geliyat';
+
+    public const DEFAULT_DESCRIPTION = 'Geliyat merupakan Gerakan Peduli Yatim yang berfokus pada pembinaan anak yatim di Ujungberung, Kota Bandung, melalui program sosial dan pendidikan.';
+
+    /** @var array<string, string> */
+    private const BIDANG_SUMMARIES = [
+        Bidang::PENDIDIKAN => 'Melalui BINAYA (Bina Anak Yatim), Geliyat mendampingi anak yatim di Ujungberung dalam belajar dan mengembangkan potensi mereka.',
+        Bidang::KEAGAMAAN => 'Geliyat membimbing anak yatim dalam membaca Al-Qur’an dan menerapkan ajaran Islam dalam keseharian. Ibu yatim juga mengikuti pembinaan keagamaan.',
+        Bidang::KEMANUSIAAN => 'Geliyat mendampingi anak yatim dan keluarganya di lima kelurahan di Ujungberung melalui santunan rutin dan bantuan kebutuhan dasar.',
+        Bidang::EKONOMI => 'Geliyat membantu ibu yatim mengembangkan keterampilan dan memperoleh pendampingan usaha untuk mendukung kemandirian ekonomi keluarga.',
+    ];
 
     public const DEFAULT_IMAGE = '/images/hero-cover.jpg';
 
@@ -52,7 +62,7 @@ class Seo
 
         return match ($routeName) {
             'home' => self::build(
-                title: self::SITE_NAME.' — Peduli, Membina, Memberdayakan Anak Yatim',
+                title: self::SITE_NAME.' | Gerakan Peduli Yatim',
                 description: self::DEFAULT_DESCRIPTION,
                 canonical: $baseUrl.'/',
                 baseUrl: $baseUrl,
@@ -62,48 +72,48 @@ class Seo
                 ],
             ),
             'profil' => self::build(
-                title: 'Profil Yayasan - '.self::SITE_NAME,
-                description: 'Mengenal visi, misi, sejarah, dan legalitas Yayasan Geliyat Mahdiesa Nahate dalam mendampingi dan memberdayakan anak yatim secara amanah dan transparan.',
+                title: 'Profil '.self::SITE_NAME.' | Bandung',
+                description: 'Kenali sejarah, visi, dan misi Geliyat serta awal mula Gerakan Peduli Yatim di Kecamatan Ujungberung, Kota Bandung.',
                 canonical: $baseUrl.'/profil',
                 baseUrl: $baseUrl,
                 jsonLd: [self::organizationSchema($baseUrl)],
             ),
             'profil-pimpinan' => self::build(
-                title: 'Profil Pimpinan & Pengurus - '.self::SITE_NAME,
-                description: 'Susunan pimpinan, pembina, pengawas, dan pengurus Yayasan Geliyat Mahdiesa Nahate yang mengelola program santunan dan pembinaan anak yatim.',
+                title: 'Pembina, Pengawas, dan Pengurus | '.self::SITE_NAME,
+                description: 'Kenali para pembina, pengawas, dan pengurus Yayasan Geliyat Mahdiesa Nahate beserta peran mereka dalam mengelola yayasan.',
                 canonical: $baseUrl.'/profil-pimpinan',
                 baseUrl: $baseUrl,
             ),
             'bidang' => self::build(
-                title: 'Bidang Program - '.self::SITE_NAME,
-                description: 'Empat bidang utama Yayasan Geliyat Mahdiesa Nahate: Pendidikan, Kemanusiaan & Yatim, Keagamaan, serta Pemberdayaan Ekonomi untuk kesejahteraan anak yatim.',
+                title: 'Empat Bidang Pembinaan Anak Yatim | '.self::SHORT_NAME,
+                description: 'Geliyat membina anak yatim dan mendampingi keluarganya melalui empat bidang: pendidikan, keagamaan, kemanusiaan, dan pengembangan ekonomi.',
                 canonical: $baseUrl.'/bidang',
                 baseUrl: $baseUrl,
             ),
             'bidang.show' => self::forBidang($request, $baseUrl, $canonical),
             'kegiatan' => self::build(
-                title: 'Kegiatan & Dokumentasi - '.self::SITE_NAME,
-                description: 'Dokumentasi kegiatan santunan, pembinaan pendidikan, keagamaan, dan aksi kemanusiaan Yayasan Geliyat Mahdiesa Nahate bersama anak yatim dan donatur.',
+                title: 'Kegiatan Pembinaan Anak Yatim | '.self::SHORT_NAME,
+                description: 'Lihat dokumentasi kegiatan Geliyat bersama anak yatim, mulai dari santunan rutin hingga kegiatan belajar dan rekreasi.',
                 canonical: $baseUrl.'/kegiatan',
                 baseUrl: $baseUrl,
             ),
             'kegiatan.show' => self::forKegiatan($request, $baseUrl, $canonical),
             'berita-umum' => self::build(
-                title: 'Berita Umum & Informasi - '.self::SITE_NAME,
-                description: 'Kabar terbaru, artikel, dan informasi resmi seputar program sosial, kemanusiaan, dan aktivitas Yayasan Geliyat Mahdiesa Nahate.',
+                title: 'Berita dan Pengumuman | '.self::SITE_NAME,
+                description: 'Halaman resmi Geliyat untuk berita yayasan, pengumuman program pembinaan anak yatim, dan informasi bagi masyarakat serta donatur.',
                 canonical: $baseUrl.'/berita-umum',
                 baseUrl: $baseUrl,
             ),
             'berita-umum.show' => self::forBeritaUmum($request, $baseUrl, $canonical),
             'laporan-tahunan' => self::build(
-                title: 'Laporan Tahunan & Transparansi - '.self::SITE_NAME,
-                description: 'Laporan tahunan kegiatan dan transparansi pengelolaan dana donasi Yayasan Geliyat Mahdiesa Nahate yang dapat diakses publik.',
+                title: 'Laporan Tahunan | '.self::SITE_NAME,
+                description: 'Geliyat menerbitkan laporan kegiatan tahunan di halaman ini. Masyarakat dan donatur dapat membaca atau mengunduh setiap laporan setelah terbit.',
                 canonical: $baseUrl.'/laporan-tahunan',
                 baseUrl: $baseUrl,
             ),
             'donasi' => self::build(
-                title: 'Donasi Online - '.self::SITE_NAME,
-                description: 'Salurkan donasi terbaik Anda untuk santunan, pendidikan, dan pemberdayaan anak yatim melalui Yayasan Geliyat Mahdiesa Nahate secara mudah dan transparan.',
+                title: 'Informasi Donasi untuk Pembinaan Anak Yatim | '.self::SHORT_NAME,
+                description: 'Informasi tentang infak, sedekah, dan santunan pendidikan untuk mendukung pembinaan anak yatim oleh Geliyat di Ujungberung, Kota Bandung.',
                 canonical: $baseUrl.'/donasi',
                 baseUrl: $baseUrl,
             ),
@@ -171,13 +181,14 @@ class Seo
         }
 
         $bidangCanonical = $baseUrl.'/bidang/'.$bidang->kode;
+        $description = $bidang->deskripsi ?: $bidang->deskripsi_lengkap;
+        if (isset(self::BIDANG_SUMMARIES[$bidang->kode]) && mb_strwidth((string) $description) > 160) {
+            $description = self::BIDANG_SUMMARIES[$bidang->kode];
+        }
 
         return self::build(
-            title: $bidang->nama.' - '.self::SITE_NAME,
-            description: self::cleanDescription(
-                $bidang->deskripsi ?? $bidang->deskripsi_lengkap,
-                "Program {$bidang->nama} di ".self::SITE_NAME.'.'
-            ),
+            title: $bidang->nama.' | '.self::SHORT_NAME,
+            description: $description ?: "Program {$bidang->nama} di ".self::SITE_NAME.'.',
             canonical: $bidangCanonical,
             image: $bidang->gambar,
             baseUrl: $baseUrl,
@@ -343,7 +354,7 @@ class Seo
             'robots' => $robots,
             'og_type' => $ogType,
             'image' => self::absoluteImageUrl($image, $baseUrl),
-            'site_name' => self::SITE_NAME,
+            'site_name' => self::SHORT_NAME,
             'locale' => 'id_ID',
             'html_lang' => 'id',
             'json_ld' => $jsonLd,
@@ -415,7 +426,7 @@ class Seo
             '@context' => 'https://schema.org',
             '@type' => 'NGO',
             'name' => self::SITE_NAME,
-            'alternateName' => 'Yayasan Geliyat',
+            'alternateName' => self::SHORT_NAME,
             'url' => $baseUrl.'/',
             'logo' => $baseUrl.self::LOGO_PATH,
             'image' => $baseUrl.self::DEFAULT_IMAGE,
@@ -431,7 +442,8 @@ class Seo
         return [
             '@context' => 'https://schema.org',
             '@type' => 'WebSite',
-            'name' => self::SITE_NAME,
+            'name' => self::SHORT_NAME,
+            'alternateName' => self::SITE_NAME,
             'url' => $baseUrl.'/',
             'inLanguage' => 'id-ID',
         ];

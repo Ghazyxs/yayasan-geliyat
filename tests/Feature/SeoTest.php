@@ -22,11 +22,34 @@ test('beranda menampilkan meta SEO lengkap, Open Graph, dan JSON-LD organisasi',
     $response->assertSee('name="twitter:card" content="summary_large_image"', false);
     $response->assertSee('"@type":"NGO"', false);
     $response->assertSee('"@type":"WebSite"', false);
+    $response->assertSee('<title>Yayasan Geliyat Mahdiesa Nahate | Gerakan Peduli Yatim</title>', false);
+    $response->assertSee('property="og:site_name" content="Geliyat"', false);
+    expect($response->inertiaProps('seo.description'))
+        ->toContain('pembinaan anak yatim', 'Ujungberung, Kota Bandung')
+        ->not->toContain('...');
 
     foreach (['description', 'robots', 'canonical', 'og:type', 'og:title', 'og:description', 'og:url', 'og:image', 'twitter:title', 'twitter:description', 'twitter:image', 'schema-0', 'schema-1'] as $key) {
         $response->assertSee('data-inertia="'.$key.'"', false);
     }
 });
+
+test('deskripsi bidang yang panjang memakai ringkasan program tanpa memotong kata', function (string $kode, string $program) {
+    $bidang = Bidang::updateOrCreate(['kode' => $kode], [
+        'nama' => 'Bidang '.ucfirst($kode),
+        'deskripsi' => str_repeat('Uraian program bidang. ', 10),
+    ]);
+
+    $response = $this->get("/bidang/{$kode}")->assertOk();
+    expect($response->inertiaProps('seo.description'))->toContain($program)->not->toContain('...');
+
+    $bidang->update(['deskripsi' => 'Ringkasan terbaru dari pengurus.']);
+    expect($this->get("/bidang/{$kode}")->inertiaProps('seo.description'))->toBe('Ringkasan terbaru dari pengurus.');
+})->with([
+    [Bidang::PENDIDIKAN, 'BINAYA'],
+    [Bidang::KEAGAMAAN, 'Al-Qur’an'],
+    [Bidang::KEMANUSIAAN, 'santunan'],
+    [Bidang::EKONOMI, 'pendampingan usaha'],
+]);
 
 test('navigasi Inertia mengganti metadata beranda saat membuka laporan dan login', function () {
     $home = $this->get('/')->assertOk();
