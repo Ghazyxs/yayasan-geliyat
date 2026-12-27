@@ -130,6 +130,7 @@ Route::middleware(['auth', 'role:admin,super_admin'])->group(function () {
 
             Route::get('pengguna', [PenggunaController::class, 'index'])->name('pengguna');
             Route::post('pengguna', [PenggunaController::class, 'store'])->name('pengguna.store');
+            Route::patch('pengguna/{pengguna}/status', [PenggunaController::class, 'updateStatus'])->name('pengguna.status');
         });
     });
 });

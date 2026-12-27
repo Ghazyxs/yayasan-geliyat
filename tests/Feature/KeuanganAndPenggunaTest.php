@@ -34,6 +34,65 @@ beforeEach(function () {
     ]);
 });
 
+test('super admin can suspend and reactivate an existing account without changing its role', function () {
+    $admin = $this->adminBiasa;
+    $url = route('admin.pengguna.status', $admin);
+    $admin->setRememberToken('old-session');
+    $admin->save();
+
+    $this->actingAs($this->superAdmin)
+        ->patch($url, ['is_active' => false, 'role' => 'super_admin'])
+        ->assertRedirect(route('admin.pengguna'))
+        ->assertSessionHas('success');
+
+    expect($admin->refresh()->is_active)->toBeFalse()
+        ->and($admin->getRememberToken())->toBeEmpty();
+
+    $this->actingAs($admin)->getJson(route('admin.anak-yatim'))->assertForbidden();
+    $this->assertGuest();
+
+    $this->actingAs($this->superAdmin)
+        ->patch($url, ['is_active' => true])
+        ->assertRedirect(route('admin.pengguna'));
+
+    expect($admin->refresh()->is_active)->toBeTrue()
+        ->and($admin->role)->toBe('admin');
+});
+
+test('a super admin cannot suspend their own account even when another super admin exists', function () {
+    $this->actingAs($this->superAdmin);
+    $url = route('admin.pengguna.status', $this->superAdmin);
+
+    $this->patchJson($url, ['is_active' => false])->assertForbidden();
+    $this->adminBiasa->update(['role' => 'super_admin']);
+    $this->patchJson($url, ['is_active' => false])->assertForbidden();
+
+    expect($this->superAdmin->refresh()->is_active)->toBeTrue();
+});
+
+test('only an active super admin can change another account status', function () {
+    $url = route('admin.pengguna.status', $this->superAdmin);
+    $this->patchJson($url, ['is_active' => false])->assertUnauthorized();
+    $this->actingAs($this->adminBiasa)->patchJson($url, ['is_active' => false])->assertForbidden();
+
+    $this->adminBiasa->update(['role' => 'super_admin', 'is_active' => false]);
+    $this->actingAs($this->adminBiasa)->patchJson($url, ['is_active' => false])->assertForbidden();
+
+    expect($this->superAdmin->refresh()->is_active)->toBeTrue();
+});
+
+test('status changes require an explicit boolean and do not toggle on repeated requests', function () {
+    $this->actingAs($this->superAdmin);
+    $url = route('admin.pengguna.status', $this->adminBiasa);
+    $this->patchJson($url, [])->assertUnprocessable()->assertJsonValidationErrors('is_active');
+    $this->patchJson($url, ['is_active' => 'invalid'])->assertUnprocessable()->assertJsonValidationErrors('is_active');
+    expect($this->adminBiasa->refresh()->is_active)->toBeTrue();
+
+    $this->patch($url, ['is_active' => '0'])->assertRedirect(route('admin.pengguna'));
+    $this->patch($url, ['is_active' => '0'])->assertRedirect(route('admin.pengguna'));
+    expect($this->adminBiasa->refresh()->is_active)->toBeFalse();
+});
+
 test('super admin can open the transaction form with the selected type', function () {
     $this->actingAs($this->adminBiasa)
         ->get(route('admin.keuangan.create'))

@@ -75,4 +75,34 @@ class PenggunaController extends Controller
             ->route('admin.pengguna')
             ->with('success', "Akun pengurus {$user->name} ({$user->email}) berhasil ditambahkan.");
     }
+
+    public function updateStatus(Request $request, User $pengguna): RedirectResponse
+    {
+        abort_if($request->user()->is($pengguna), 403, 'Anda tidak dapat mengubah status akun sendiri.');
+        $request->validate(['is_active' => ['required', 'boolean']]);
+        $active = $request->boolean('is_active');
+        $actorId = $request->user()->id;
+
+        DB::transaction(function () use ($actorId, $pengguna, $active): void {
+            // Kunci kedua akun agar dua Super Admin tidak bisa saling menonaktifkan bersamaan.
+            $accounts = User::query()
+                ->whereKey([$actorId, $pengguna->id])
+                ->orderBy('id')
+                ->lockForUpdate()
+                ->get();
+
+            $actor = $accounts->find($actorId);
+            abort_unless($actor && $actor->is_active && $actor->isSuperAdmin(), 403);
+            $target = $accounts->findOrFail($pengguna->id);
+            $target->is_active = $active;
+            if (! $active) {
+                $target->setRememberToken(null);
+            }
+            $target->save();
+        });
+
+        $status = $active ? 'diaktifkan kembali' : 'dinonaktifkan';
+
+        return to_route('admin.pengguna')->with('success', "Akun {$pengguna->name} berhasil {$status}.");
+    }
 }
