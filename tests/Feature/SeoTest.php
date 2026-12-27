@@ -33,6 +33,24 @@ test('beranda menampilkan meta SEO lengkap, Open Graph, dan JSON-LD organisasi',
     }
 });
 
+test('beranda dan profil memakai identitas serta kontak publik Geliyat yang sama', function () {
+    $home = $this->get('/')->assertOk();
+    $organization = $home->inertiaProps('seo.json_ld.0');
+    $website = $home->inertiaProps('seo.json_ld.1');
+
+    expect($organization['@id'])->toBe(url('/').'/#geliyat')
+        ->and($organization['address']['@type'])->toBe('PostalAddress')
+        ->and($organization['address']['streetAddress'])->toContain('Cigending', 'Ujungberung')
+        ->and($organization['address']['postalCode'])->toBe('40611')
+        ->and($organization['areaServed']['name'])->toBe('Kecamatan Ujungberung')
+        ->and($organization['contactPoint']['email'])->toBe('admin@geliyat.or.id')
+        ->and($organization['contactPoint']['telephone'])->toBe(['+6282126854485', '+6285797243161'])
+        ->and($organization['sameAs'])->toContain('https://www.instagram.com/geliyatmahdiesa/')
+        ->and($organization['sameAs'])->toContain('https://www.facebook.com/people/Geliyat-Nahate/pfbid02GV49pPsGUggxEfM5AsZkGsr7faV4g9jV6U7zNxxGT5t4MEwbL9jwxZHxEpaoofB7l/')
+        ->and($website['publisher']['@id'])->toBe($organization['@id'])
+        ->and($this->get('/profil')->assertOk()->inertiaProps('seo.json_ld.0'))->toBe($organization);
+});
+
 test('deskripsi bidang yang panjang memakai ringkasan program tanpa memotong kata', function (string $kode, string $program) {
     $bidang = Bidang::updateOrCreate(['kode' => $kode], [
         'nama' => 'Bidang '.ucfirst($kode),
@@ -41,6 +59,7 @@ test('deskripsi bidang yang panjang memakai ringkasan program tanpa memotong kat
 
     $response = $this->get("/bidang/{$kode}")->assertOk();
     expect($response->inertiaProps('seo.description'))->toContain($program)->not->toContain('...');
+    expect($response->inertiaProps('seo.json_ld.0.itemListElement.1.item'))->toBe(url('/bidang'));
 
     $bidang->update(['deskripsi' => 'Ringkasan terbaru dari pengurus.']);
     expect($this->get("/bidang/{$kode}")->inertiaProps('seo.description'))->toBe('Ringkasan terbaru dari pengurus.');
@@ -103,19 +122,28 @@ test('halaman detail kegiatan dan berita umum menampilkan metadata dinamis dan J
         'created_by' => $user->id,
     ]);
 
-    $this->get("/kegiatan/{$kegiatan->id}")
+    $activity = $this->get("/kegiatan/{$kegiatan->id}")
         ->assertSuccessful()
         ->assertSee('Santunan Pendidikan Semester Baru', false)
         ->assertSee('Penyaluran perlengkapan sekolah bagi 120 anak yatim binaan.', false)
         ->assertSee('property="og:type" content="article"', false)
         ->assertSee('"@type":"Article"', false);
 
-    $this->get("/berita-umum/{$berita->slug}")
+    $news = $this->get("/berita-umum/{$berita->slug}")
         ->assertSuccessful()
         ->assertSee('Geliyat Resmikan Ruang Belajar Baru', false)
         ->assertSee('Ruang belajar baru untuk anak binaan resmi dibuka.', false)
         ->assertSee('property="og:type" content="article"', false)
         ->assertSee('"@type":"NewsArticle"', false);
+
+    foreach (['kegiatan' => $activity, 'berita-umum' => $news] as $path => $response) {
+        [$article, $breadcrumbs] = $response->inertiaProps('seo.json_ld');
+        expect($article['publisher']['@id'])->toBe(url('/').'/#geliyat')
+            ->and($breadcrumbs['@type'])->toBe('BreadcrumbList')
+            ->and($breadcrumbs['itemListElement'][1]['item'])->toBe(url($path))
+            ->and($breadcrumbs['itemListElement'][2]['name'])->toBe($article['headline'])
+            ->and($breadcrumbs['itemListElement'][2]['item'])->toBe($response->inertiaProps('seo.canonical'));
+    }
 });
 
 test('halaman privat seperti login diberi meta noindex nofollow', function () {

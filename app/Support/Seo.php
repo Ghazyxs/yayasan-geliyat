@@ -192,6 +192,7 @@ class Seo
             canonical: $bidangCanonical,
             image: $bidang->gambar,
             baseUrl: $baseUrl,
+            jsonLd: [self::breadcrumbSchema($baseUrl, 'Bidang', '/bidang', $bidang->nama, $bidangCanonical)],
         );
     }
 
@@ -253,7 +254,10 @@ class Seo
             ogType: 'article',
             image: $imageUrl,
             baseUrl: $baseUrl,
-            jsonLd: [$articleSchema],
+            jsonLd: [
+                $articleSchema,
+                self::breadcrumbSchema($baseUrl, 'Kegiatan', '/kegiatan', $kegiatan->judul, $articleUrl),
+            ],
         );
     }
 
@@ -318,7 +322,10 @@ class Seo
             ogType: 'article',
             image: $imageUrl,
             baseUrl: $baseUrl,
-            jsonLd: [$newsSchema],
+            jsonLd: [
+                $newsSchema,
+                self::breadcrumbSchema($baseUrl, 'Berita Umum', '/berita-umum', $berita->judul, $articleUrl),
+            ],
         );
     }
 
@@ -420,17 +427,57 @@ class Seo
     /**
      * @return array<string, mixed>
      */
+    private static function breadcrumbSchema(string $baseUrl, string $section, string $path, string $title, string $canonical): array
+    {
+        return [
+            '@context' => 'https://schema.org',
+            '@type' => 'BreadcrumbList',
+            'itemListElement' => [
+                ['@type' => 'ListItem', 'position' => 1, 'name' => 'Beranda', 'item' => $baseUrl.'/'],
+                ['@type' => 'ListItem', 'position' => 2, 'name' => $section, 'item' => $baseUrl.$path],
+                ['@type' => 'ListItem', 'position' => 3, 'name' => $title, 'item' => $canonical],
+            ],
+        ];
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
     private static function organizationSchema(string $baseUrl): array
     {
         return [
             '@context' => 'https://schema.org',
             '@type' => 'NGO',
+            '@id' => $baseUrl.'/#geliyat',
             'name' => self::SITE_NAME,
             'alternateName' => self::SHORT_NAME,
             'url' => $baseUrl.'/',
             'logo' => $baseUrl.self::LOGO_PATH,
             'image' => $baseUrl.self::DEFAULT_IMAGE,
             'description' => self::DEFAULT_DESCRIPTION,
+            'address' => [
+                '@type' => 'PostalAddress',
+                'streetAddress' => 'Jl. Kampung Baru No. 42, RT 02/RW 05, Kel. Cigending, Kec. Ujungberung',
+                'addressLocality' => 'Kota Bandung',
+                'addressRegion' => 'Jawa Barat',
+                'postalCode' => '40611',
+                'addressCountry' => 'ID',
+            ],
+            'areaServed' => [
+                '@type' => 'AdministrativeArea',
+                'name' => 'Kecamatan Ujungberung',
+                'containedInPlace' => ['@type' => 'City', 'name' => 'Kota Bandung'],
+            ],
+            'contactPoint' => [
+                '@type' => 'ContactPoint',
+                'contactType' => 'Humas',
+                'email' => 'admin@geliyat.or.id',
+                'telephone' => ['+6282126854485', '+6285797243161'],
+            ],
+            'sameAs' => [
+                'https://www.instagram.com/geliyatmahdiesa/',
+                'https://www.facebook.com/people/Geliyat-Nahate/pfbid02GV49pPsGUggxEfM5AsZkGsr7faV4g9jV6U7zNxxGT5t4MEwbL9jwxZHxEpaoofB7l/',
+            ],
         ];
     }
 
@@ -446,6 +493,7 @@ class Seo
             'alternateName' => self::SITE_NAME,
             'url' => $baseUrl.'/',
             'inLanguage' => 'id-ID',
+            'publisher' => ['@id' => $baseUrl.'/#geliyat'],
         ];
     }
 
@@ -455,7 +503,8 @@ class Seo
     private static function publisherSchema(string $baseUrl): array
     {
         return [
-            '@type' => 'Organization',
+            '@type' => 'NGO',
+            '@id' => $baseUrl.'/#geliyat',
             'name' => self::SITE_NAME,
             'logo' => [
                 '@type' => 'ImageObject',
