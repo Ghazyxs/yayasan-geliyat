@@ -1,4 +1,4 @@
-import { Head, Link } from '@inertiajs/react';
+import { Link } from '@inertiajs/react';
 import {
     ArrowRight,
     Calendar,
@@ -160,14 +160,10 @@ export default function Welcome({
     };
 
     return (
-        <PublicLayout overlayHeader>
-            <Head
-                title={t(
-                    'Yayasan Geliyat Mahdiesa Nahate - Gerakan Peduli Yatim',
-                    'Yayasan Geliyat Mahdiesa Nahate - Orphan Care Movement',
-                )}
-            />
-
+        <PublicLayout
+            overlayHeader
+            englishTitle="Yayasan Geliyat Mahdiesa Nahate - Orphan Care Movement"
+        >
             {/* Mobile Hero Cover Slider (tanpa background default, hanya judul & deskripsi kegiatan) */}
             <section
                 className="relative overflow-hidden bg-[#0d2a2e] lg:hidden"

@@ -1,3 +1,4 @@
+import { SeoHead } from '@/components/seo-head';
 import { TooltipProvider } from '@/components/ui/tooltip';
 import AppLayoutTemplate from '@/layouts/app/app-sidebar-layout';
 import type { BreadcrumbItem } from '@/types';
@@ -20,6 +21,7 @@ export default function AppLayout({
 
     return (
         <TooltipProvider delayDuration={0}>
+            <SeoHead />
             <AppLayoutTemplate breadcrumbs={pageBreadcrumbs}>
                 {children}
             </AppLayoutTemplate>

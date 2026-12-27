@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Form, Head, Link, router, usePage } from '@inertiajs/react';
+import { Form, Link, router, usePage } from '@inertiajs/react';
 import {
     ArrowLeft,
     CheckCircle2,
@@ -9,6 +9,7 @@ import {
 } from 'lucide-react';
 import InputError from '@/components/input-error';
 import PasswordInput from '@/components/password-input';
+import { SeoHead } from '@/components/seo-head';
 import TextLink from '@/components/text-link';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -101,7 +102,7 @@ export default function Login({
 
     return (
         <div className="grid min-h-dvh w-full grid-cols-1 bg-white font-poppins text-[#1d2b2d] selection:bg-[#14bace]/20 selection:text-[#087f8c] lg:grid-cols-2">
-            <Head title="Masuk ke Admin Panel - Yayasan Geliyat" />
+            <SeoHead title="Masuk ke Admin Panel - Yayasan Geliyat" />
 
             {/* Left Column: Clean Minimalist Login Form */}
             <div className="flex min-h-dvh flex-col justify-between px-4 py-6 sm:px-12 sm:py-8 lg:px-16 xl:px-20">

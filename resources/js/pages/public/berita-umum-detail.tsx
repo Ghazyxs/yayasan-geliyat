@@ -1,4 +1,4 @@
-import { Head, Link } from '@inertiajs/react';
+import { Link } from '@inertiajs/react';
 import { ArrowLeft, Calendar, User } from 'lucide-react';
 import { ProtectedImage } from '@/components/public/protected-image';
 import PublicLayout from '@/layouts/public-layout';
@@ -21,11 +21,9 @@ export default function BeritaUmumDetail({
         .filter(Boolean);
 
     return (
-        <PublicLayout>
-            <Head
-                title={`${berita.judul} - ${t('Berita Umum Yayasan Geliyat Mahdiesa Nahate', 'General News - Yayasan Geliyat Mahdiesa Nahate')}`}
-            />
-
+        <PublicLayout
+            englishTitle={`${berita.judul} - General News - Yayasan Geliyat Mahdiesa Nahate`}
+        >
             {/* Article Content */}
             <section className="py-8 sm:py-14">
                 <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">

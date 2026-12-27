@@ -22,6 +22,29 @@ test('beranda menampilkan meta SEO lengkap, Open Graph, dan JSON-LD organisasi',
     $response->assertSee('name="twitter:card" content="summary_large_image"', false);
     $response->assertSee('"@type":"NGO"', false);
     $response->assertSee('"@type":"WebSite"', false);
+
+    foreach (['description', 'robots', 'canonical', 'og:type', 'og:title', 'og:description', 'og:url', 'og:image', 'twitter:title', 'twitter:description', 'twitter:image', 'schema-0', 'schema-1'] as $key) {
+        $response->assertSee('data-inertia="'.$key.'"', false);
+    }
+});
+
+test('navigasi Inertia mengganti metadata beranda saat membuka laporan dan login', function () {
+    $home = $this->get('/')->assertOk();
+    $this->withHeaders([
+        'X-Inertia' => 'true',
+        'X-Inertia-Version' => $home->viewData('page')['version'] ?? '',
+    ]);
+
+    $this->get('/laporan-tahunan')
+        ->assertOk()
+        ->assertJsonPath('props.seo.canonical', url('/laporan-tahunan'))
+        ->assertJsonPath('props.seo.robots', 'index, follow')
+        ->assertJsonPath('props.seo.json_ld', []);
+
+    $this->get('/login')
+        ->assertOk()
+        ->assertJsonPath('props.seo.robots', 'noindex, nofollow')
+        ->assertJsonPath('props.seo.json_ld', []);
 });
 
 test('halaman detail kegiatan dan berita umum menampilkan metadata dinamis dan JSON-LD artikel', function () {

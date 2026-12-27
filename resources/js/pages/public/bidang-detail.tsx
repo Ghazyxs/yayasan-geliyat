@@ -1,4 +1,4 @@
-import { Head, Link, router } from '@inertiajs/react';
+import { Link, router } from '@inertiajs/react';
 import {
     ArrowLeft,
     ArrowRight,
@@ -48,11 +48,10 @@ export default function BidangDetailPage({
     };
 
     return (
-        <PublicLayout overlayHeader>
-            <Head
-                title={`${bidang.nama} - ${t('Bidang Program Yayasan Geliyat', 'Program Division of Yayasan Geliyat')}`}
-            />
-
+        <PublicLayout
+            overlayHeader
+            englishTitle={`${bidang.nama} - Program Division of Yayasan Geliyat`}
+        >
             {/* Top Banner */}
             <div className="border-b border-[#e4eaec] bg-gradient-to-r from-[#d1f6fa]/60 via-[#e8f8fa] to-[#f7fcfd] pt-24 pb-8 sm:pt-32 sm:pb-12">
                 <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
