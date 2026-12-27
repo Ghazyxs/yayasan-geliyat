@@ -1,22 +1,26 @@
-import { Head, useForm, usePage } from '@inertiajs/react';
+import { Form, Head, useForm, usePage } from '@inertiajs/react';
 import {
     ShieldCheck,
     UserPlus,
     CheckCircle2,
+    CircleOff,
     AlertTriangle,
 } from 'lucide-react';
 import { FormEvent, useEffect, useState } from 'react';
 import { toast } from 'sonner';
+import { status as updateStatus, store } from '@/routes/admin/pengguna';
 import { BrandSelect } from '@/components/admin/brand-select';
 import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
 import {
     Dialog,
+    DialogClose,
     DialogContent,
     DialogDescription,
     DialogFooter,
     DialogHeader,
     DialogTitle,
+    DialogTrigger,
 } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -44,6 +48,85 @@ interface UserItem {
 interface PenggunaAdminProps {
     users?: UserItem[];
     bidangList?: BidangOption[];
+}
+
+function AccountStatusAction({ user }: { user: UserItem }) {
+    const [open, setOpen] = useState(false);
+    const action = user.is_active ? 'Nonaktifkan' : 'Aktifkan';
+
+    return (
+        <Dialog open={open} onOpenChange={setOpen}>
+            <DialogTrigger asChild>
+                <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    aria-label={`${action} akun ${user.name}`}
+                    className={
+                        user.is_active
+                            ? 'border-rose-200 text-xs text-rose-700 hover:bg-rose-50 hover:text-rose-800'
+                            : 'border-emerald-200 text-xs text-emerald-700 hover:bg-emerald-50 hover:text-emerald-800'
+                    }
+                >
+                    {action}
+                </Button>
+            </DialogTrigger>
+            <DialogContent className="bg-white font-poppins text-slate-800 sm:max-w-md">
+                <DialogHeader>
+                    <DialogTitle>{action} akun pengurus?</DialogTitle>
+                    <DialogDescription className="break-words text-slate-600">
+                        <strong>{user.name}</strong> ({user.email}) ·{' '}
+                        {user.role_label}
+                    </DialogDescription>
+                </DialogHeader>
+                <p className="text-sm text-slate-700">
+                    {user.is_active
+                        ? 'Pengurus ini tidak bisa masuk lagi. Sesi yang masih terbuka akan dihentikan saat mengakses halaman berikutnya. Data dan riwayat tetap tersimpan.'
+                        : 'Pengurus ini bisa masuk kembali dengan hak akses sesuai perannya.'}
+                </p>
+                <Form
+                    {...updateStatus.form(user.id)}
+                    options={{ preserveScroll: true }}
+                    onSuccess={() => setOpen(false)}
+                >
+                    {({ processing, errors }) => (
+                        <>
+                            <input
+                                type="hidden"
+                                name="is_active"
+                                value={user.is_active ? '0' : '1'}
+                            />
+                            <InputError message={errors.is_active} />
+                            <DialogFooter>
+                                <DialogClose asChild>
+                                    <Button
+                                        type="button"
+                                        variant="outline"
+                                        disabled={processing}
+                                    >
+                                        Batal
+                                    </Button>
+                                </DialogClose>
+                                <Button
+                                    type="submit"
+                                    disabled={processing}
+                                    className={
+                                        user.is_active
+                                            ? 'bg-rose-700 text-white hover:bg-rose-800'
+                                            : 'bg-emerald-700 text-white hover:bg-emerald-800'
+                                    }
+                                >
+                                    {processing
+                                        ? 'Menyimpan…'
+                                        : `${action} akun`}
+                                </Button>
+                            </DialogFooter>
+                        </>
+                    )}
+                </Form>
+            </DialogContent>
+        </Dialog>
+    );
 }
 
 export default function PenggunaAdmin({
@@ -107,7 +190,7 @@ export default function PenggunaAdmin({
 
     const handleCreateSubmit = (e: FormEvent) => {
         e.preventDefault();
-        form.post('/admin/pengguna', {
+        form.post(store.url(), {
             preserveScroll: true,
             onSuccess: () => {
                 setIsCreateOpen(false);
@@ -191,13 +274,16 @@ export default function PenggunaAdmin({
                                     <th className="px-4 py-3.5 sm:px-6">
                                         Status
                                     </th>
+                                    <th className="px-4 py-3.5 text-right sm:px-6">
+                                        Aksi
+                                    </th>
                                 </tr>
                             </thead>
                             <tbody className="divide-y divide-[#f0f4f5]">
                                 {users.length === 0 ? (
                                     <tr>
                                         <td
-                                            colSpan={4}
+                                            colSpan={5}
                                             className="px-6 py-10 text-center text-xs text-gray-500"
                                         >
                                             Belum ada akun pengurus terdaftar.
@@ -242,15 +328,25 @@ export default function PenggunaAdmin({
                                                             : 'text-rose-600'
                                                     }`}
                                                 >
-                                                    <CheckCircle2
-                                                        className={`size-3.5 ${
-                                                            u.is_active
-                                                                ? 'text-emerald-600'
-                                                                : 'text-rose-500'
-                                                        }`}
-                                                    />
+                                                    {u.is_active ? (
+                                                        <CheckCircle2 className="size-3.5" />
+                                                    ) : (
+                                                        <CircleOff className="size-3.5" />
+                                                    )}
                                                     {u.status_label}
                                                 </span>
+                                            </td>
+                                            <td className="px-4 py-4 text-right sm:px-6">
+                                                {u.id ===
+                                                pageProps.auth.user.id ? (
+                                                    <span className="text-xs whitespace-nowrap text-slate-500">
+                                                        Akun Anda
+                                                    </span>
+                                                ) : (
+                                                    <AccountStatusAction
+                                                        user={u}
+                                                    />
+                                                )}
                                             </td>
                                         </tr>
                                     ))
