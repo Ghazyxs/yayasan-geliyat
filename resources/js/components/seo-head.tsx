@@ -10,9 +10,10 @@ export interface SeoData {
     site_name: string;
     locale: string;
     html_lang: string;
+    json_ld: Record<string, unknown>[];
 }
 
-export function SeoHead() {
+export function SeoHead({ title }: { title?: string }) {
     const { seo } = usePage<{ seo?: SeoData }>().props;
 
     if (!seo) {
@@ -20,7 +21,12 @@ export function SeoHead() {
     }
 
     return (
-        <Head>
+        <Head
+            title={
+                title ??
+                (seo.robots.includes('noindex') ? undefined : seo.title)
+            }
+        >
             <meta
                 head-key="description"
                 name="description"
@@ -52,6 +58,15 @@ export function SeoHead() {
                 name="twitter:image"
                 content={seo.image}
             />
+            {seo.json_ld.map((schema, index) => (
+                <script
+                    key={`schema-${index}`}
+                    head-key={`schema-${index}`}
+                    type="application/ld+json"
+                >
+                    {JSON.stringify(schema).replaceAll('<', '\\u003c')}
+                </script>
+            ))}
         </Head>
     );
 }

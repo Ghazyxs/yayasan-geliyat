@@ -1,5 +1,4 @@
 import { useState } from 'react';
-import { Head } from '@inertiajs/react';
 import { Calendar, Download, Eye, FileText } from 'lucide-react';
 import { PdfCoverThumbnail } from '@/components/pdf-cover-thumbnail';
 import { HeroWatermark } from '@/components/public/page-decorations';
@@ -36,14 +35,10 @@ export default function LaporanTahunanPage({
             : laporanList.filter((doc) => doc.tahun === filterYear);
 
     return (
-        <PublicLayout overlayHeader>
-            <Head
-                title={t(
-                    'Laporan Kegiatan Tahunan - Yayasan Geliyat Mahdiesa Nahate',
-                    'Annual Activity Report - Yayasan Geliyat Mahdiesa Nahate',
-                )}
-            />
-
+        <PublicLayout
+            overlayHeader
+            englishTitle="Annual Activity Report - Yayasan Geliyat Mahdiesa Nahate"
+        >
             {/* Banner Header */}
             <div className="relative overflow-hidden border-b border-[#e4eaec] bg-gradient-to-r from-[#d1f6fa]/60 via-[#e8f8fa] to-[#f7fcfd] pt-24 pb-8 sm:pt-32 sm:pb-12">
                 <HeroWatermark text={t('LAPORAN', 'REPORTS')} />

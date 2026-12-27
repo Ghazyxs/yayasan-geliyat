@@ -1,4 +1,4 @@
-import { Head, Link } from '@inertiajs/react';
+import { Link } from '@inertiajs/react';
 import { ArrowLeft, ArrowRight, Calendar } from 'lucide-react';
 import { ProtectedImage } from '@/components/public/protected-image';
 import PublicLayout from '@/layouts/public-layout';
@@ -81,11 +81,10 @@ export default function KegiatanDetailPage({
             : [kegiatan.isi_berita || kegiatan.deskripsi];
 
     return (
-        <PublicLayout overlayHeader>
-            <Head
-                title={`${kegiatan.judul} - ${t('Berita & Kegiatan Geliyat', 'Geliyat News & Activities')}`}
-            />
-
+        <PublicLayout
+            overlayHeader
+            englishTitle={`${kegiatan.judul} - Geliyat News & Activities`}
+        >
             {/* Article Header Banner */}
             <div className="border-b border-[#e4eaec] bg-gradient-to-r from-[#d1f6fa]/60 via-[#e8f8fa] to-[#f7fcfd] pt-24 pb-8 sm:pt-32 sm:pb-12">
                 <div className="mx-auto max-w-5xl px-4 sm:px-6 lg:px-8">

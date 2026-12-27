@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Head, Link } from '@inertiajs/react';
+import { Link } from '@inertiajs/react';
 import { Search, Calendar, ArrowRight } from 'lucide-react';
 import { HeroWatermark } from '@/components/public/page-decorations';
 import { ProtectedImage } from '@/components/public/protected-image';
@@ -66,14 +66,10 @@ export default function KegiatanPage({ kegiatanList }: KegiatanPageProps) {
     });
 
     return (
-        <PublicLayout overlayHeader>
-            <Head
-                title={t(
-                    'Kegiatan & Berita - Yayasan Geliyat',
-                    'Activities & News - Yayasan Geliyat',
-                )}
-            />
-
+        <PublicLayout
+            overlayHeader
+            englishTitle="Activities & News - Yayasan Geliyat"
+        >
             {/* Banner Header */}
             <div className="relative overflow-hidden border-b border-[#e4eaec] bg-gradient-to-r from-[#d1f6fa]/60 via-[#e8f8fa] to-[#f7fcfd] pt-24 pb-8 sm:pt-32 sm:pb-12">
                 <HeroWatermark text={t('KEGIATAN', 'ACTIVITIES')} />

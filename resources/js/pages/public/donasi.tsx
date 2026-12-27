@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { Head, router, usePage } from '@inertiajs/react';
+import { router, usePage } from '@inertiajs/react';
 import {
     CheckCircle2,
     AlertCircle,
@@ -432,14 +432,10 @@ export default function DonasiPage({
     const activeNominalError = fieldErrors.nominal || nominalError;
 
     return (
-        <PublicLayout overlayHeader>
-            <Head
-                title={t(
-                    'Donasi Digital - Yayasan Geliyat Mahdiesa Nahate',
-                    'Digital Donation - Yayasan Geliyat Mahdiesa Nahate',
-                )}
-            />
-
+        <PublicLayout
+            overlayHeader
+            englishTitle="Digital Donation - Yayasan Geliyat Mahdiesa Nahate"
+        >
             {/* Banner Header */}
             <div className="relative overflow-hidden border-b border-[#e4eaec] bg-gradient-to-r from-[#d1f6fa]/60 via-[#e8f8fa] to-[#f7fcfd] pt-24 pb-8 sm:pt-32 sm:pb-12">
                 <HeroWatermark text={t('DONASI', 'DONATE')} />

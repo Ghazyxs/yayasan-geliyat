@@ -1,4 +1,3 @@
-import { Head } from '@inertiajs/react';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { useRef, useState } from 'react';
 import type { KeyboardEvent, TouchEvent } from 'react';
@@ -138,14 +137,10 @@ export default function ProfilPimpinanPage() {
     }
 
     return (
-        <PublicLayout overlayHeader>
-            <Head
-                title={t(
-                    'Profil Pimpinan Yayasan Geliyat - Yayasan Geliyat Mahdiesa Nahate',
-                    'Leadership Profile - Yayasan Geliyat Mahdiesa Nahate',
-                )}
-            />
-
+        <PublicLayout
+            overlayHeader
+            englishTitle="Leadership Profile - Yayasan Geliyat Mahdiesa Nahate"
+        >
             {/* Banner Header */}
             <div className="relative overflow-hidden border-b border-[#e4eaec] bg-gradient-to-r from-[#d1f6fa]/60 via-[#e8f8fa] to-[#f7fcfd] pt-24 pb-8 sm:pt-32 sm:pb-12">
                 <HeroWatermark text={t('PIMPINAN', 'LEADERSHIP')} />
