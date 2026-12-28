@@ -12,7 +12,6 @@ if (typeof window !== 'undefined') {
     if (saved === 'en' || saved === 'id') {
         currentLang = saved;
     }
-    document.documentElement.lang = currentLang;
 }
 
 const listeners = new Set<() => void>();
@@ -37,7 +36,6 @@ export function setLanguage(lang: Language) {
     currentLang = lang;
     if (typeof window !== 'undefined') {
         window.localStorage.setItem(STORAGE_KEY, lang);
-        document.documentElement.lang = lang;
     }
     listeners.forEach((listener) => listener());
 }

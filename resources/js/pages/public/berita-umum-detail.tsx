@@ -45,7 +45,10 @@ export default function BeritaUmumDetail({
                                 )}
                             </div>
 
-                            <h1 className="font-poppins text-xl leading-snug font-bold text-[#1d2b2d] sm:text-3xl lg:text-4xl">
+                            <h1
+                                lang="id"
+                                className="font-poppins text-xl leading-snug font-bold text-[#1d2b2d] sm:text-3xl lg:text-4xl"
+                            >
                                 {berita.judul}
                             </h1>
 
@@ -60,7 +63,10 @@ export default function BeritaUmumDetail({
                                 </div>
                             )}
 
-                            <div className="mt-6 space-y-4 text-sm leading-relaxed text-gray-700 sm:mt-8 sm:text-base">
+                            <div
+                                lang="id"
+                                className="mt-6 space-y-4 text-sm leading-relaxed text-gray-700 sm:mt-8 sm:text-base"
+                            >
                                 {paragraphs.map((paragraph, index) => (
                                     <p key={index}>{paragraph}</p>
                                 ))}

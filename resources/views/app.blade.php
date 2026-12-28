@@ -16,11 +16,13 @@
             <title>{{ $seo['title'] }}</title>
             <meta name="description" content="{{ $seo['description'] }}" data-inertia="description">
             <meta name="robots" content="{{ $seo['robots'] }}" data-inertia="robots">
-            <link rel="canonical" href="{{ $seo['canonical'] }}" data-inertia="canonical">
+            @if ($seo['canonical'] !== '')
+                <link rel="canonical" href="{{ $seo['canonical'] }}" data-inertia="canonical">
+                <meta property="og:url" content="{{ $seo['canonical'] }}" data-inertia="og:url">
+            @endif
             <meta property="og:type" content="{{ $seo['og_type'] }}" data-inertia="og:type">
             <meta property="og:title" content="{{ $seo['title'] }}" data-inertia="og:title">
             <meta property="og:description" content="{{ $seo['description'] }}" data-inertia="og:description">
-            <meta property="og:url" content="{{ $seo['canonical'] }}" data-inertia="og:url">
             <meta property="og:image" content="{{ $seo['image'] }}" data-inertia="og:image">
             <meta name="twitter:title" content="{{ $seo['title'] }}" data-inertia="twitter:title">
             <meta name="twitter:description" content="{{ $seo['description'] }}" data-inertia="twitter:description">

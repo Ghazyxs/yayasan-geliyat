@@ -3,6 +3,8 @@
 namespace App\Providers;
 
 use App\Models\AnakYatim;
+use App\Models\BeritaUmum;
+use App\Models\Bidang;
 use App\Models\Donasi;
 use App\Models\Kegiatan;
 use App\Models\LaporanTahunan;
@@ -15,6 +17,7 @@ use App\Policies\TransaksiKeuanganPolicy;
 use Carbon\CarbonImmutable;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
@@ -41,6 +44,19 @@ class AppServiceProvider extends ServiceProvider
         $this->configureDefaults();
         $this->configureRateLimiting();
         $this->registerPolicies();
+        $this->registerSitemapInvalidation();
+    }
+
+    private function registerSitemapInvalidation(): void
+    {
+        $invalidate = static function (): void {
+            DB::afterCommit(static fn (): bool => Cache::forget('sitemap.xml'));
+        };
+
+        foreach ([Bidang::class, Kegiatan::class, BeritaUmum::class] as $model) {
+            $model::saved($invalidate);
+            $model::deleted($invalidate);
+        }
     }
 
     /**

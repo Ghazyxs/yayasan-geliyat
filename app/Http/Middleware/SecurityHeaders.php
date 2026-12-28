@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Support\Seo;
 use Closure;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -22,6 +23,10 @@ class SecurityHeaders
         $response->headers->set('X-Content-Type-Options', 'nosniff', false);
         $response->headers->set('Referrer-Policy', 'strict-origin-when-cross-origin', false);
         $response->headers->set('Permissions-Policy', 'camera=(), microphone=(), geolocation=()', false);
+
+        if (Seo::isNoIndexRoute($request)) {
+            $response->headers->set('X-Robots-Tag', 'noindex, nofollow');
+        }
 
         if ($request->routeIs('donasi.store', 'donasi.invoice', 'donasi.status', 'donasi.resend')) {
             $response->headers->set('Cache-Control', 'private, no-store');

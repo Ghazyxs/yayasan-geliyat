@@ -50,11 +50,11 @@ class Seo
         $baseUrl = rtrim((string) config('app.url', $request->getSchemeAndHttpHost()), '/');
         $canonical = self::canonicalUrl($request, $baseUrl);
 
-        if (self::isNoIndexRoute($routeName, $request)) {
+        if (self::isNoIndexRoute($request)) {
             return self::build(
                 title: self::SITE_NAME,
                 description: self::DEFAULT_DESCRIPTION,
-                canonical: $canonical,
+                canonical: '',
                 robots: 'noindex, nofollow',
                 baseUrl: $baseUrl,
             );
@@ -188,7 +188,7 @@ class Seo
 
         return self::build(
             title: $bidang->nama.' | '.self::SHORT_NAME,
-            description: $description ?: "Program {$bidang->nama} di ".self::SITE_NAME.'.',
+            description: self::cleanDescription($description, "Program {$bidang->nama} di ".self::SITE_NAME.'.'),
             canonical: $bidangCanonical,
             image: $bidang->gambar,
             baseUrl: $baseUrl,
@@ -221,8 +221,9 @@ class Seo
             return self::defaults($baseUrl, $canonical);
         }
 
-        $description = self::cleanDescription(
-            $kegiatan->ringkasan ?: $kegiatan->deskripsi,
+        $description = self::articleDescription(
+            $kegiatan->ringkasan,
+            $kegiatan->isi_berita ?: $kegiatan->deskripsi,
             "Dokumentasi kegiatan {$kegiatan->judul} oleh ".self::SITE_NAME.'.'
         );
         $imageUrl = self::absoluteImageUrl($kegiatan->gambar, $baseUrl);
@@ -231,10 +232,11 @@ class Seo
         $articleSchema = [
             '@context' => 'https://schema.org',
             '@type' => 'Article',
+            'inLanguage' => 'id-ID',
             'headline' => $kegiatan->judul,
             'description' => $description,
             'image' => [$imageUrl],
-            'datePublished' => $kegiatan->tanggal_kegiatan->toIso8601String(),
+            'datePublished' => ($kegiatan->created_at ?? $kegiatan->tanggal_kegiatan)->toIso8601String(),
             'dateModified' => ($kegiatan->updated_at ?? $kegiatan->tanggal_kegiatan)->toIso8601String(),
             'mainEntityOfPage' => [
                 '@type' => 'WebPage',
@@ -248,7 +250,7 @@ class Seo
         ];
 
         return self::build(
-            title: $kegiatan->judul.' - Kegiatan '.self::SITE_NAME,
+            title: $kegiatan->judul.' | Kegiatan '.self::SHORT_NAME,
             description: $description,
             canonical: $articleUrl,
             ogType: 'article',
@@ -286,8 +288,9 @@ class Seo
             return self::defaults($baseUrl, $canonical);
         }
 
-        $description = self::cleanDescription(
-            $berita->ringkasan ?: $berita->isi,
+        $description = self::articleDescription(
+            $berita->ringkasan,
+            $berita->isi,
             "Berita terbaru {$berita->judul} dari ".self::SITE_NAME.'.'
         );
         $imageUrl = self::absoluteImageUrl($berita->gambar, $baseUrl);
@@ -299,6 +302,7 @@ class Seo
         $newsSchema = [
             '@context' => 'https://schema.org',
             '@type' => 'NewsArticle',
+            'inLanguage' => 'id-ID',
             'headline' => $berita->judul,
             'description' => $description,
             'image' => [$imageUrl],
@@ -316,7 +320,7 @@ class Seo
         ];
 
         return self::build(
-            title: $berita->judul.' - Berita '.self::SITE_NAME,
+            title: $berita->judul.' | Berita '.self::SHORT_NAME,
             description: $description,
             canonical: $articleUrl,
             ogType: 'article',
@@ -356,7 +360,7 @@ class Seo
     ): array {
         return [
             'title' => $title,
-            'description' => self::cleanDescription($description, self::DEFAULT_DESCRIPTION),
+            'description' => $description,
             'canonical' => $canonical,
             'robots' => $robots,
             'og_type' => $ogType,
@@ -368,25 +372,12 @@ class Seo
         ];
     }
 
-    private static function isNoIndexRoute(string $routeName, Request $request): bool
+    public static function isNoIndexRoute(Request $request): bool
     {
-        if (
-            $routeName === 'dashboard'
-            || $routeName === 'login'
-            || $routeName === 'donasi.invoice'
-            || $routeName === 'donasi.status'
-            || str_starts_with($routeName, 'admin.')
-            || str_starts_with($routeName, 'password.')
-            || str_starts_with($routeName, 'verification.')
-            || str_starts_with($routeName, 'profile.')
-            || str_starts_with($routeName, 'user-password.')
-            || str_starts_with($routeName, 'two-factor.')
-            || str_starts_with($routeName, 'appearance.')
-        ) {
-            return true;
-        }
-
-        return $request->is('admin/*', 'dashboard', 'login', 'settings/*', 'donasi/invoice/*', 'donasi/status/*');
+        return $request->routeIs(
+            'dashboard', 'login', 'login.*', 'admin.*', 'password.*', 'verification.*',
+            'profile.*', 'user-password.*', 'two-factor.*', 'appearance.*', 'donasi.*',
+        ) || $request->is('admin/*', 'dashboard', 'login', 'settings', 'settings/*', 'donasi/invoice/*', 'donasi/status/*');
     }
 
     private static function canonicalUrl(Request $request, string $baseUrl): string
@@ -396,15 +387,29 @@ class Seo
         return $path === '/' ? $baseUrl.'/' : $baseUrl.$path;
     }
 
-    private static function cleanDescription(?string $text, string $fallback): string
+    private static function articleDescription(?string $summary, string $body, string $fallback): string
     {
-        $cleaned = trim((string) preg_replace('/\s+/', ' ', strip_tags((string) $text)));
-
-        if ($cleaned === '') {
-            return Str::limit($fallback, 160);
+        $description = self::cleanDescription($summary, '');
+        if (mb_strlen($description) < 40) {
+            $description = self::cleanDescription($body, '');
         }
 
-        return Str::limit($cleaned, 160);
+        return mb_strlen($description) >= 40 ? $description : self::cleanDescription($fallback, self::DEFAULT_DESCRIPTION);
+    }
+
+    private static function cleanDescription(?string $text, string $fallback): string
+    {
+        $spaced = preg_replace('~</?(?:p|div|br|li|h[1-6])\b[^>]*>~i', ' ', (string) $text);
+        $plain = html_entity_decode(strip_tags((string) $spaced), ENT_QUOTES | ENT_HTML5, 'UTF-8');
+        $cleaned = trim((string) preg_replace('/\s+/u', ' ', $plain));
+        $description = $cleaned !== '' ? $cleaned : $fallback;
+        if (mb_strwidth($description) <= 160) {
+            return $description;
+        }
+
+        $short = Str::limit($description, 159, '', preserveWords: true);
+
+        return preg_replace('/[\s.,;:!?…]+$/u', '', $short).'…';
     }
 
     private static function absoluteImageUrl(?string $path, string $baseUrl): string
