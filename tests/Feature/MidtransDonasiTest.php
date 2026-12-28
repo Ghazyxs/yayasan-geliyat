@@ -705,11 +705,15 @@ test('switching between invoice and status preserves the original access deadlin
 
     $invoice = $this->get($link->invoiceUrl().'&order_id='.$donasi->kode_donasi.'&action=check')
         ->assertOk()->assertHeader('Referrer-Policy', 'no-referrer')
+        ->assertHeader('X-Robots-Tag', 'noindex, nofollow')
+        ->assertDontSee('<link rel="canonical"', false)
+        ->assertDontSee('property="og:url"', false)
         ->assertHeaderContains('Cache-Control', 'no-store');
     $statusUrl = $invoice->inertiaProps('donasi.status_url');
     expect($statusUrl)->toBe($link->statusUrl());
 
     $this->getJson($statusUrl)->assertOk()
+        ->assertHeader('X-Robots-Tag', 'noindex, nofollow')
         ->assertHeaderContains('Cache-Control', 'no-store')
         ->assertJsonPath('invoice_url', $link->invoiceUrl());
 

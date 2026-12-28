@@ -139,6 +139,8 @@ test('halaman detail kegiatan dan berita umum menampilkan metadata dinamis dan J
     foreach (['kegiatan' => $activity, 'berita-umum' => $news] as $path => $response) {
         [$article, $breadcrumbs] = $response->inertiaProps('seo.json_ld');
         expect($article['publisher']['@id'])->toBe(url('/').'/#geliyat')
+            ->and($article['inLanguage'])->toBe('id-ID')
+            ->and($article['description'])->toBe($response->inertiaProps('seo.description'))
             ->and($breadcrumbs['@type'])->toBe('BreadcrumbList')
             ->and($breadcrumbs['itemListElement'][1]['item'])->toBe(url($path))
             ->and($breadcrumbs['itemListElement'][2]['name'])->toBe($article['headline'])
@@ -146,9 +148,35 @@ test('halaman detail kegiatan dan berita umum menampilkan metadata dinamis dan J
     }
 });
 
+test('ringkasan singkat memakai isi artikel yang lebih lengkap tanpa memotong kata', function () {
+    $berita = BeritaUmum::create([
+        'judul' => 'Kelas belajar',
+        'slug' => 'kelas-belajar',
+        'ringkasan' => 'Info kelas',
+        'isi' => '<p>Belajar &amp; bermain.</p><p>'.str_repeat('Kegiatan pendidikan ', 9).'di Bandung.</p>',
+        'tanggal_publikasi' => now(),
+        'is_published' => true,
+        'created_by' => User::factory()->create()->id,
+    ]);
+
+    $response = $this->get('/berita-umum/'.$berita->slug)->assertOk();
+    $description = $response->inertiaProps('seo.description');
+    expect($description)->toStartWith('Belajar & bermain. Kegiatan pendidikan')
+        ->toMatch('/(?:Kegiatan|pendidikan)…$/u')
+        ->and(mb_strlen($description))->toBeLessThanOrEqual(160)
+        ->and($response->inertiaProps('seo.json_ld.0.description'))->toBe($description);
+
+    $berita->update(['isi' => 'Info kelas.']);
+    expect($this->get('/berita-umum/'.$berita->slug)->inertiaProps('seo.description'))
+        ->toContain('Kelas belajar', 'Yayasan Geliyat');
+});
+
 test('halaman privat seperti login diberi meta noindex nofollow', function () {
     $this->get('/login')
         ->assertSuccessful()
+        ->assertHeader('X-Robots-Tag', 'noindex, nofollow')
+        ->assertDontSee('<link rel="canonical"', false)
+        ->assertDontSee('property="og:url"', false)
         ->assertSee('<meta name="robots" content="noindex, nofollow"', false);
 });
 
@@ -175,7 +203,7 @@ test('sitemap xml memuat halaman publik, bidang, kegiatan, dan hanya berita yang
         'created_by' => $user->id,
     ]);
 
-    BeritaUmum::create([
+    $published = BeritaUmum::create([
         'judul' => 'Berita Terbit',
         'slug' => 'berita-terbit',
         'isi' => 'Isi berita terbit.',
@@ -203,6 +231,15 @@ test('sitemap xml memuat halaman publik, bidang, kegiatan, dan hanya berita yang
     $response->assertSee("/kegiatan/{$kegiatan->id}</loc>", false);
     $response->assertSee('/berita-umum/berita-terbit</loc>', false);
     $response->assertDontSee('/berita-umum/berita-draft</loc>', false);
+    $response->assertDontSee('/admin/');
+    $response->assertDontSee('/donasi/invoice/');
+
+    $published->update(['is_published' => false]);
+    $this->get('/sitemap.xml')->assertOk()->assertDontSee('/berita-umum/berita-terbit</loc>', false);
+    $kegiatan->delete();
+    $this->get('/sitemap.xml')->assertOk()
+        ->assertDontSee('/berita-umum/berita-terbit</loc>', false)
+        ->assertDontSee("/kegiatan/{$kegiatan->id}</loc>", false);
 });
 
 test('json-ld meng-escape tag penutup script untuk mencegah stored xss', function () {

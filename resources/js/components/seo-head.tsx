@@ -33,7 +33,13 @@ export function SeoHead({ title }: { title?: string }) {
                 content={seo.description}
             />
             <meta head-key="robots" name="robots" content={seo.robots} />
-            <link head-key="canonical" rel="canonical" href={seo.canonical} />
+            {seo.canonical && (
+                <link
+                    head-key="canonical"
+                    rel="canonical"
+                    href={seo.canonical}
+                />
+            )}
             <meta head-key="og:type" property="og:type" content={seo.og_type} />
             <meta head-key="og:title" property="og:title" content={seo.title} />
             <meta
@@ -41,7 +47,13 @@ export function SeoHead({ title }: { title?: string }) {
                 property="og:description"
                 content={seo.description}
             />
-            <meta head-key="og:url" property="og:url" content={seo.canonical} />
+            {seo.canonical && (
+                <meta
+                    head-key="og:url"
+                    property="og:url"
+                    content={seo.canonical}
+                />
+            )}
             <meta head-key="og:image" property="og:image" content={seo.image} />
             <meta
                 head-key="twitter:title"

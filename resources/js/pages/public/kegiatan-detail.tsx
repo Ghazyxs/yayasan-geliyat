@@ -106,7 +106,10 @@ export default function KegiatanDetailPage({
                     </div>
 
                     {/* Judul Berita / Kegiatan */}
-                    <h1 className="mt-5 font-poppins text-xl leading-snug font-bold text-[#1d2b2d] sm:mt-6 sm:text-3xl lg:text-4xl lg:leading-[1.2]">
+                    <h1
+                        lang="id"
+                        className="mt-5 font-poppins text-xl leading-snug font-bold text-[#1d2b2d] sm:mt-6 sm:text-3xl lg:text-4xl lg:leading-[1.2]"
+                    >
                         {kegiatan.judul}
                     </h1>
                 </div>
@@ -140,7 +143,9 @@ export default function KegiatanDetailPage({
                                 </h2>
                                 <div className="space-y-3.5 font-sans text-sm leading-relaxed text-gray-700 sm:space-y-4 sm:text-base sm:leading-loose">
                                     {paragrafList.map((paragraf, index) => (
-                                        <p key={index}>{paragraf}</p>
+                                        <p key={index} lang="id">
+                                            {paragraf}
+                                        </p>
                                     ))}
                                 </div>
                             </div>
